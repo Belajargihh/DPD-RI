@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color: #0E2229;
+    background-color: #FFFFFF;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  body {
+    font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+}
+
+@layer utilities {
+  /* Pola grid arsitektural sangat halus bernuansa biru laut dalam */
+  .bg-civic-grid {
+    background-image: linear-gradient(to right, rgba(15, 61, 76, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 61, 76, 0.045) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .bg-civic-grid-dark {
+    background-image: linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .gallery-marquee-left {
+    animation: gallery-marquee-left 32s linear infinite;
+  }
+
+  .gallery-marquee-right {
+    animation: gallery-marquee-right 36s linear infinite;
+  }
+
+  .gallery-mask-edges {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 6%,
+      black 94%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 6%,
+      black 94%,
+      transparent 100%
+    );
+  }
+}
+
+@keyframes gallery-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes gallery-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-marquee-left,
+  .gallery-marquee-right {
+    animation: none;
+  }
+}

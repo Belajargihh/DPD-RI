@@ -1,0 +1,674 @@
+import fs from 'fs';
+import path from 'path';
+import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache';
+import type {
+  Aspiration,
+  AspirationCategory,
+  AspirationLog,
+  AspirationStatus,
+  Post,
+  PostCategory,
+  PostStatus,
+  PublicTicketView,
+  Regency,
+  Senator,
+} from '@/types/portal';
+import { generateTicketCode, slugify } from '@/lib/utils';
+import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { createSupabasePublicClient } from '@/lib/supabase/public';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { SEED_ASPIRATIONS, SEED_POSTS, SEED_SENATORS } from './seed';
+
+interface LocalDb {
+  senators: Senator[];
+  posts: Post[];
+  aspirations: Aspiration[];
+}
+
+const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'local-db.json');
+
+function ensureLocalDb(): LocalDb {
+  const dir = path.dirname(LOCAL_DB_PATH);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  if (!fs.existsSync(LOCAL_DB_PATH)) {
+    const initial: LocalDb = {
+      senators: SEED_SENATORS,
+      posts: SEED_POSTS,
+      aspirations: SEED_ASPIRATIONS,
+    };
+    fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(initial, null, 2), 'utf-8');
+    return initial;
+  }
+  try {
+    const raw = fs.readFileSync(LOCAL_DB_PATH, 'utf-8');
+    return JSON.parse(raw) as LocalDb;
+  } catch {
+    return {
+      senators: SEED_SENATORS,
+      posts: SEED_POSTS,
+      aspirations: SEED_ASPIRATIONS,
+    };
+  }
+}
+
+function saveLocalDb(db: LocalDb): void {
+  const dir = path.dirname(LOCAL_DB_PATH);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
+}
+
+// ============================================================================
+// SENATORS
+// ============================================================================
+const fetchPublicSenatorsCached = unstable_cache(
+  async (): Promise<Senator[]> => {
+    const supabase = createSupabasePublicClient();
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from('senators')
+      .select('*')
+      .order('display_order', { ascending: true });
+    if (error) {
+      console.error('Supabase getSenators error:', error.message);
+      return [];
+    }
+    return (data ?? []).map((row: Record<string, unknown>) => ({
+      id: String(row.id),
+      name: String(row.name),
+      committee: String(row.committee),
+      roleTitle: String(row.role_title),
+      bio: String(row.bio),
+      focusAreas: (row.focus_areas as string[]) ?? [],
+      photoUrl: String(row.photo_url),
+      displayOrder: Number(row.display_order),
+    }));
+  },
+  ['public-senators'],
+  { revalidate: 60, tags: ['senators'] }
+);
+
+export async function getSenators(): Promise<Senator[]> {
+  if (isSupabaseConfigured()) {
+    return fetchPublicSenatorsCached();
+  }
+  const db = ensureLocalDb();
+  return [...db.senators].sort((a, b) => a.displayOrder - b.displayOrder);
+}
+
+export async function getSenatorById(id: string): Promise<Senator | null> {
+  const senators = await getSenators();
+  return senators.find((s) => s.id === id) ?? null;
+}
+
+export async function updateSenator(
+  id: string,
+  payload: Partial<Pick<Senator, 'name' | 'committee' | 'roleTitle' | 'bio' | 'focusAreas'>>
+): Promise<Senator | null> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('senators')
+        .update({
+          name: payload.name,
+          committee: payload.committee,
+          role_title: payload.roleTitle,
+          bio: payload.bio,
+          focus_areas: payload.focusAreas,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error || !data) {
+        console.error('Supabase updateSenator error:', error?.message);
+        return null;
+      }
+      revalidateTag('senators');
+      revalidatePath('/');
+      revalidatePath('/senator');
+      revalidatePath(`/senator/${id}`);
+      return {
+        id: data.id,
+        name: data.name,
+        committee: data.committee,
+        roleTitle: data.role_title,
+        bio: data.bio,
+        focusAreas: data.focus_areas ?? [],
+        photoUrl: data.photo_url,
+        displayOrder: data.display_order,
+      };
+    }
+  }
+
+  const db = ensureLocalDb();
+  const idx = db.senators.findIndex((s) => s.id === id);
+  if (idx === -1) return null;
+  db.senators[idx] = { ...db.senators[idx], ...payload };
+  saveLocalDb(db);
+  return db.senators[idx];
+}
+
+// ============================================================================
+// POSTS (BERITA & GALERI)
+// ============================================================================
+const fetchPublicPostsCached = unstable_cache(
+  async (): Promise<Post[]> => {
+    const supabase = createSupabasePublicClient();
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*')
+      .eq('status', 'published')
+      .order('published_at', { ascending: false, nullsFirst: false });
+    if (error) {
+      console.error('Supabase getPosts error:', error.message);
+      return [];
+    }
+    return (data ?? []).map((row: Record<string, unknown>) => ({
+      id: String(row.id),
+      title: String(row.title),
+      slug: String(row.slug),
+      category: row.category as PostCategory,
+      excerpt: String(row.excerpt),
+      content: String(row.content),
+      thumbnailUrl: String(row.thumbnail_url),
+      galleryUrls: (row.gallery_urls as string[]) ?? [],
+      senatorId: (row.senator_id as string | null) ?? null,
+      status: row.status as PostStatus,
+      publishedAt: String(row.published_at ?? row.created_at),
+    }));
+  },
+  ['public-posts'],
+  { revalidate: 60, tags: ['posts'] }
+);
+
+export async function getPosts(options?: {
+  includeDrafts?: boolean;
+  category?: PostCategory | 'Semua';
+  search?: string;
+  senatorId?: string;
+}): Promise<Post[]> {
+  let items: Post[] = [];
+
+  if (isSupabaseConfigured()) {
+    if (!options?.includeDrafts) {
+      items = await fetchPublicPostsCached();
+    } else {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { data, error } = await supabase
+          .from('posts')
+          .select('*')
+          .order('published_at', { ascending: false, nullsFirst: false });
+        if (error) {
+          console.error('Supabase getPosts (admin) error:', error.message);
+          return [];
+        }
+        items = (data ?? []).map((row) => ({
+          id: row.id,
+          title: row.title,
+          slug: row.slug,
+          category: row.category,
+          excerpt: row.excerpt,
+          content: row.content,
+          thumbnailUrl: row.thumbnail_url,
+          galleryUrls: row.gallery_urls ?? [],
+          senatorId: row.senator_id,
+          status: row.status,
+          publishedAt: row.published_at ?? row.created_at,
+        }));
+      }
+    }
+  } else {
+    const db = ensureLocalDb();
+    items = [...db.posts].sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+    if (!options?.includeDrafts) {
+      items = items.filter((p) => p.status === 'published');
+    }
+  }
+
+  if (options?.category && options.category !== 'Semua') {
+    items = items.filter((p) => p.category === options.category);
+  }
+  if (options?.senatorId) {
+    items = items.filter((p) => p.senatorId === options.senatorId);
+  }
+  if (options?.search?.trim()) {
+    const q = options.search.trim().toLowerCase();
+    items = items.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.excerpt.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+    );
+  }
+
+  return items;
+}
+
+export async function getPostBySlug(slug: string): Promise<Post | null> {
+  const posts = await getPosts({ includeDrafts: false });
+  return posts.find((p) => p.slug === slug) ?? null;
+}
+
+export async function createPost(input: {
+  title: string;
+  category: PostCategory;
+  excerpt: string;
+  content: string;
+  thumbnailUrl: string;
+  galleryUrls?: string[];
+  senatorId?: string | null;
+  status: PostStatus;
+}): Promise<Post | null> {
+  const now = new Date().toISOString();
+  const baseSlug = slugify(input.title) || `berita-${Date.now()}`;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from('posts')
+        .insert({
+          title: input.title,
+          slug: `${baseSlug}-${Date.now().toString().slice(-4)}`,
+          category: input.category,
+          excerpt: input.excerpt,
+          content: input.content,
+          thumbnail_url: input.thumbnailUrl,
+          gallery_urls: input.galleryUrls?.length ? input.galleryUrls : [input.thumbnailUrl],
+          senator_id: input.senatorId || null,
+          status: input.status,
+          author_id: user?.id ?? null,
+          published_at: input.status === 'published' ? now : null,
+        })
+        .select()
+        .single();
+      if (error || !data) {
+        console.error('Supabase createPost error:', error?.message);
+        return null;
+      }
+      revalidateTag('posts');
+      revalidatePath('/');
+      revalidatePath('/berita');
+      return {
+        id: data.id,
+        title: data.title,
+        slug: data.slug,
+        category: data.category,
+        excerpt: data.excerpt,
+        content: data.content,
+        thumbnailUrl: data.thumbnail_url,
+        galleryUrls: data.gallery_urls ?? [],
+        senatorId: data.senator_id,
+        status: data.status,
+        publishedAt: data.published_at ?? data.created_at,
+      };
+    }
+  }
+
+  const db = ensureLocalDb();
+  const slugExists = db.posts.some((p) => p.slug === baseSlug);
+  const newPost: Post = {
+    id: `post-${Date.now()}`,
+    title: input.title,
+    slug: slugExists ? `${baseSlug}-${Date.now().toString().slice(-4)}` : baseSlug,
+    category: input.category,
+    excerpt: input.excerpt,
+    content: input.content,
+    thumbnailUrl: input.thumbnailUrl,
+    galleryUrls: input.galleryUrls?.length ? input.galleryUrls : [input.thumbnailUrl],
+    senatorId: input.senatorId || null,
+    status: input.status,
+    publishedAt: now,
+  };
+  db.posts.unshift(newPost);
+  saveLocalDb(db);
+  return newPost;
+}
+
+export async function updatePost(
+  id: string,
+  input: Partial<Omit<Post, 'id' | 'slug'>>
+): Promise<Post | null> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const updatePayload: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (input.title !== undefined) updatePayload.title = input.title;
+      if (input.category !== undefined) updatePayload.category = input.category;
+      if (input.excerpt !== undefined) updatePayload.excerpt = input.excerpt;
+      if (input.content !== undefined) updatePayload.content = input.content;
+      if (input.thumbnailUrl !== undefined) updatePayload.thumbnail_url = input.thumbnailUrl;
+      if (input.senatorId !== undefined) updatePayload.senator_id = input.senatorId;
+      if (input.status !== undefined) {
+        updatePayload.status = input.status;
+        if (input.status === 'published') {
+          updatePayload.published_at = new Date().toISOString();
+        }
+      }
+
+      const { data, error } = await supabase
+        .from('posts')
+        .update(updatePayload)
+        .eq('id', id)
+        .select()
+        .single();
+      if (error || !data) {
+        console.error('Supabase updatePost error:', error?.message);
+        return null;
+      }
+      revalidateTag('posts');
+      revalidatePath('/');
+      revalidatePath('/berita');
+      revalidatePath(`/berita/${data.slug}`);
+      return {
+        id: data.id,
+        title: data.title,
+        slug: data.slug,
+        category: data.category,
+        excerpt: data.excerpt,
+        content: data.content,
+        thumbnailUrl: data.thumbnail_url,
+        galleryUrls: data.gallery_urls ?? [],
+        senatorId: data.senator_id,
+        status: data.status,
+        publishedAt: data.published_at ?? data.created_at,
+      };
+    }
+  }
+
+  const db = ensureLocalDb();
+  const idx = db.posts.findIndex((p) => p.id === id);
+  if (idx === -1) return null;
+  db.posts[idx] = { ...db.posts[idx], ...input };
+  saveLocalDb(db);
+  return db.posts[idx];
+}
+
+export async function deletePost(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase.from('posts').delete().eq('id', id);
+      if (error) {
+        console.error('Supabase deletePost error:', error.message);
+        return false;
+      }
+      revalidateTag('posts');
+      revalidatePath('/');
+      revalidatePath('/berita');
+      return true;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const before = db.posts.length;
+  db.posts = db.posts.filter((p) => p.id !== id);
+  saveLocalDb(db);
+  return db.posts.length < before;
+}
+
+// ============================================================================
+// ASPIRATIONS (LAYANAN ASPIRASI & LACAK TIKET)
+// ============================================================================
+export async function createAspiration(input: {
+  senderName: string;
+  senderContact?: string;
+  regency: Regency;
+  category: AspirationCategory;
+  subject: string;
+  description: string;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+}): Promise<Aspiration | null> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase.rpc('submit_public_aspiration', {
+        p_sender_name: input.senderName,
+        p_sender_contact: input.senderContact ?? '',
+        p_regency: input.regency,
+        p_category: input.category,
+        p_subject: input.subject,
+        p_description: input.description,
+        p_attachment_url: input.attachmentUrl ?? null,
+        p_attachment_name: input.attachmentName ?? null,
+      });
+
+      if (error || !data) {
+        console.error('Supabase submit_public_aspiration error:', error?.message);
+        return null;
+      }
+
+      return data as Aspiration;
+    }
+  }
+
+  const now = new Date().toISOString();
+  const db = ensureLocalDb();
+  const ticketCode = generateTicketCode(db.aspirations.length + 1);
+  const aspId = `asp-${Date.now()}`;
+  const newAsp: Aspiration = {
+    id: aspId,
+    ticketCode,
+    senderName: input.senderName,
+    senderContact: input.senderContact || null,
+    regency: input.regency,
+    category: input.category,
+    subject: input.subject,
+    description: input.description,
+    attachmentUrl: input.attachmentUrl || null,
+    attachmentName: input.attachmentName || null,
+    status: 'Masuk',
+    createdAt: now,
+    updatedAt: now,
+    logs: [
+      {
+        id: `log-${Date.now()}`,
+        aspirationId: aspId,
+        status: 'Masuk',
+        publicNote: 'Aspirasi telah diterima oleh sistem layanan digital Kantor DPD RI PBD.',
+        createdAt: now,
+      },
+    ],
+  };
+
+  db.aspirations.unshift(newAsp);
+  saveLocalDb(db);
+  return newAsp;
+}
+
+export async function lookupPublicTicket(ticketCode: string): Promise<PublicTicketView | null> {
+  const normalized = ticketCode.trim().toUpperCase();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase.rpc('lookup_public_ticket', {
+        p_ticket_code: normalized,
+      });
+      if (error || !data) {
+        if (error) console.error('Supabase lookup_public_ticket error:', error.message);
+        return null;
+      }
+      return data as PublicTicketView;
+    }
+  }
+
+  // Fallback lokal: Hanya kembalikan field non-sensitif
+  const db = ensureLocalDb();
+  const found = db.aspirations.find((a) => a.ticketCode.toUpperCase() === normalized);
+  if (!found) return null;
+
+  return {
+    ticketCode: found.ticketCode,
+    regency: found.regency,
+    category: found.category,
+    subject: found.subject,
+    status: found.status,
+    createdAt: found.createdAt,
+    updatedAt: found.updatedAt,
+    logs: found.logs,
+  };
+}
+
+export async function getAllAspirations(filters?: {
+  regency?: Regency | 'Semua';
+  status?: AspirationStatus | 'Semua';
+}): Promise<Aspiration[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      let query = supabase
+        .from('aspirations')
+        .select('*, aspiration_logs(*)')
+        .order('created_at', { ascending: false });
+
+      if (filters?.regency && filters.regency !== 'Semua') {
+        query = query.eq('regency', filters.regency);
+      }
+      if (filters?.status && filters.status !== 'Semua') {
+        query = query.eq('status', filters.status);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        console.error('Supabase getAllAspirations error:', error.message);
+        return [];
+      }
+
+      const mapped = await Promise.all(
+        (data ?? []).map(async (row) => {
+          let resolvedAttachmentUrl: string | null = row.attachment_url;
+          if (row.attachment_url && !row.attachment_url.startsWith('http') && !row.attachment_url.startsWith('/')) {
+            const { data: signed } = await supabase.storage
+              .from('aspirations-attachments')
+              .createSignedUrl(row.attachment_url, 3600);
+            resolvedAttachmentUrl = signed?.signedUrl ?? null;
+          }
+
+          const rawLogs = Array.isArray(row.aspiration_logs) ? row.aspiration_logs : [];
+          const logs: AspirationLog[] = rawLogs
+            .map((l: Record<string, string>) => ({
+              id: l.id,
+              aspirationId: l.aspiration_id,
+              status: l.status as AspirationStatus,
+              publicNote: l.public_note,
+              createdAt: l.created_at,
+            }))
+            .sort(
+              (a: AspirationLog, b: AspirationLog) =>
+                new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+            );
+
+          return {
+            id: row.id,
+            ticketCode: row.ticket_code,
+            senderName: row.sender_name,
+            senderContact: row.sender_contact,
+            regency: row.regency as Regency,
+            category: row.category as AspirationCategory,
+            subject: row.subject,
+            description: row.description,
+            attachmentUrl: resolvedAttachmentUrl,
+            attachmentName: row.attachment_name,
+            status: row.status as AspirationStatus,
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+            logs,
+          };
+        })
+      );
+
+      return mapped;
+    }
+  }
+
+  const db = ensureLocalDb();
+  let items = [...db.aspirations].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+
+  if (filters?.regency && filters.regency !== 'Semua') {
+    items = items.filter((a) => a.regency === filters.regency);
+  }
+  if (filters?.status && filters.status !== 'Semua') {
+    items = items.filter((a) => a.status === filters.status);
+  }
+  return items;
+}
+
+export async function updateAspirationStatus(
+  id: string,
+  status: AspirationStatus,
+  publicNote: string
+): Promise<Aspiration | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      const { error: updErr } = await supabase
+        .from('aspirations')
+        .update({ status, updated_at: now })
+        .eq('id', id);
+      if (updErr) {
+        console.error('Supabase updateAspirationStatus error:', updErr.message);
+        return null;
+      }
+
+      const { error: logErr } = await supabase.from('aspiration_logs').insert({
+        aspiration_id: id,
+        status,
+        public_note: publicNote,
+        updated_by: user?.id ?? null,
+      });
+      if (logErr) {
+        console.error('Supabase insert aspiration_log error:', logErr.message);
+        return null;
+      }
+
+      const all = await getAllAspirations();
+      return all.find((a) => a.id === id) ?? null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const idx = db.aspirations.findIndex((a) => a.id === id);
+  if (idx === -1) return null;
+
+  const newLog = {
+    id: `log-${Date.now()}`,
+    aspirationId: id,
+    status,
+    publicNote,
+    createdAt: now,
+  };
+
+  db.aspirations[idx] = {
+    ...db.aspirations[idx],
+    status,
+    updatedAt: now,
+    logs: [...db.aspirations[idx].logs, newLog],
+  };
+
+  saveLocalDb(db);
+  return db.aspirations[idx];
+}

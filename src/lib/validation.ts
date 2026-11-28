@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import {
+  ASPIRATION_CATEGORIES,
+  ASPIRATION_STATUS_STEPS,
+  PBD_REGENCIES,
+  POST_CATEGORIES,
+} from './constants';
+
+export const aspirationFormSchema = z.object({
+  senderName: z
+    .string()
+    .trim()
+    .min(3, 'Nama lengkap minimal 3 karakter')
+    .max(100, 'Nama lengkap maksimal 100 karakter'),
+  senderContact: z
+    .string()
+    .trim()
+    .max(50, 'Kontak maksimal 50 karakter')
+    .optional()
+    .or(z.literal('')),
+  regency: z.enum(PBD_REGENCIES as [string, ...string[]], {
+    errorMap: () => ({ message: 'Pilih wilayah kabupaten/kota di Papua Barat Daya' }),
+  }),
+  category: z.enum(ASPIRATION_CATEGORIES as [string, ...string[]], {
+    errorMap: () => ({ message: 'Pilih kategori isu aspirasi' }),
+  }),
+  subject: z
+    .string()
+    .trim()
+    .min(8, 'Judul aspirasi minimal 8 karakter')
+    .max(140, 'Judul aspirasi maksimal 140 karakter'),
+  description: z
+    .string()
+    .trim()
+    .min(25, 'Uraian aspirasi minimal 25 karakter agar dapat ditindaklanjuti')
+    .max(3000, 'Uraian aspirasi maksimal 3000 karakter'),
+  // Honeypot anti-spam tersembunyi (harus kosong)
+  website: z.string().max(0, 'Permintaan tidak valid').optional().or(z.literal('')),
+});
+
+export type AspirationFormValues = z.infer<typeof aspirationFormSchema>;
+
+export const ticketLookupSchema = z.object({
+  ticketCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(
+      /^ASP-PBD-\d{4}-\d{4}$/,
+      'Format kode tiket tidak valid. Contoh: ASP-PBD-2026-0001'
+    ),
+});
+
+export const updateAspirationStatusSchema = z.object({
+  status: z.enum(ASPIRATION_STATUS_STEPS as [string, ...string[]]),
+  publicNote: z
+    .string()
+    .trim()
+    .max(1000, 'Catatan maksimal 1000 karakter')
+    .optional()
+    .or(z.literal('')),
+});
+
+export const postSchema = z.object({
+  title: z.string().trim().min(5, 'Judul minimal 5 karakter').max(180),
+  category: z.enum(POST_CATEGORIES as [string, ...string[]]),
+  excerpt: z.string().trim().min(10, 'Ringkasan minimal 10 karakter').max(400),
+  content: z.string().trim().min(20, 'Isi berita minimal 20 karakter'),
+  thumbnailUrl: z.string().trim().min(1, 'URL thumbnail wajib diisi'),
+  galleryUrls: z.array(z.string().trim().min(1)).optional(),
+  senatorId: z.string().optional().nullable(),
+  status: z.enum(['draft', 'published']),
+});
+
+export const senatorUpdateSchema = z.object({
+  name: z.string().trim().min(3).max(120),
+  committee: z.string().trim().min(3).max(80),
+  roleTitle: z.string().trim().min(3).max(120),
+  bio: z.string().trim().min(15).max(1500),
+  focusAreas: z.array(z.string().trim().min(2)).min(1),
+});

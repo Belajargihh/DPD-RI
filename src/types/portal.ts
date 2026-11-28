@@ -1,0 +1,86 @@
+export type Regency =
+  | 'Kota Sorong'
+  | 'Kabupaten Sorong'
+  | 'Kabupaten Sorong Selatan'
+  | 'Kabupaten Raja Ampat'
+  | 'Kabupaten Tambrauw'
+  | 'Kabupaten Maybrat';
+
+export type AspirationCategory =
+  | 'Infrastruktur'
+  | 'Pendidikan'
+  | 'Kesehatan'
+  | 'Adat'
+  | 'Ekonomi'
+  | 'Lainnya';
+
+export type AspirationStatus =
+  | 'Masuk'
+  | 'Diverifikasi Admin'
+  | 'Diteruskan ke Senator/Komite'
+  | 'Selesai';
+
+export type PostCategory = 'Kegiatan Kantor' | 'Kegiatan Senator' | 'Pengumuman';
+
+export type PostStatus = 'draft' | 'published';
+
+export interface Senator {
+  id: string;
+  name: string;
+  committee: string;
+  roleTitle: string;
+  bio: string;
+  focusAreas: string[];
+  photoUrl: string;
+  displayOrder: number;
+}
+
+export interface Post {
+  id: string;
+  title: string;
+  slug: string;
+  category: PostCategory;
+  excerpt: string;
+  content: string;
+  thumbnailUrl: string;
+  galleryUrls: string[];
+  senatorId?: string | null;
+  status: PostStatus;
+  publishedAt: string;
+}
+
+export interface AspirationLog {
+  id: string;
+  aspirationId: string;
+  status: AspirationStatus;
+  publicNote: string;
+  createdAt: string;
+}
+
+export interface Aspiration {
+  id: string;
+  ticketCode: string;
+  senderName: string;
+  senderContact?: string | null;
+  regency: Regency;
+  category: AspirationCategory;
+  subject: string;
+  description: string;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  status: AspirationStatus;
+  createdAt: string;
+  updatedAt: string;
+  logs: AspirationLog[];
+}
+
+export interface PublicTicketView {
+  ticketCode: string;
+  regency: Regency;
+  category: AspirationCategory;
+  subject: string;
+  status: AspirationStatus;
+  createdAt: string;
+  updatedAt: string;
+  logs: AspirationLog[];
+}

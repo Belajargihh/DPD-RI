@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="id">
+<!-- DPD RI Provinsi Papua Barat Daya — Editorial Katalog Putih (16:9 Widescreen Live Motion) -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DPD RI Papua Barat Daya — Suara Setara dari Ujung Timur (16:9 Widescreen)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&family=IBM+Plex+Mono:wght@500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAF7F0;
+  --paper-warm:#F2ECE0;
+  --maroon:#740609;
+  --maroon-deep:#250507;
+  --maroon-dark:#4E0406;
+  --gold:#D49B1A;
+  --gold-bright:#E5A910;
+  --gold-soft:#F6CA4D;
+  --ink:#171514;
+  --ink-soft:#342F2B;
+  --mute:#635B53;
+  --hl:#F3CA52;
+  --grid:rgba(23,21,20,.055);
+  --rule:rgba(23,21,20,.18);
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;
+  background:#151210;overflow:hidden;user-select:none;
+}
+#stage{
+  position:absolute;left:50%;top:50%;
+  width:1920px;height:1080px;overflow:hidden;
+  background:var(--paper);
+  font-family:"Bricolage Grotesque",system-ui,sans-serif;
+  color:var(--ink);
+}
+#filters{position:fixed;width:0;height:0;opacity:0;pointer-events:none}
+
+/* Rig Dunia Kontinu 16:9 */
+#world{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+
+/* Hamparan Kertas Arsip Raksasa */
+.paper-world{
+  position:absolute;left:-3200px;top:-2400px;width:21000px;height:9000px;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(circle at 20% 25%, rgba(212,155,26,.06), transparent 42%),
+    linear-gradient(var(--grid) 1.2px, transparent 1.2px),
+    linear-gradient(90deg, var(--grid) 1.2px, transparent 1.2px),
+    linear-gradient(rgba(116,6,9,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(116,6,9,.035) 1px, transparent 1px);
+  background-size:100% 100%, 90px 90px, 90px 90px, 450px 450px, 450px 450px;
+}
+
+/* Zona Kontras Maroon Gelap untuk Babak 5 */
+.maroon-zone{
+  position:absolute;left:7750px;top:1620px;width:3250px;height:2200px;
+  background:
+    radial-gradient(62% 52% at 50% 38%, #47090C 0%, #260507 58%, #180304 100%);
+  border-top:6px solid var(--gold-bright);
+  border-left:6px solid var(--gold-bright);
+}
+.maroon-zone::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(229,169,16,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(229,169,16,.06) 1px, transparent 1px);
+  background-size:90px 90px;
+}
+
+/* Kantong Kontras Di Dalam Dunia */
+.pocket-band{
+  position:absolute;height:420px;pointer-events:none;z-index:12;
+  background:linear-gradient(180deg, rgba(250,247,240,0) 0%, rgba(250,247,240,.86) 34%, rgba(250,247,240,.98) 100%);
+}
+.pocket-band.dark{
+  background:linear-gradient(180deg, rgba(32,5,7,0) 0%, rgba(24,4,6,.86) 34%, rgba(20,3,5,.98) 100%);
+}
+
+/* Tekstur grain tipis & vignette */
+#paperGrain{
+  position:absolute;inset:0;pointer-events:none;opacity:.038;mix-blend-mode:multiply;z-index:24;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:25;
+  background:radial-gradient(92% 86% at 50% 48%, transparent 66%, rgba(23,18,14,.09) 100%);
+}
+
+/* Angka/Kata Hantu Latar Editorial */
+.ghost{
+  position:absolute;font-weight:800;font-size:230px;line-height:.85;letter-spacing:-.04em;
+  color:rgba(116,6,9,.065);white-space:nowrap;pointer-events:none;opacity:0;z-index:2;
+}
+.ghost.dark-bg{color:rgba(229,169,16,.08)}
+
+/* Cetakan Foto Pers Editorial */
+.plate{
+  position:absolute;background:#FFFDF9;padding:10px 10px 44px 10px;
+  border:1px solid rgba(23,21,20,.20);border-radius:2px;
+  box-shadow:0 18px 34px rgba(28,22,16,.13), 0 3px 8px rgba(28,22,16,.07);
+  opacity:0;will-change:transform,filter,opacity;z-index:5;
+}
+.plate .frame{position:relative;width:100%;height:100%;overflow:hidden;background:#E8E2D5}
+.plate .frame img{display:block;width:100%;height:100%;object-fit:cover}
+.plate .cap{
+  position:absolute;left:12px;right:12px;bottom:10px;
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:"IBM Plex Mono",monospace;font-size:18px;font-weight:600;
+  letter-spacing:.05em;color:var(--ink-soft);text-transform:uppercase;
+}
+.plate .cap b{color:var(--maroon);font-weight:700}
+
+/* Selotip Kertas Arsip */
+.tape{
+  position:absolute;width:96px;height:26px;
+  background:rgba(243,202,82,.58);border:1px solid rgba(180,130,20,.26);
+  box-shadow:0 2px 6px rgba(0,0,0,.08);pointer-events:none;
+}
+
+/* Lembar Dokumen Konstitusi */
+.folio{
+  position:absolute;background:#FFFDF8;
+  border:1.5px solid rgba(23,21,20,.26);border-top:5px solid var(--maroon);
+  border-radius:2px;padding:24px 30px;
+  box-shadow:0 22px 42px rgba(24,18,12,.14);
+  opacity:0;will-change:transform,filter,opacity;z-index:6;
+}
+.folio-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:10px;border-bottom:1.5px solid var(--rule);
+  font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:700;
+  letter-spacing:.08em;color:var(--maroon);text-transform:uppercase;
+}
+
+/* Stempel Tinta Resmi */
+.stamp{
+  position:absolute;padding:8px 20px;border:4px solid var(--maroon);border-radius:4px;
+  color:var(--maroon);font-family:"IBM Plex Mono",monospace;font-weight:700;
+  font-size:26px;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(250,247,240,.94);opacity:0;white-space:nowrap;
+  box-shadow:0 8px 20px rgba(116,6,9,.14);z-index:8;
+}
+
+/* Pita Label Hitam / Arsip */
+.stampblk{
+  position:absolute;padding:10px 24px;border-radius:2px;
+  background:var(--ink);color:#FAF7F0;border-left:6px solid var(--gold-bright);
+  font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:23px;
+  letter-spacing:.06em;opacity:0;white-space:nowrap;
+  box-shadow:0 12px 26px rgba(23,21,20,.18);z-index:16;
+}
+
+/* Angka & Keterangan Editorial */
+.kicker{
+  font-family:"IBM Plex Mono",monospace;font-size:20px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--maroon);line-height:1.2;
+}
+.big-num{
+  font-weight:800;font-size:74px;line-height:.95;letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;color:var(--ink);
+}
+.hand{
+  position:absolute;font-family:"Caveat",cursive;font-weight:700;font-size:42px;
+  color:var(--maroon);opacity:0;white-space:nowrap;pointer-events:none;line-height:1.05;z-index:9;
+}
+
+/* Matriks 83:1 */
+.matrix-grid{
+  display:grid;grid-template-columns:repeat(14,20px);gap:5px;
+}
+.m-sq{
+  width:20px;height:20px;border-radius:2px;background:var(--maroon);
+  opacity:0;transform-origin:50% 50%;
+}
+.m-sq.dim{background:#9E2A2B}
+.m-single{
+  width:32px;height:32px;border-radius:2px;background:var(--gold-bright);
+  border:2.5px solid var(--maroon);box-shadow:0 4px 12px rgba(116,6,9,.22);
+}
+
+/* Potret 4 Senator Widescreen Row */
+.senator-wrap{
+  position:absolute;width:340px;opacity:0;will-change:transform,filter,opacity;z-index:6;
+}
+.senator-frame{
+  position:relative;width:340px;height:278px;padding:7px;
+  background:#FFFDF8;border:1.5px solid rgba(116,6,9,.32);border-radius:3px;
+  box-shadow:0 16px 32px rgba(28,20,14,.15);
+}
+.senator-frame::after{
+  content:"";position:absolute;inset:11px;border:1px solid rgba(229,169,16,.55);pointer-events:none;
+}
+.senator-frame img{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:50% 15%;
+  filter:contrast(1.04) saturate(1.02);
+}
+.senator-idx{
+  position:absolute;left:-10px;top:-10px;z-index:4;
+  padding:4px 11px;background:var(--maroon);color:#FFFDF8;border:2px solid var(--gold-bright);
+  font-family:"IBM Plex Mono",monospace;font-size:18px;font-weight:700;letter-spacing:.06em;
+  box-shadow:0 6px 14px rgba(0,0,0,.18);
+}
+.senator-plate{
+  position:relative;margin:-16px auto 0;width:96%;z-index:5;
+  background:#FFFFFF;border:2.5px solid var(--gold-bright);border-radius:12px;
+  padding:9px 12px 10px;text-align:center;
+  box-shadow:0 8px 18px rgba(23,21,20,.14);
+}
+.senator-name{
+  font-family:"Montserrat",sans-serif;font-weight:800;font-size:15px;
+  line-height:1.2;color:#1A1A1A;letter-spacing:.01em;
+}
+.senator-komite{
+  display:inline-block;margin-top:5px;padding:3px 12px;border-radius:999px;
+  background:var(--maroon);border:1.5px solid var(--gold-bright);
+  font-family:"Montserrat",sans-serif;font-weight:800;font-size:11.5px;
+  letter-spacing:.07em;color:#FFFFFF;text-transform:uppercase;
+}
+
+/* Strip Foto Lapangan Babak 4 */
+.field-strip{
+  position:absolute;background:#FFFDF9;padding:6px 6px 28px 6px;
+  border:1px solid rgba(23,21,20,.22);border-radius:2px;
+  box-shadow:0 12px 24px rgba(23,21,20,.13);opacity:0;z-index:6;
+}
+.field-strip img{display:block;width:100%;height:100%;object-fit:cover}
+.field-strip span{
+  position:absolute;left:9px;right:9px;bottom:5px;
+  font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:700;
+  color:var(--maroon);letter-spacing:.05em;text-transform:uppercase;
+}
+
+/* Daftar Konstitusi Babak 5 */
+.law-row{
+  position:absolute;left:8530px;width:960px;padding:16px 0;
+  border-bottom:1.5px solid rgba(229,169,16,.28);
+  display:flex;align-items:flex-start;gap:24px;opacity:0;z-index:6;
+}
+.law-num{
+  font-family:"Fraunces",serif;font-style:italic;font-weight:700;font-size:62px;
+  line-height:.9;color:var(--gold-bright);min-width:86px;
+}
+.law-title{
+  font-size:34px;font-weight:800;color:#FAF7F0;line-height:1.12;letter-spacing:-.01em;
+}
+.law-desc{
+  font-size:23px;font-weight:600;color:rgba(250,247,240,.84);line-height:1.3;margin-top:5px;
+}
+
+/* Kalimat Utama Narasi */
+.line{
+  position:absolute;width:1700px;font-weight:800;font-size:50px;line-height:1.18;
+  letter-spacing:-.02em;color:var(--ink);opacity:0;z-index:20;
+}
+.line.center{text-align:center}
+.line.on-dark{color:#FAF7F0}
+.w{display:inline-block;white-space:nowrap;margin:0 .085em;opacity:0;will-change:transform,opacity}
+.hl{position:relative;display:inline-block;padding:0 .1em}
+.hl i{
+  position:absolute;left:0;right:0;top:.55em;bottom:.04em;border-radius:3px;
+  background:var(--hl);transform:scaleX(0);transform-origin:0 50%;z-index:-1;
+}
+.hl.g i{background:rgba(229,169,16,.44)}
+
+/* Label Sumber / Catatan Kaki */
+.name{
+  position:absolute;font-family:"IBM Plex Mono",monospace;font-size:21px;font-weight:600;
+  letter-spacing:.05em;color:var(--ink-soft);padding:6px 14px;
+  background:rgba(255,253,248,.96);border:1px solid rgba(23,21,20,.18);
+  border-left:5px solid var(--maroon);border-radius:0 3px 3px 0;
+  opacity:0;white-space:nowrap;z-index:20;
+}
+.name.on-dark{
+  background:rgba(36,5,7,.94);color:#F3DEC0;border-color:rgba(229,169,16,.34);
+  border-left-color:var(--gold-bright);
+}
+.name.centered{
+  border-left:1px solid rgba(23,21,20,.18);
+  border-bottom:3px solid var(--maroon);
+  border-radius:3px;text-align:center;
+}
+
+/* ================= HUD LAYER: LOWER THIRD RESMI DPD RI PBD (16:9 Broadcast Scale) ================= */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:30}
+#ltWrap{
+  position:absolute;left:50%;bottom:28px;transform:translateX(-50%);
+  height:122px;display:flex;align-items:center;justify-content:center;
+  opacity:0;
+}
+#ltPill{
+  display:flex;align-items:center;background:#FFFFFF;border-radius:999px;
+  border:3.5px solid var(--gold-bright);height:114px;
+  padding-left:8px;padding-right:8px;overflow:hidden;position:relative;
+  box-shadow:0 14px 32px rgba(18,10,8,.22);
+}
+#ltMedallion{
+  position:relative;width:94px;height:94px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+#ltMedBackdrop{
+  position:absolute;width:88px;height:88px;border-radius:50%;
+  background:#FFFFFF;overflow:hidden;
+}
+#ltMedBackdrop .seal{
+  position:absolute;inset:3px;border-radius:50%;border:2px solid var(--maroon);
+}
+#ltMedSheen{
+  position:absolute;inset:-28px;
+  background:linear-gradient(115deg,rgba(255,255,255,0) 36%,rgba(246,202,77,.42) 50%,rgba(255,255,255,0) 64%);
+  transform:translateX(-150px);
+}
+#ltRingSvg{position:absolute;inset:0;overflow:visible}
+#ltLogo{position:relative;z-index:2;width:66px;height:62px;object-fit:contain}
+#ltTextCol{
+  width:0;overflow:hidden;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;gap:2px;
+  font-family:"Montserrat",sans-serif;
+}
+.lt-mask{overflow:hidden;display:flex;justify-content:flex-start;width:100%}
+#ltL1{
+  font-size:21px;font-weight:800;color:#1A1A1A;letter-spacing:.065em;line-height:1.15;
+  white-space:nowrap;opacity:0;
+}
+#ltL2{
+  font-size:15.5px;font-weight:700;color:var(--maroon);letter-spacing:.17em;line-height:1.18;
+  white-space:nowrap;opacity:0;
+}
+#ltBadge{
+  position:relative;overflow:hidden;margin-top:2px;
+  background:var(--maroon);border:1.5px solid var(--gold-bright);border-radius:999px;
+  padding:3px 16px;opacity:0;
+}
+#ltBadgeSheen{
+  position:absolute;inset:-30px;
+  background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 65%);
+  transform:translateX(-400px);
+}
+#ltBadge span{
+  position:relative;z-index:1;font-size:13px;font-weight:800;color:#FFFFFF;
+  letter-spacing:.17em;white-space:nowrap;display:block;
+}
+</style>
+</head>
+<body>
+<svg id="filters"><defs></defs></svg>
+
+<div id="stage">
+  <div id="world">
+    <div class="paper-world"></div>
+    <div class="maroon-zone"></div>
+
+    <!-- ==================== BABAK 1 (WX=0, WY=0 | 0.00s - 18.60s) ==================== -->
+    <div class="pocket-band" style="left:-120px;top:690px;width:2160px"></div>
+    <div class="ghost" id="gh1" style="left:96px;top:18px">83 : 1</div>
+
+    <!-- Kiri: Foto Pers Gedung Sate + Matriks 83 -->
+    <div class="plate" id="s1JabarPlate" style="left:96px;top:94px;width:450px;height:318px">
+      <div class="tape" style="left:165px;top:-14px;transform:rotate(-3deg)"></div>
+      <div class="frame"><img id="imgJabar" src="assets/jabar_bandung.jpg" alt="Gedung Sate Bandung"></div>
+      <div class="cap"><span>01 · JAWA BARAT</span><b>~50 JUTA JIWA</b></div>
+    </div>
+
+    <div id="s1JabarStat" style="position:absolute;left:584px;top:96px;width:420px;opacity:0;z-index:5">
+      <div class="kicker">POPULASI JAWA BARAT</div>
+      <div class="big-num" id="numJabar">0</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:600;color:var(--mute);margin:6px 0 12px">SKALA REPRESENTASI: 83 BAGIAN</div>
+      <div class="matrix-grid" id="matrix83"></div>
+    </div>
+
+    <!-- Kanan: Angka PBD + Peta Papua Barat Daya -->
+    <div id="s1PbdStat" style="position:absolute;left:1060px;top:96px;width:420px;opacity:0;z-index:5">
+      <div class="kicker">PROVINSI KE-38 · TERMUDA</div>
+      <div class="big-num" style="color:var(--maroon);font-size:74px" id="numPbd">0</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
+        <div class="m-single"></div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:700;color:var(--ink)">1 BAGIAN · ~600 RIBU JIWA</span>
+      </div>
+    </div>
+
+    <div id="s1PbdZone" style="position:absolute;left:1310px;top:276px;width:510px;height:340px;opacity:0;z-index:5">
+      <img id="imgPbdMap" src="assets/peta_pbd_detail.png" alt="Peta Papua Barat Daya" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 20px rgba(23,21,20,.14))">
+      <svg viewBox="0 0 550 380" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+        <circle cx="206" cy="144" r="9" fill="#E5A910" stroke="#740609" stroke-width="3"/>
+        <circle class="pbd-ping" cx="206" cy="144" r="18" fill="none" stroke="#740609" stroke-width="2.5"/>
+        <path id="s1HandCircle" d="M 102 146 C 100 84 218 68 292 92 C 352 112 362 190 296 220 C 218 256 106 218 102 146 Z" fill="none" stroke="#740609" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Timbangan & Stempel -->
+    <svg id="s1Scale" style="position:absolute;left:430px;top:454px;width:320px;height:192px;overflow:visible;opacity:0;z-index:5" viewBox="0 0 300 185">
+      <line x1="150" y1="60" x2="150" y2="162" stroke="#171514" stroke-width="5" stroke-linecap="round"/>
+      <line x1="95" y1="164" x2="205" y2="164" stroke="#171514" stroke-width="7" stroke-linecap="round"/>
+      <g id="scaleArm" transform="translate(150,62) rotate(0)">
+        <line x1="-112" y1="0" x2="112" y2="0" stroke="#740609" stroke-width="6" stroke-linecap="round"/>
+        <rect x="-132" y="10" width="66" height="44" rx="2" fill="#740609"/>
+        <text x="-99" y="39" text-anchor="middle" fill="#FAF7F0" font-family="IBM Plex Mono" font-weight="700" font-size="20">50JT</text>
+        <rect x="74" y="10" width="58" height="32" rx="2" fill="#E5A910"/>
+        <text x="103" y="32" text-anchor="middle" fill="#171514" font-family="IBM Plex Mono" font-weight="700" font-size="18">600K</text>
+      </g>
+      <circle cx="150" cy="62" r="8" fill="#E5A910" stroke="#171514" stroke-width="3"/>
+    </svg>
+
+    <div class="hand" id="hand1" style="left:1495px;top:226px;transform:rotate(-3deg)">Ujung timur Papua</div>
+    <div class="stamp" id="st1" style="left:820px;top:528px">KETIMPANGAN 83×</div>
+
+    <div class="line" id="line1" style="left:96px;top:750px;width:1728px;font-size:52px">Kalau semua ikut suara terbanyak, mungkinkah <span class="hl"><i></i>suara ujung timur</span> terdengar?</div>
+    <div class="name" id="name1" style="left:96px;top:964px">DATA: BPS &amp; KEMENDAGRI RI · PETA: WIKIMEDIA COMMONS</div>
+
+
+    <!-- ==================== BABAK 2 (WX=2800, WY=0 | 18.60s - 31.75s) ==================== -->
+    <div class="pocket-band" style="left:2680px;top:675px;width:2160px"></div>
+    <div class="ghost" id="gh2" style="left:2896px;top:18px">22C</div>
+
+    <div class="plate" id="s2Senayan" style="left:2896px;top:88px;width:650px;height:396px">
+      <div class="tape" style="left:44px;top:-14px;transform:rotate(-5deg)"></div>
+      <div class="frame"><img id="imgSenayan" src="assets/gedung_senayan.jpg" alt="Gedung MPR DPR DPD RI Senayan"></div>
+      <div class="cap"><span>02 · KOMPLEKS PARLEMEN</span><b>SENAYAN, JAKARTA</b></div>
+    </div>
+
+    <div id="s2Seal" style="position:absolute;left:3620px;top:84px;width:240px;height:240px;opacity:0;z-index:5">
+      <svg viewBox="0 0 270 270" style="position:absolute;inset:0;width:100%;height:100%">
+        <circle cx="135" cy="135" r="126" fill="#FFFDF8" stroke="#E5A910" stroke-width="4"/>
+        <circle cx="135" cy="135" r="114" fill="none" stroke="#740609" stroke-width="2" stroke-dasharray="10 8"/>
+      </svg>
+      <img src="assets/logo_dpd.png" alt="Lambang DPD RI" style="position:absolute;left:32px;top:34px;width:176px;height:172px;object-fit:contain">
+    </div>
+
+    <div class="folio" id="s2Folio" style="left:3620px;top:346px;width:990px">
+      <div class="folio-head">
+        <span>ARSIP KONSTITUSI · UUD NRI 1945</span>
+        <span>PASAL 22C</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:18px">
+        <div style="padding-right:22px;border-right:1.5px solid var(--rule)">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:700;color:var(--mute)">DPR RI</div>
+          <div style="font-size:26px;font-weight:700;color:var(--ink-soft);line-height:1.28;margin-top:8px">Berbasis partai politik &amp; jumlah populasi</div>
+        </div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:700;color:var(--maroon)">DPD RI · INDEPENDEN</div>
+          <div style="font-size:27px;font-weight:800;color:var(--ink);line-height:1.28;margin-top:8px">Penyeimbang wilayah — setiap provinsi setara</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hand" id="hand2" style="left:2916px;top:514px;transform:rotate(-3deg)">Penyeimbang antarwilayah</div>
+    <div class="stamp" id="st2" style="left:3280px;top:562px">SETARA · 1 : 1</div>
+
+    <div class="line" id="line2" style="left:2896px;top:724px;width:1728px;font-size:48px">DPD RI hadir menjaga <span class="hl"><i></i>keadilan antarwilayah</span> di tingkat nasional</div>
+
+
+    <!-- ==================== BABAK 3 (WX=5600, WY=0 | 31.75s - 46.15s) ==================== -->
+    <div class="pocket-band" style="left:5480px;top:695px;width:2160px"></div>
+    <div class="ghost" id="gh3" style="left:5696px;top:18px">38 × 4</div>
+
+    <!-- Peta Indonesia Widescreen -->
+    <div id="s3MapWrap" style="position:absolute;left:5940px;top:40px;width:1240px;height:460px;opacity:0;z-index:5">
+      <img src="assets/peta_indonesia_editorial.png" alt="Peta 38 Provinsi Indonesia" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(23,21,20,.10))">
+      <svg viewBox="0 0 1000 460" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+        <path id="arcIndonesia" d="M 62 88 Q 430 -24 802 201" fill="none" stroke="#D49B1A" stroke-width="6.5" stroke-linecap="round"/>
+        <g id="provNodes">
+          <circle cx="62" cy="88" r="10" fill="#D49B1A" stroke="#FAF7F0" stroke-width="2.5"/>
+          <circle cx="122" cy="148" r="7" fill="#D49B1A"/>
+          <circle cx="178" cy="222" r="7" fill="#D49B1A"/>
+          <circle cx="278" cy="318" r="8" fill="#D49B1A"/>
+          <circle cx="348" cy="336" r="7" fill="#D49B1A"/>
+          <circle cx="422" cy="196" r="7" fill="#D49B1A"/>
+          <circle cx="536" cy="204" r="7" fill="#D49B1A"/>
+          <circle cx="672" cy="210" r="7" fill="#D49B1A"/>
+          <circle cx="802" cy="201" r="13" fill="#740609" stroke="#E5A910" stroke-width="3.5"/>
+          <circle cx="922" cy="245" r="7" fill="#D49B1A"/>
+        </g>
+        <g id="pinAceh">
+          <rect x="24" y="14" width="166" height="44" rx="2" fill="#FFFDF8" stroke="#171514" stroke-width="2"/>
+          <text x="107" y="44" text-anchor="middle" fill="#171514" font-family="IBM Plex Mono" font-weight="700" font-size="22">ACEH · 4</text>
+        </g>
+        <g id="pinPbd">
+          <line x1="795" y1="138" x2="802" y2="188" stroke="#740609" stroke-width="2.5"/>
+          <rect x="615" y="90" width="350" height="48" rx="2" fill="#740609" stroke="#E5A910" stroke-width="2.5"/>
+          <text x="790" y="122" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono" font-weight="700" font-size="22">PAPUA BARAT DAYA · 4</text>
+        </g>
+      </svg>
+    </div>
+
+    <div id="s3Ledger" style="position:absolute;left:5710px;top:506px;width:1700px;opacity:0;z-index:6">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2.5px solid var(--ink);padding-bottom:10px">
+        <span class="kicker">KUOTA SAMA RATA DI KONSTITUSI</span>
+        <span style="font-family:'Fraunces',serif;font-style:italic;font-weight:700;font-size:44px;color:var(--maroon)">38 × 4 = 152 Kursi</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:36px;padding:16px 0;border-bottom:1.5px solid var(--rule)">
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:700;color:var(--mute)">ACEH</div>
+          <div style="display:flex;gap:12px;margin-top:8px">
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:700;color:var(--mute)">JAWA BARAT</div>
+          <div style="display:flex;gap:12px;margin-top:8px">
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--gold-bright);display:inline-block"></b>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:700;color:var(--maroon)">PAPUA BARAT DAYA</div>
+          <div style="display:flex;gap:12px;margin-top:8px">
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--maroon);border:2px solid var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--maroon);border:2px solid var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--maroon);border:2px solid var(--gold-bright);display:inline-block"></b>
+            <b class="sdot" style="width:24px;height:24px;border-radius:50%;background:var(--maroon);border:2px solid var(--gold-bright);display:inline-block"></b>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stampblk" id="sb3" style="left:5710px;top:698px">TANPA MAYORITAS · TANPA ANAK TIRI</div>
+    <div class="line" id="line3" style="left:5710px;top:778px;width:1700px;font-size:50px">Setiap provinsi memiliki hak sama: <span class="hl"><i></i>empat senator</span> independen</div>
+    <div class="name" id="name3" style="left:5710px;top:966px">KOMPOSISI DPD RI: 38 PROVINSI × 4 WAKIL DAERAH = 152 KURSI</div>
+
+
+    <!-- ==================== BABAK 4 (WX=8400, WY=0 | 46.15s - 68.88s) ==================== -->
+    <div class="pocket-band" style="left:8280px;top:710px;width:2160px"></div>
+    <div class="ghost" id="gh4" style="left:8496px;top:18px;font-size:200px">4 SENATOR</div>
+
+    <div id="s4Header" style="position:absolute;left:8510px;top:40px;width:1700px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--maroon);padding-bottom:8px;opacity:0;z-index:6">
+      <span class="kicker">DAPIL PAPUA BARAT DAYA · PERIODE 2024–2029</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:700;color:var(--mute)">4 WAKIL TERPILIH</span>
+    </div>
+
+    <div id="s4Lead" style="position:absolute;left:8510px;top:255px;width:1700px;text-align:center;opacity:0;z-index:7">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:700;letter-spacing:.12em;color:var(--maroon)">AMANAH KONSTITUSIONAL · 2024–2029</div>
+      <div style="font-family:'Fraunces',serif;font-style:italic;font-weight:700;font-size:82px;line-height:1.06;color:var(--ink);margin-top:14px">Empat Senator Papua Barat Daya</div>
+    </div>
+
+    <!-- Formasi Widescreen 1 Baris Penuh (4 Senator Sejajar) -->
+    <div class="senator-wrap" id="sen1" style="left:8530px;top:116px">
+      <div class="senator-idx">01</div>
+      <div class="senator-frame"><img src="assets/senators/paul_finsen_mayor.jpg" alt="Paul Finsen Mayor"></div>
+      <div class="senator-plate">
+        <div class="senator-name">Paul Finsen Mayor, S.IP., CM., NNLP.</div>
+        <div class="senator-komite">Komite I · Otonomi &amp; Adat</div>
+      </div>
+    </div>
+
+    <div class="senator-wrap" id="sen2" style="left:8970px;top:126px">
+      <div class="senator-idx">02</div>
+      <div class="senator-frame"><img src="assets/senators/agustinus_kambuaya.jpg" alt="Agustinus R. Kambuaya"></div>
+      <div class="senator-plate">
+        <div class="senator-name">Agustinus R. Kambuaya, S.IP.</div>
+        <div class="senator-komite">Komite II · SDA &amp; Infrastruktur</div>
+      </div>
+    </div>
+
+    <div class="senator-wrap" id="sen3" style="left:9410px;top:116px">
+      <div class="senator-idx">03</div>
+      <div class="senator-frame"><img src="assets/senators/hartono.jpg" alt="H. Hartono"></div>
+      <div class="senator-plate">
+        <div class="senator-name">H. Hartono</div>
+        <div class="senator-komite">Komite III · Pendidikan &amp; Sosial</div>
+      </div>
+    </div>
+
+    <div class="senator-wrap" id="sen4" style="left:9850px;top:126px">
+      <div class="senator-idx">04</div>
+      <div class="senator-frame"><img src="assets/senators/mamberob_rumakiek.jpg" alt="Pdt. Mamberob Yosephus Rumakiek"></div>
+      <div class="senator-plate">
+        <div class="senator-name">Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.</div>
+        <div class="senator-komite">Komite IV · Anggaran &amp; Daerah</div>
+      </div>
+    </div>
+
+    <!-- Strip Bukti Lapangan Widescreen -->
+    <div class="field-strip" id="fldSorong" style="left:8530px;top:524px;width:515px;height:162px">
+      <img src="assets/kota_sorong.jpg" alt="Kota Sorong">
+      <span>IBU KOTA · KOTA SORONG</span>
+    </div>
+    <div class="field-strip" id="fldTrans" style="left:9102px;top:524px;width:515px;height:162px">
+      <img src="assets/trans_papua.jpg" alt="Trans Papua">
+      <span>JALAN &amp; KONEKTIVITAS</span>
+    </div>
+    <div class="field-strip" id="fldRaja" style="left:9675px;top:524px;width:515px;height:162px">
+      <img src="assets/raja_ampat.jpg" alt="Raja Ampat">
+      <span>ADAT &amp; ALAM RAJA AMPAT</span>
+    </div>
+
+    <div class="line" id="line4" style="left:8530px;top:748px;width:1660px;font-size:48px">Mengawal <span class="hl"><i></i>adat dan infrastruktur</span> hingga <span class="hl"><i></i>anggaran daerah</span> Papua Barat Daya</div>
+    <div class="name" id="name4" style="left:8530px;top:960px">DOK. RESMI SENATOR DPD RI PBD · SETKAB RI · WIKIMEDIA COMMONS</div>
+
+
+    <!-- ==================== BABAK 5 (WX=8400, WY=2000 | 68.88s - 81.88s | MAROON GELAP) ==================== -->
+    <div class="pocket-band dark" style="left:8280px;top:2680px;width:2160px"></div>
+    <div class="ghost dark-bg" id="gh5" style="left:8510px;top:2018px">PASAL 22D</div>
+
+    <div id="s5Head" style="position:absolute;left:8530px;top:2086px;width:960px;opacity:0;z-index:6">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:23px;font-weight:700;letter-spacing:.10em;color:var(--gold-bright)">TIGA TUGAS KONSTITUSIONAL DPD RI</div>
+    </div>
+
+    <div class="law-row" id="law1" style="top:2140px">
+      <div class="law-num">01</div>
+      <div>
+        <div class="law-title">Legislasi Daerah</div>
+        <div class="law-desc">Mengajukan &amp; membahas RUU otonomi serta kepentingan daerah</div>
+      </div>
+    </div>
+
+    <div class="law-row" id="law2" style="top:2300px">
+      <div class="law-num">02</div>
+      <div>
+        <div class="law-title">Pertimbangan Anggaran</div>
+        <div class="law-desc">Memberi pertimbangan APBN, pajak, &amp; dana perimbangan pusat–daerah</div>
+      </div>
+    </div>
+
+    <div class="law-row" id="law3" style="top:2460px;border-bottom:none">
+      <div class="law-num">03</div>
+      <div>
+        <div class="law-title">Pengawasan Otonomi</div>
+        <div class="law-desc">Mengawasi pelaksanaan undang-undang agar tepat sasaran di daerah</div>
+      </div>
+    </div>
+
+    <!-- Pergeseran Arah Pembangunan (Kolom Kanan Widescreen) -->
+    <div id="s5Shift" style="position:absolute;left:9570px;top:2175px;width:640px;padding:34px 36px;border:1.5px solid rgba(229,169,16,.40);background:rgba(20,3,5,.65);opacity:0;z-index:6">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:700;color:rgba(250,247,240,.72);letter-spacing:.08em">ARAH PEMBANGUNAN NASIONAL</div>
+      <div style="margin-top:24px;display:flex;flex-direction:column;gap:16px">
+        <div style="position:relative;display:inline-block;width:fit-content;font-size:44px;font-weight:800;color:rgba(250,247,240,.46)">
+          <span>Jawa-sentris</span>
+          <i id="strikeJawa" style="position:absolute;left:-5%;right:-5%;top:52%;height:6px;background:var(--gold-bright);transform:scaleX(0);transform-origin:0 50%"></i>
+        </div>
+        <div style="font-size:32px;color:var(--gold-bright);font-weight:800">↓</div>
+        <div style="font-size:48px;font-weight:800;color:var(--gold-bright);letter-spacing:-.02em;line-height:1.05">INDONESIA-SENTRIS</div>
+      </div>
+    </div>
+
+    <div class="line on-dark" id="line5" style="left:8530px;top:2740px;width:1680px;font-size:50px">Memastikan pembangunan tumbuh <span class="hl g"><i></i>merata dari seluruh Nusantara</span></div>
+    <div class="name on-dark" id="name5" style="left:8530px;top:2958px">DASAR KONSTITUSI: PASAL 22D AYAT (1)–(3) UUD NRI 1945</div>
+
+
+    <!-- ==================== BABAK 6 FINALE (WX=11200, WY=2000 | 81.88s - 96.20s) ==================== -->
+    <div class="pocket-band" style="left:11080px;top:2660px;width:2160px"></div>
+    <div class="ghost" id="gh6" style="left:11320px;top:2030px;font-size:240px">SETARA</div>
+
+    <div id="s6Emblem" style="position:absolute;left:11960px;top:2052px;width:400px;height:400px;opacity:0;z-index:6">
+      <svg id="s6RingSvg" viewBox="0 0 400 400" style="position:absolute;inset:0;width:400px;height:400px;overflow:visible">
+        <circle cx="200" cy="200" r="182" fill="#FFFDF8" stroke="#E5A910" stroke-width="3.5"/>
+        <circle cx="200" cy="200" r="164" fill="none" stroke="rgba(116,6,9,.22)" stroke-width="2" stroke-dasharray="9 9"/>
+        <g id="ring38"></g>
+      </svg>
+      <img src="assets/logo_dpd.png" alt="Lambang DPD RI" style="position:absolute;left:72px;top:76px;width:256px;height:248px;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(0,0,0,.14))">
+    </div>
+
+    <div class="stampblk" id="ctaBlk" style="left:11745px;top:2484px">KENALI SENATORMU · KAWAL PAPUA BARAT DAYA</div>
+
+    <div class="line center" id="line6a" style="left:11320px;top:2566px;width:1680px;font-size:48px">Bukan soal siapa paling ramai, tapi <span class="hl"><i></i>keadilan bagi setiap daerah</span></div>
+    <div class="line center" id="line6b" style="left:11320px;top:2570px;width:1680px;font-size:56px">DPD RI: <span class="hl"><i></i>Dari Daerah, untuk Indonesia</span></div>
+    <div class="name centered" id="name6" style="left:11660px;top:2746px;width:1000px">@DPDRIPAPUABARATDAYA · PAPUA.BARATDAYA@DPD.GO.ID</div>
+
+  </div><!-- /#world -->
+
+  <div id="paperGrain"></div>
+  <div id="vignette"></div>
+
+  <!-- HUD Layer: Lower Third Resmi DPD RI Papua Barat Daya -->
+  <div id="hud">
+    <div id="ltWrap">
+      <div id="ltPill">
+        <div id="ltMedallion">
+          <div id="ltMedBackdrop">
+            <div class="seal"></div>
+            <div id="ltMedSheen"></div>
+          </div>
+          <svg id="ltRingSvg" width="94" height="94" viewBox="0 0 94 94">
+            <circle id="ltOuterRing" cx="47" cy="47" r="43.5" fill="none" stroke="#E5A910" stroke-width="3.5" stroke-linecap="round" transform="rotate(-90 47 47)"/>
+            <circle id="ltInnerTicks" cx="47" cy="47" r="39.5" fill="none" stroke="#E5A910" stroke-width="1.8" transform="rotate(0 47 47)"/>
+          </svg>
+          <img id="ltLogo" src="assets/logo_dpd.png" alt="Logo DPD RI">
+        </div>
+        <div id="ltTextCol">
+          <div class="lt-mask"><div id="ltL1">DEWAN PERWAKILAN DAERAH</div></div>
+          <div class="lt-mask"><div id="ltL2">REPUBLIK INDONESIA</div></div>
+          <div id="ltBadge">
+            <div id="ltBadgeSheen"></div>
+            <span>PAPUA BARAT DAYA</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Audio mix final (vo-w.mp3 perempuan + Epic Emotional.mp3 auto-ducked) -->
+<audio id="vo" src="assets/audio_mix_w.mp3" preload="metadata"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const W = 1920, H = 1080, DUR = 96.2;
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  $('#stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* ---------- 1. Generate 83 Kotak Matriks Populasi (Babak 1) ---------- */
+{
+  const mg = $('#matrix83');
+  for (let i = 0; i < 83; i++) {
+    const d = document.createElement('div');
+    d.className = i % 3 === 0 ? 'm-sq dim' : 'm-sq';
+    mg.appendChild(d);
+  }
+}
+
+/* ---------- 2. Generate Cincin 38 Provinsi (Babak 6) ---------- */
+{
+  const g38 = $('#ring38'), NS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < 38; i++) {
+    const a = (i / 38) * Math.PI * 2 - Math.PI / 2;
+    const cx = 200 + Math.cos(a) * 182, cy = 200 + Math.sin(a) * 182;
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', cx.toFixed(1));
+    c.setAttribute('cy', cy.toFixed(1));
+    c.setAttribute('r', i === 37 ? '7.5' : (i % 2 === 0 ? '4.5' : '3.2'));
+    c.setAttribute('fill', i === 37 ? '#740609' : '#E5A910');
+    if (i === 37) { c.setAttribute('stroke', '#E5A910'); c.setAttribute('stroke-width', '2.5'); }
+    g38.appendChild(c);
+  }
+}
+
+/* ---------- 3. Setup Ring Lower Third DPD RI ---------- */
+const ltOuterRing = $('#ltOuterRing'), ltInnerTicks = $('#ltInnerTicks');
+const ltOuterC = 2 * Math.PI * 43.5, ltInnerC = 2 * Math.PI * 39.5;
+ltOuterRing.setAttribute('stroke-dasharray', ltOuterC.toFixed(2));
+ltOuterRing.setAttribute('stroke-dashoffset', ltOuterC.toFixed(2));
+ltInnerTicks.setAttribute('stroke-dasharray', `${(ltInnerC * .16).toFixed(2)} ${(ltInnerC * .09).toFixed(2)}`);
+
+/* ---------- 4. Motion Blur Berarah ---------- */
+const defs = $('#filters defs');
+let fc = 0;
+function makeBlur() {
+  const id = 'mb' + (fc++), NS = 'http://www.w3.org/2000/svg';
+  const f = document.createElementNS(NS, 'filter');
+  f.id = id;
+  f.setAttribute('x', '-70%'); f.setAttribute('y', '-70%');
+  f.setAttribute('width', '240%'); f.setAttribute('height', '240%');
+  const g = document.createElementNS(NS, 'feGaussianBlur');
+  g.setAttribute('stdDeviation', '0 0');
+  f.appendChild(g); defs.appendChild(f);
+  return { url: `url(#${id})`, node: g };
+}
+function blurTween(tl, targets, at, from, to, dur, { ease = 'power3.out', ax = 1, ay = .08 } = {}) {
+  const b = makeBlur(), o = { v: from };
+  tl.set(targets, { filter: b.url }, at);
+  tl.to(o, {
+    v: to, duration: dur, ease,
+    onUpdate() { b.node.setAttribute('stdDeviation', `${(o.v * ax).toFixed(2)} ${(o.v * ay).toFixed(2)}`); }
+  }, at);
+  tl.set(targets, { filter: 'none' }, at + dur);
+}
+const VERT = { ax: .1, ay: 1 }, HORZ = { ax: 1, ay: .1 };
+
+/* ---------- 5. Pecah Kalimat per Kata ---------- */
+$$('.line').forEach(el => {
+  const out = [];
+  el.childNodes.forEach(n => {
+    if (n.nodeType === 3) {
+      n.textContent.split(/\s+/).filter(Boolean).forEach(w => {
+        const s = document.createElement('span');
+        s.className = 'w'; s.textContent = w; out.push(s);
+      });
+    } else {
+      const s = document.createElement('span');
+      s.className = 'w'; s.appendChild(n.cloneNode(true)); out.push(s);
+    }
+  });
+  el.textContent = '';
+  out.forEach(s => el.appendChild(s));
+});
+
+const tl = gsap.timeline({ paused: true });
+const rig = $('#world');
+const words = el => $$('.w', el);
+
+const say = (sel, at, { dur = .5, st = .055, mode = 'up' } = {}) => {
+  const el = $(sel), ws = words(el);
+  tl.set(el, { opacity: 1 }, at);
+  if (mode === 'scale') {
+    tl.fromTo(ws, { opacity: 0, scale: .76, rotate: -2 }, { opacity: 1, scale: 1, rotate: 0, duration: dur, ease: 'back.out(1.5)', stagger: st, immediateRender: false }, at);
+  } else {
+    tl.fromTo(ws, { opacity: 0, yPercent: 56, scaleY: 1.22 }, { opacity: 1, yPercent: 0, scaleY: 1, duration: dur, ease: 'power4.out', stagger: st, immediateRender: false }, at);
+  }
+  blurTween(tl, el, at, 18, 0, dur + st * ws.length, VERT);
+  $$('.hl i', el).forEach((h, i) => {
+    tl.fromTo(h, { scaleX: 0 }, { scaleX: 1, duration: .42, ease: 'power3.out', immediateRender: false }, at + st * ws.length + .12 + i * .18);
+  });
+};
+
+const unsay = (sel, at, { dur = .3 } = {}) => {
+  const el = $(sel), ws = words(el);
+  tl.to(ws, { opacity: 0, yPercent: -46, duration: dur, ease: 'power2.in', stagger: .015 }, at);
+  blurTween(tl, el, at, 0, 24, dur + .08, { ease: 'power2.in', ...VERT });
+  tl.set(el, { opacity: 0 }, at + dur + .1);
+};
+
+const fly = (sel, at, { from = { x: 0, y: 120, rotate: 2, scale: .93 }, dur = .82, ease = 'power4.out', float = true, rot = 0, amp = 7 } = {}) => {
+  const el = $(sel);
+  tl.fromTo(el, { opacity: 0, ...from }, { opacity: 1, x: 0, y: 0, rotate: rot, scale: 1, duration: dur, ease, immediateRender: false }, at);
+  blurTween(tl, el, at, 26, 0, dur * .68, Math.abs(from.x || 0) > Math.abs(from.y || 0) ? HORZ : VERT);
+  if (float) {
+    tl.to(el, { y: -amp, rotate: rot + .5, duration: 2.0 + ((at * 7) % 1) * .5, ease: 'sine.inOut', yoyo: true, repeat: -1 }, at + dur);
+  }
+};
+
+const slam = (sel, at, rot = -5) => {
+  const el = $(sel);
+  tl.fromTo(el, { opacity: 0, scale: 2.2, rotate: rot - 8 }, { opacity: 1, scale: 1, rotate: rot, duration: .26, ease: 'power4.in', immediateRender: false }, at);
+};
+
+const block = (sel, at) => {
+  const el = $(sel);
+  tl.set(el, { opacity: 1 }, at);
+  tl.fromTo(el, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .48, ease: 'power3.out', immediateRender: false }, at);
+};
+
+const label = (sel, at) => tl.fromTo($(sel), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .38, ease: 'power3.out', immediateRender: false }, at);
+const unlabel = (sel, at) => tl.to($(sel), { opacity: 0, duration: .24 }, at);
+
+const drawPath = (sel, at, dur = .7) => {
+  const p = $(sel), len = p.getTotalLength();
+  p.setAttribute('stroke-dasharray', len);
+  p.setAttribute('stroke-dashoffset', len);
+  tl.set(p, { opacity: 1 }, at);
+  const o = { v: len };
+  tl.to(o, { v: 0, duration: dur, ease: 'power2.inOut', onUpdate() { p.setAttribute('stroke-dashoffset', o.v.toFixed(1)); } }, at);
+};
+
+const countTo = (sel, at, dur, target, fmt) => {
+  const el = $(sel), o = { v: 0 };
+  tl.to(o, { v: target, duration: dur, ease: 'power2.out', onUpdate() { el.textContent = fmt(o.v); } }, at);
+};
+
+/* ---------- 6. Lower Third Helper ---------- */
+const ST = { tilt: 0, routeQ: 0, ltRing: 0, ltSheen: 0 };
+function triggerLowerThird(inAt, outAt) {
+  tl.set('#ltWrap', { opacity: 1 }, inAt);
+  tl.fromTo('#ltPill', { scale: 0, paddingRight: 8 }, { scale: 1, duration: .45, ease: 'back.out(1.4)', immediateRender: false }, inAt);
+  tl.to(ST, { ltRing: 1, duration: .68, ease: 'power3.out' }, inAt + .06);
+  tl.to('#ltPill', { paddingRight: 30, duration: .52, ease: 'power3.out' }, inAt + .36);
+  tl.fromTo('#ltTextCol', { width: 0, paddingLeft: 0 }, { width: 410, paddingLeft: 16, duration: .54, ease: 'power3.out', immediateRender: false }, inAt + .36);
+  tl.fromTo('#ltL1', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: 'power3.out', immediateRender: false }, inAt + .65);
+  tl.fromTo('#ltL2', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: 'power3.out', immediateRender: false }, inAt + .82);
+  tl.fromTo('#ltBadge', { x: -24, y: 0, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: .44, ease: 'power3.out', immediateRender: false }, inAt + 1.0);
+  tl.fromTo(ST, { ltSheen: 0 }, { ltSheen: 1, duration: 1.1, ease: 'power2.inOut' }, inAt + 1.85);
+
+  if (outAt != null) {
+    tl.to('#ltL1, #ltL2, #ltBadge', { opacity: 0, y: 24, duration: .32, ease: 'power2.in' }, outAt);
+    tl.to('#ltTextCol', { width: 0, paddingLeft: 0, duration: .42, ease: 'power2.in' }, outAt + .14);
+    tl.to('#ltPill', { paddingRight: 8, scale: 0, duration: .42, ease: 'power2.in' }, outAt + .22);
+    tl.set('#ltWrap', { opacity: 0 }, outAt + .68);
+  }
+}
+
+/* ---------- 7. Rig Kamera Dunia 16:9 (Center = 960, 540) ---------- */
+const C = { x: 960, y: 540, z: 1 };
+function applyCam() {
+  rig.style.transform = `translate(${(960 - C.x * C.z).toFixed(2)}px,${(540 - C.y * C.z).toFixed(2)}px) scale(${C.z.toFixed(4)})`;
+}
+const look = (at, x, y, z, dur = 1.4, ease = 'sine.inOut') => tl.to(C, { x, y, z, duration: dur, ease, onUpdate: applyCam }, at);
+const home = (at, x, y, dur = 1.05) => look(at, x, y, 1, dur, 'power2.inOut');
+const into = (cutAt, x, y, z) => tl.to(C, { x, y, z, duration: .75, ease: 'power2.in', onUpdate: applyCam }, cutAt - .75);
+const settle = (cutAt, x, y, z) => tl.to(C, { x, y, z: z * .94, duration: .9, ease: 'power3.out', onUpdate: applyCam }, cutAt);
+const breath = (a, b, z = 1.024) => tl.to(C, { z, duration: b - a, ease: 'sine.inOut', onUpdate: applyCam }, a);
+
+/* =========================================================
+   KOREOGRAFI 6 BABAK · 16:9 (1920×1080) · TERKUNCI KE audio_mix_w.mp3 (96.2s)
+   ========================================================= */
+
+// --- BABAK 1 (0.00s - 18.60s): Paradoks 83 : 1 ---
+tl.set(C, { x: 520, y: 280, z: 1.45, onUpdate: applyCam }, 0);
+tl.fromTo('#gh1', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1.0, ease: 'power2.out' }, .15);
+
+fly('#s1JabarPlate', .25, { from: { x: -120, y: 60, rotate: -3, scale: .92 }, dur: .78, rot: -1.3, amp: 5 });
+tl.fromTo('#imgJabar', { scale: 1.0 }, { scale: 1.14, duration: 18, ease: 'none' }, 0);
+tl.fromTo('#s1JabarStat', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: .6, immediateRender: false }, 1.55);
+countTo('#numJabar', 1.7, 2.5, 49.9, v => v.toFixed(1).replace('.', ',') + ' JT');
+tl.fromTo('#matrix83 .m-sq', { opacity: 0, scale: .2 }, { opacity: 1, scale: 1, duration: .25, ease: 'back.out(1.8)', stagger: .015, immediateRender: false }, 1.85);
+
+look(5.1, 1420, 360, 1.38, 1.35, 'power2.inOut');
+fly('#s1PbdStat', 5.35, { from: { x: -90, y: 60, rotate: -1, scale: .94 }, dur: .75, amp: 4 });
+fly('#s1PbdZone', 6.0, { from: { x: 130, y: 50, rotate: 2, scale: .92 }, dur: .82, amp: 5 });
+countTo('#numPbd', 6.4, 1.9, 600, v => Math.round(v) + ' RB');
+drawPath('#s1HandCircle', 8.8, .75);
+label('#hand1', 9.4);
+
+home(11.6, 960, 540, 1.05);
+tl.fromTo('#s1Scale', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .65, ease: 'power3.out', immediateRender: false }, 12.1);
+tl.to(ST, { tilt: -15, duration: 1.4, ease: 'elastic.out(1, 0.6)' }, 12.8);
+say('#line1', 12.75, { st: .06 });
+label('#name1', 13.6);
+slam('#st1', 14.5, -4);
+breath(12.8, 17.8, 1.024);
+
+unsay('#line1', 17.85);
+unlabel('#name1', 17.85);
+unlabel('#hand1', 17.85);
+
+
+// --- BABAK 2 (18.60s - 31.75s): DPD RI Penyeimbang + Lower Third Resmi ---
+into(18.60, 3380, 290, 1.42);
+settle(18.60, 3380, 290, 1.42);
+
+tl.fromTo('#gh2', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .9 }, 18.7);
+fly('#s2Senayan', 18.65, { from: { x: -120, y: 70, rotate: -2, scale: .92 }, dur: .8, rot: -1.1, amp: 5 });
+tl.fromTo('#imgSenayan', { scale: 1.0 }, { scale: 1.13, duration: 13, ease: 'none' }, 18.6);
+fly('#s2Seal', 19.1, { from: { x: 100, y: -60, scale: .8 }, dur: .8, amp: 6 });
+
+look(22.2, 4110, 455, 1.32, 1.2, 'power2.inOut');
+fly('#s2Folio', 22.4, { from: { x: 140, y: 80, rotate: 3, scale: .94 }, dur: .8, rot: -1.2, amp: 4 });
+
+home(24.5, 3760, 540, 1.0);
+label('#hand2', 25.6);
+say('#line2', 25.75, { st: .058, mode: 'scale' });
+slam('#st2', 26.8, -5);
+triggerLowerThird(19.0, 30.5);
+breath(25.6, 30.9, 1.024);
+
+unsay('#line2', 30.85);
+unlabel('#hand2', 30.85);
+
+
+// --- BABAK 3 (31.75s - 46.15s): 38 Provinsi x 4 Senator = 152 Kursi ---
+into(31.75, 6160, 260, 1.65);
+settle(31.75, 6160, 260, 1.65);
+
+tl.fromTo('#gh3', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .9 }, 31.85);
+fly('#s3MapWrap', 31.8, { from: { x: 0, y: 80, scale: .96 }, dur: .72, float: false });
+
+const arcEl = $('#arcIndonesia'), arcLen = arcEl.getTotalLength();
+arcEl.setAttribute('stroke-dasharray', arcLen);
+arcEl.setAttribute('stroke-dashoffset', arcLen);
+tl.set('#pinAceh, #pinPbd', { opacity: 0 }, 0);
+tl.set('#provNodes circle', { opacity: 0, transformOrigin: '50% 50%' }, 0);
+
+tl.fromTo('#pinAceh', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .4, immediateRender: false }, 32.1);
+tl.to(ST, { routeQ: 1, duration: 2.35, ease: 'power2.inOut' }, 34.25);
+tl.fromTo('#provNodes circle', { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: .32, ease: 'back.out(2)', stagger: .16, immediateRender: false }, 34.3);
+look(34.3, 6920, 285, 1.60, 2.2, 'power2.inOut');
+tl.fromTo('#pinPbd', { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .42, ease: 'back.out(1.8)', immediateRender: false }, 36.25);
+
+home(37.2, 6560, 540, 1.05);
+tl.fromTo('#s3Ledger', { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: .65, ease: 'power3.out', immediateRender: false }, 38.3);
+tl.fromTo('#s3Ledger .sdot', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, ease: 'back.out(2.2)', stagger: .07, immediateRender: false }, 39.2);
+say('#line3', 38.5, { st: .056 });
+label('#name3', 39.8);
+block('#sb3', 42.3);
+breath(38.4, 45.3, 1.024);
+
+unsay('#line3', 45.35);
+unlabel('#name3', 45.35);
+
+
+// --- BABAK 4 (46.15s - 68.88s): Tur Horizontal 4 Senator Papua Barat Daya ---
+into(46.15, 9360, 340, 1.08);
+settle(46.15, 9360, 340, 1.08);
+
+tl.fromTo('#gh4', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .9 }, 46.25);
+tl.fromTo('#s4Header', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .55 }, 46.3);
+tl.fromTo('#s4Lead', { opacity: 0, y: 28, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .7, ease: 'power3.out', immediateRender: false }, 46.4);
+tl.to('#s4Lead', { opacity: 0, y: -26, duration: .45, ease: 'power2.in' }, 49.85);
+
+// 4A. Tur Close-up Horizontal Kiri -> Kanan Sinkron Penyebutan Nama
+look(50.0, 8700, 295, 1.72, .95, 'power2.inOut');
+fly('#sen1', 50.85, { from: { x: -80, y: 70, rotate: -2, scale: .92 }, dur: .62, rot: -.8, amp: 4 });
+
+look(52.25, 9140, 305, 1.72, .75, 'power2.inOut');
+fly('#sen2', 52.45, { from: { x: 0, y: 80, rotate: 2, scale: .92 }, dur: .62, rot: .8, amp: 4 });
+
+look(53.75, 9580, 295, 1.72, .75, 'power2.inOut');
+fly('#sen3', 53.95, { from: { x: 0, y: 80, rotate: -2, scale: .92 }, dur: .62, rot: -.7, amp: 4 });
+
+look(55.0, 10020, 305, 1.72, .75, 'power2.inOut');
+fly('#sen4', 55.2, { from: { x: 80, y: 80, rotate: 2, scale: .92 }, dur: .62, rot: .8, amp: 4 });
+
+// 4B. Tarik Mundur ke Formasi Lengkap Widescreen + Strip Bukti Lapangan
+home(56.85, 9360, 540, 1.15);
+fly('#fldSorong', 57.4, { from: { x: -60, y: 70, rotate: -2, scale: .92 }, dur: .65, rot: -.9, amp: 3 });
+fly('#fldRaja', 58.4, { from: { x: 60, y: 70, rotate: 2, scale: .92 }, dur: .65, rot: .9, amp: 3 });
+fly('#fldTrans', 61.5, { from: { x: 0, y: 80, rotate: 1, scale: .92 }, dur: .65, rot: .4, amp: 3 });
+
+say('#line4', 58.2, { st: .056 });
+label('#name4', 59.3);
+breath(58.1, 67.9, 1.022);
+
+unsay('#line4', 68.0);
+unlabel('#name4', 68.0);
+
+
+// --- BABAK 5 (68.88s - 81.88s): 3 Fungsi Konstitusional & Indonesia-sentris ---
+into(68.88, 9120, 2340, 1.24);
+settle(68.88, 9120, 2340, 1.24);
+
+tl.fromTo('#gh5', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .9 }, 68.95);
+tl.fromTo('#s5Head', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .5 }, 69.0);
+tl.fromTo('#law1', { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .65, ease: 'power3.out', immediateRender: false }, 69.1);
+
+look(70.7, 9140, 2440, 1.18, .95, 'power2.inOut');
+tl.fromTo('#law2', { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .65, ease: 'power3.out', immediateRender: false }, 70.85);
+tl.fromTo('#law3', { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .65, ease: 'power3.out', immediateRender: false }, 72.4);
+
+home(73.75, 9360, 2540, 1.0);
+tl.fromTo('#s5Shift', { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: .65, ease: 'power3.out', immediateRender: false }, 74.6);
+say('#line5', 74.9, { st: .056, mode: 'scale' });
+label('#name5', 75.5);
+tl.fromTo('#strikeJawa', { scaleX: 0 }, { scaleX: 1, duration: .45, ease: 'power3.out', immediateRender: false }, 77.3);
+breath(74.8, 81.0, 1.024);
+
+unsay('#line5', 81.1);
+unlabel('#name5', 81.1);
+
+
+// --- BABAK 6 FINALE (81.88s - 96.20s): Emblem DPD RI + Lower Third Resmi ---
+into(81.88, 12160, 2320, 1.44);
+settle(81.88, 12160, 2320, 1.44);
+
+tl.fromTo('#gh6', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .9 }, 81.95);
+fly('#s6Emblem', 82.0, { from: { x: 0, y: 70, scale: .84 }, dur: .9, float: false });
+home(83.0, 12160, 2540, 1.05);
+
+triggerLowerThird(83.5, null);
+say('#line6a', 84.15, { st: .055 });
+label('#name6', 84.8);
+
+unsay('#line6a', 88.2);
+block('#ctaBlk', 88.5);
+say('#line6b', 91.8, { st: .075, mode: 'scale' });
+look(91.8, 12160, 2520, 1.04, 4.3, 'sine.inOut');
+
+tl.to({}, { duration: .01 }, DUR);
+
+
+/* ---------- 8. Render Deterministik ---------- */
+const scaleArm = $('#scaleArm'), s6RingSvg = $('#s6RingSvg');
+const pbdPing = $('.pbd-ping');
+
+function renderDeterministic() {
+  const t = tl.time();
+  const wobble = t < 19.0 ? Math.sin(t * 2.3) * 0.9 : 0;
+  scaleArm.setAttribute('transform', `translate(150,62) rotate(${(ST.tilt + wobble).toFixed(2)})`);
+  const p = (t * 0.85) % 1;
+  pbdPing.setAttribute('r', (10 + p * 34).toFixed(1));
+  pbdPing.setAttribute('opacity', ((1 - p) * 0.85).toFixed(2));
+  arcEl.setAttribute('stroke-dashoffset', (arcLen * (1 - ST.routeQ)).toFixed(2));
+  s6RingSvg.style.transform = `rotate(${((t - 81.8) * 5).toFixed(2)}deg)`;
+  ltOuterRing.setAttribute('stroke-dashoffset', (ltOuterC * (1 - ST.ltRing)).toFixed(2));
+  ltInnerTicks.setAttribute('transform', `rotate(${(t * 14).toFixed(2)} 47 47)`);
+  const sh = ST.ltSheen;
+  $('#ltMedSheen').style.transform = `translateX(${((sh * 2 - 1) * 145).toFixed(1)}px)`;
+  $('#ltBadgeSheen').style.transform = `translateX(${((sh * 2 - 1) * 400).toFixed(1)}px)`;
+}
+gsap.ticker.add(renderDeterministic);
+
+/* ---------- 9. Kontrol Pemutaran & Jembatan postMessage untuk Website ---------- */
+const q = new URLSearchParams(location.search);
+const isEmbed = q.get('embed') === '1';
+const vo = $('#vo'), hasVO = !!vo.getAttribute('src');
+let audioOn = false;
+
+function notifyParent() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({
+      type: 'dpd-explainer-state',
+      time: tl.time(),
+      duration: DUR,
+      paused: tl.paused(),
+      muted: vo.muted,
+    }, '*');
+  }
+}
+
+function playFrom(t) {
+  if (typeof t === 'number') {
+    const clamped = Math.max(0, Math.min(DUR - 0.05, t));
+    tl.play(clamped);
+    if (hasVO) {
+      vo.currentTime = clamped;
+      vo.play().then(() => { audioOn = true; notifyParent(); }).catch(() => { notifyParent(); });
+    }
+  } else {
+    if (tl.time() >= DUR - 0.15) {
+      tl.play(0);
+      if (hasVO) vo.currentTime = 0;
+    } else {
+      tl.play();
+    }
+    if (hasVO) {
+      vo.play().then(() => { audioOn = true; notifyParent(); }).catch(() => { notifyParent(); });
+    }
+  }
+  notifyParent();
+}
+
+function pauseAll() {
+  tl.pause();
+  if (hasVO) vo.pause();
+  notifyParent();
+}
+
+function seekTo(t, resume) {
+  const clamped = Math.max(0, Math.min(DUR - 0.05, t));
+  if (resume) {
+    playFrom(clamped);
+    return;
+  }
+  tl.pause(clamped, false);
+  if (hasVO) {
+    vo.pause();
+    vo.currentTime = clamped;
+  }
+  applyCam();
+  renderDeterministic();
+  notifyParent();
+}
+
+tl.eventCallback('onComplete', () => {
+  pauseAll();
+  tl.time(DUR);
+  notifyParent();
+});
+
+let lastReport = 0;
+gsap.ticker.add(() => {
+  if (audioOn && !tl.paused() && Math.abs(vo.currentTime - tl.time()) > 0.16 && tl.time() < DUR - 1.0) {
+    vo.currentTime = tl.time();
+  }
+  const now = performance.now();
+  if (now - lastReport > 110) {
+    lastReport = now;
+    notifyParent();
+  }
+});
+
+window.addEventListener('message', (e) => {
+  const msg = e.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'play') playFrom(typeof msg.time === 'number' ? msg.time : undefined);
+  else if (msg.type === 'pause') pauseAll();
+  else if (msg.type === 'toggle') (tl.paused() ? playFrom() : pauseAll());
+  else if (msg.type === 'seek' && typeof msg.time === 'number') seekTo(msg.time, !!msg.play);
+  else if (msg.type === 'mute') { vo.muted = !!msg.muted; notifyParent(); }
+});
+
+addEventListener('keydown', e => {
+  if (/^[rR]$/.test(e.key)) playFrom(0);
+  if (e.code === 'Space') {
+    e.preventDefault();
+    tl.paused() ? playFrom() : pauseAll();
+  }
+});
+
+document.fonts.ready.then(() => {
+  // Saat embed di website, berhenti di pose cantik awal sampai tombol Putar diklik
+  if (isEmbed) {
+    tl.pause(0.95, false);
+    applyCam();
+    renderDeterministic();
+    notifyParent();
+    return;
+  }
+  applyCam();
+  renderDeterministic();
+  playFrom(0);
+});
+</script>
+</body>
+</html>
