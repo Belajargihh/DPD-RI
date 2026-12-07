@@ -1,6 +1,7 @@
 import type {
   AspirationCategory,
   AspirationStatus,
+  InventoryCondition,
   PostCategory,
   Regency,
 } from '@/types/portal';
@@ -35,6 +36,27 @@ export const POST_CATEGORIES: PostCategory[] = [
   'Kegiatan Senator',
   'Pengumuman',
 ];
+
+export const INVENTORY_CONDITIONS: InventoryCondition[] = [
+  'BAIK',
+  'RUSAK RINGAN',
+  'RUSAK BERAT',
+  'PERLU SERVIS',
+  'BELUM ADA',
+];
+
+export const INVENTORY_LOCATIONS: string[] = [
+  'RUANG KERJA',
+  'RUANG KERJA ANGGOTA DPD',
+  'RUANG KERJA KEPALA KANTOR',
+  'RUANG TAMU',
+  'RUANG AULA',
+  'GUDANG KANTOR',
+  'SETIAP SUDUT KANTOR',
+  'LAINNYA',
+];
+
+export const INVENTORY_UNITS: string[] = ['UNIT', 'PCS', 'PASANG', 'SET', 'BUAH'];
 
 export interface AlatKelengkapanEntry {
   no: number;

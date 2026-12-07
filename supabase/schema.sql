@@ -223,3 +223,37 @@ VALUES
     '/explainer/senators/hartono/index.html',
     4
   );
+
+-- -----------------------------------------------------------------------------
+-- 8. Tabel: inventory_items (Inventaris & Ceklis Stok Opname Kantor)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.inventory_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_no INT NOT NULL DEFAULT 1,
+  name TEXT NOT NULL,
+  specification TEXT NOT NULL DEFAULT '',
+  quantity INT NOT NULL DEFAULT 1,
+  unit TEXT NOT NULL DEFAULT 'UNIT',
+  item_code TEXT NOT NULL DEFAULT 'Belum ada',
+  condition TEXT NOT NULL DEFAULT 'BAIK' CHECK (
+    condition IN ('BAIK', 'RUSAK RINGAN', 'RUSAK BERAT', 'PERLU SERVIS', 'BELUM ADA')
+  ),
+  location TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  is_checked BOOLEAN NOT NULL DEFAULT false,
+  checked_at TIMESTAMPTZ,
+  checked_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_inventory_items_no ON public.inventory_items(item_no ASC, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_inventory_items_location ON public.inventory_items(location);
+
+ALTER TABLE public.inventory_items ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Admin dapat mengelola data inventaris"
+  ON public.inventory_items FOR ALL
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);

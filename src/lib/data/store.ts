@@ -6,6 +6,8 @@ import type {
   AspirationCategory,
   AspirationLog,
   AspirationStatus,
+  InventoryCondition,
+  InventoryItem,
   Post,
   PostCategory,
   PostStatus,
@@ -18,11 +20,13 @@ import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { createSupabasePublicClient } from '@/lib/supabase/public';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { SEED_ASPIRATIONS, SEED_POSTS, SEED_SENATORS } from './seed';
+import { SEED_INVENTORY_ITEMS } from './inventory-seed';
 
 interface LocalDb {
   senators: Senator[];
   posts: Post[];
   aspirations: Aspiration[];
+  inventory?: InventoryItem[];
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'local-db.json');
@@ -37,18 +41,24 @@ function ensureLocalDb(): LocalDb {
       senators: SEED_SENATORS,
       posts: SEED_POSTS,
       aspirations: SEED_ASPIRATIONS,
+      inventory: SEED_INVENTORY_ITEMS,
     };
     fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(initial, null, 2), 'utf-8');
     return initial;
   }
   try {
     const raw = fs.readFileSync(LOCAL_DB_PATH, 'utf-8');
-    return JSON.parse(raw) as LocalDb;
+    const parsed = JSON.parse(raw) as LocalDb;
+    if (!parsed.inventory) {
+      parsed.inventory = SEED_INVENTORY_ITEMS;
+    }
+    return parsed;
   } catch {
     return {
       senators: SEED_SENATORS,
       posts: SEED_POSTS,
       aspirations: SEED_ASPIRATIONS,
+      inventory: SEED_INVENTORY_ITEMS,
     };
   }
 }
@@ -710,4 +720,295 @@ export async function updateAspirationStatus(
 
   saveLocalDb(db);
   return db.aspirations[idx];
+}
+
+// ============================================================================
+// INVENTORY (Inventaris & Ceklis Stok Opname Kantor)
+// ============================================================================
+function mapSupabaseInventoryRow(row: Record<string, unknown>): InventoryItem {
+  return {
+    id: String(row.id),
+    itemNo: Number(row.item_no ?? 1),
+    name: String(row.name ?? ''),
+    specification: String(row.specification ?? ''),
+    quantity: Number(row.quantity ?? 1),
+    unit: String(row.unit ?? 'UNIT'),
+    itemCode: String(row.item_code ?? 'Belum ada'),
+    condition: (row.condition as InventoryCondition) ?? 'BAIK',
+    location: String(row.location ?? ''),
+    notes: String(row.notes ?? ''),
+    isChecked: Boolean(row.is_checked),
+    checkedAt: row.checked_at ? String(row.checked_at) : null,
+    checkedBy: row.checked_by ? String(row.checked_by) : null,
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+    updatedAt: String(row.updated_at ?? new Date().toISOString()),
+  };
+}
+
+export async function getInventoryItems(): Promise<{
+  items: InventoryItem[];
+  needsTableSetup: boolean;
+}> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('inventory_items')
+        .select('*')
+        .order('item_no', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.warn('Supabase getInventoryItems fallback:', error.message);
+        return { items: SEED_INVENTORY_ITEMS, needsTableSetup: true };
+      }
+
+      if (data && data.length > 0) {
+        return { items: data.map(mapSupabaseInventoryRow), needsTableSetup: false };
+      }
+
+      // Auto-seed 63 item awal dari spreadsheet ke tabel inventory_items jika masih kosong
+      const seedRows = SEED_INVENTORY_ITEMS.map((item) => ({
+        item_no: item.itemNo,
+        name: item.name,
+        specification: item.specification,
+        quantity: item.quantity,
+        unit: item.unit,
+        item_code: item.itemCode,
+        condition: item.condition,
+        location: item.location,
+        notes: item.notes,
+        is_checked: false,
+      }));
+      const { data: inserted, error: seedErr } = await supabase
+        .from('inventory_items')
+        .insert(seedRows)
+        .select('*');
+
+      if (!seedErr && inserted) {
+        const mapped = inserted.map(mapSupabaseInventoryRow).sort((a, b) => a.itemNo - b.itemNo);
+        return { items: mapped, needsTableSetup: false };
+      }
+      console.warn('Supabase seed inventory_items error:', seedErr?.message);
+      return { items: SEED_INVENTORY_ITEMS, needsTableSetup: true };
+    }
+  }
+
+  const db = ensureLocalDb();
+  const list = [...(db.inventory ?? SEED_INVENTORY_ITEMS)].sort((a, b) => a.itemNo - b.itemNo);
+  return { items: list, needsTableSetup: false };
+}
+
+export async function createInventoryItem(input: {
+  name: string;
+  specification: string;
+  quantity: number;
+  unit: string;
+  itemCode: string;
+  condition: InventoryCondition;
+  location: string;
+  notes: string;
+}): Promise<InventoryItem | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data: maxRow } = await supabase
+        .from('inventory_items')
+        .select('item_no')
+        .order('item_no', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const nextNo = Number(maxRow?.item_no ?? 0) + 1;
+      const { data, error } = await supabase
+        .from('inventory_items')
+        .insert({
+          item_no: nextNo,
+          name: input.name,
+          specification: input.specification,
+          quantity: input.quantity,
+          unit: input.unit.toUpperCase(),
+          item_code: input.itemCode || 'Belum ada',
+          condition: input.condition,
+          location: input.location,
+          notes: input.notes,
+          is_checked: false,
+        })
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseInventoryRow(data);
+      }
+      console.error('Supabase createInventoryItem error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.inventory ?? [...SEED_INVENTORY_ITEMS];
+  const maxNo = current.reduce((max, item) => Math.max(max, item.itemNo), 0);
+  const created: InventoryItem = {
+    id: `inv-${Date.now()}`,
+    itemNo: maxNo + 1,
+    name: input.name,
+    specification: input.specification,
+    quantity: input.quantity,
+    unit: input.unit.toUpperCase(),
+    itemCode: input.itemCode || 'Belum ada',
+    condition: input.condition,
+    location: input.location,
+    notes: input.notes,
+    isChecked: false,
+    checkedAt: null,
+    checkedBy: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  db.inventory = [...current, created];
+  saveLocalDb(db);
+  return created;
+}
+
+export async function updateInventoryItem(
+  id: string,
+  patch: Partial<{
+    name: string;
+    specification: string;
+    quantity: number;
+    unit: string;
+    itemCode: string;
+    condition: InventoryCondition;
+    location: string;
+    notes: string;
+    isChecked: boolean;
+  }>,
+  adminEmail?: string | null
+): Promise<InventoryItem | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const payload: Record<string, unknown> = { updated_at: now };
+      if (patch.name !== undefined) payload.name = patch.name;
+      if (patch.specification !== undefined) payload.specification = patch.specification;
+      if (patch.quantity !== undefined) payload.quantity = patch.quantity;
+      if (patch.unit !== undefined) payload.unit = patch.unit.toUpperCase();
+      if (patch.itemCode !== undefined) payload.item_code = patch.itemCode || 'Belum ada';
+      if (patch.condition !== undefined) payload.condition = patch.condition;
+      if (patch.location !== undefined) payload.location = patch.location;
+      if (patch.notes !== undefined) payload.notes = patch.notes;
+      if (patch.isChecked !== undefined) {
+        payload.is_checked = patch.isChecked;
+        payload.checked_at = patch.isChecked ? now : null;
+        payload.checked_by = patch.isChecked ? (adminEmail ?? 'Admin') : null;
+      }
+
+      const { data, error } = await supabase
+        .from('inventory_items')
+        .update(payload)
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseInventoryRow(data);
+      }
+      console.error('Supabase updateInventoryItem error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.inventory ?? [...SEED_INVENTORY_ITEMS];
+  const idx = current.findIndex((item) => item.id === id);
+  if (idx === -1) return null;
+
+  const existing = current[idx];
+  const updated: InventoryItem = {
+    ...existing,
+    name: patch.name ?? existing.name,
+    specification: patch.specification ?? existing.specification,
+    quantity: patch.quantity ?? existing.quantity,
+    unit: patch.unit ? patch.unit.toUpperCase() : existing.unit,
+    itemCode: patch.itemCode !== undefined ? patch.itemCode || 'Belum ada' : existing.itemCode,
+    condition: patch.condition ?? existing.condition,
+    location: patch.location ?? existing.location,
+    notes: patch.notes ?? existing.notes,
+    isChecked: patch.isChecked !== undefined ? patch.isChecked : existing.isChecked,
+    checkedAt:
+      patch.isChecked !== undefined
+        ? patch.isChecked
+          ? now
+          : null
+        : existing.checkedAt,
+    checkedBy:
+      patch.isChecked !== undefined
+        ? patch.isChecked
+          ? adminEmail ?? 'Admin'
+          : null
+        : existing.checkedBy,
+    updatedAt: now,
+  };
+  current[idx] = updated;
+  db.inventory = current;
+  saveLocalDb(db);
+  return updated;
+}
+
+export async function deleteInventoryItem(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase.from('inventory_items').delete().eq('id', id);
+      if (!error) return true;
+      console.error('Supabase deleteInventoryItem error:', error.message);
+      return false;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.inventory ?? [...SEED_INVENTORY_ITEMS];
+  const next = current.filter((item) => item.id !== id);
+  if (next.length === current.length) return false;
+  db.inventory = next;
+  saveLocalDb(db);
+  return true;
+}
+
+export async function resetInventoryChecks(): Promise<boolean> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase
+        .from('inventory_items')
+        .update({
+          is_checked: false,
+          checked_at: null,
+          checked_by: null,
+          updated_at: now,
+        })
+        .eq('is_checked', true);
+      if (!error) return true;
+      console.error('Supabase resetInventoryChecks error:', error.message);
+      return false;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.inventory ?? [...SEED_INVENTORY_ITEMS];
+  db.inventory = current.map((item) => ({
+    ...item,
+    isChecked: false,
+    checkedAt: null,
+    checkedBy: null,
+    updatedAt: now,
+  }));
+  saveLocalDb(db);
+  return true;
 }

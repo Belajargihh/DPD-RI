@@ -27,11 +27,13 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertCircle,
+  ClipboardCheck,
 } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
 import type {
   Aspiration,
   AspirationStatus,
+  InventoryItem,
   Post,
   PostCategory,
   PostStatus,
@@ -46,18 +48,23 @@ import {
 import { formatIndonesianDate, formatIndonesianDateTime } from '@/lib/utils';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { AdminCharts } from './AdminCharts';
+import { InventoryTab } from './InventoryTab';
 
-type TabKey = 'ringkasan' | 'aspirasi' | 'berita' | 'senator';
+type TabKey = 'ringkasan' | 'aspirasi' | 'berita' | 'senator' | 'inventaris';
 
 export function AdminDashboardClient({
   initialAspirations,
   initialPosts,
   initialSenators,
+  initialInventory,
+  inventoryNeedsSetup,
   adminEmail,
 }: {
   initialAspirations: Aspiration[];
   initialPosts: Post[];
   initialSenators: Senator[];
+  initialInventory: InventoryItem[];
+  inventoryNeedsSetup: boolean;
   adminEmail: string;
 }) {
   const router = useRouter();
@@ -68,6 +75,7 @@ export function AdminDashboardClient({
   const [aspirations, setAspirations] = useState<Aspiration[]>(initialAspirations);
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [senators, setSenators] = useState<Senator[]>(initialSenators);
+  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(initialInventory);
 
   const [filterRegency, setFilterRegency] = useState<Regency | 'Semua'>('Semua');
   const [filterStatus, setFilterStatus] = useState<AspirationStatus | 'Semua'>('Semua');
@@ -368,6 +376,13 @@ export function AdminDashboardClient({
       label: 'Profil 4 Senator',
       subtitle: 'Perbarui informasi komite dan profil Anggota DPD RI Dapil PBD.',
       icon: Users,
+    },
+    {
+      key: 'inventaris',
+      label: 'Inventaris Kantor',
+      subtitle: 'Cek fisik barang inventaris (BMN), centang verifikasi stok opname, dan ekspor CSV.',
+      icon: ClipboardCheck,
+      badge: inventoryItems.length,
     },
   ];
 
@@ -990,6 +1005,16 @@ export function AdminDashboardClient({
               );
             })}
           </div>
+        )}
+
+        {/* TAB: INVENTARIS KANTOR */}
+        {activeTab === 'inventaris' && (
+          <InventoryTab
+            items={inventoryItems}
+            setItems={setInventoryItems}
+            needsTableSetup={inventoryNeedsSetup}
+            onNotify={notify}
+          />
         )}
         </div>
       </div>

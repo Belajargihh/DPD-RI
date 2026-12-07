@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ASPIRATION_CATEGORIES,
   ASPIRATION_STATUS_STEPS,
+  INVENTORY_CONDITIONS,
   PBD_REGENCIES,
   POST_CATEGORIES,
 } from './constants';
@@ -79,4 +80,16 @@ export const senatorUpdateSchema = z.object({
   roleTitle: z.string().trim().min(3).max(120),
   bio: z.string().trim().min(15).max(1500),
   focusAreas: z.array(z.string().trim().min(2)).min(1),
+});
+
+export const inventoryItemSchema = z.object({
+  name: z.string().trim().min(2, 'Nama barang minimal 2 karakter').max(180),
+  specification: z.string().trim().max(1000).optional().default(''),
+  quantity: z.coerce.number().int().min(1, 'Jumlah minimal 1').max(10000),
+  unit: z.string().trim().min(1, 'Satuan wajib diisi').max(30),
+  itemCode: z.string().trim().max(160).optional().default('Belum ada'),
+  condition: z.enum(INVENTORY_CONDITIONS as [string, ...string[]]),
+  location: z.string().trim().max(120).optional().default(''),
+  notes: z.string().trim().max(500).optional().default(''),
+  isChecked: z.boolean().optional(),
 });

@@ -1,0 +1,816 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import {
+  CheckSquare,
+  Square,
+  Plus,
+  Pencil,
+  Trash2,
+  Download,
+  RotateCcw,
+  Search,
+  AlertTriangle,
+  X,
+  CheckCircle2,
+  Copy,
+  Check,
+} from 'lucide-react';
+import type { InventoryCondition, InventoryItem } from '@/types/portal';
+import { INVENTORY_CONDITIONS, INVENTORY_LOCATIONS, INVENTORY_UNITS } from '@/lib/constants';
+import { formatIndonesianDateTime } from '@/lib/utils';
+
+const SETUP_SQL_SNIPPET = `CREATE TABLE IF NOT EXISTS public.inventory_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_no INT NOT NULL DEFAULT 1,
+  name TEXT NOT NULL,
+  specification TEXT NOT NULL DEFAULT '',
+  quantity INT NOT NULL DEFAULT 1,
+  unit TEXT NOT NULL DEFAULT 'UNIT',
+  item_code TEXT NOT NULL DEFAULT 'Belum ada',
+  condition TEXT NOT NULL DEFAULT 'BAIK' CHECK (
+    condition IN ('BAIK', 'RUSAK RINGAN', 'RUSAK BERAT', 'PERLU SERVIS', 'BELUM ADA')
+  ),
+  location TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  is_checked BOOLEAN NOT NULL DEFAULT false,
+  checked_at TIMESTAMPTZ,
+  checked_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.inventory_items ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Admin dapat mengelola data inventaris"
+  ON public.inventory_items FOR ALL
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);`;
+
+function getConditionBadgeClass(condition: InventoryCondition): string {
+  switch (condition) {
+    case 'BAIK':
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    case 'RUSAK RINGAN':
+    case 'PERLU SERVIS':
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    case 'RUSAK BERAT':
+      return 'bg-red-50 text-red-700 border-red-200';
+    case 'BELUM ADA':
+    default:
+      return 'bg-stone-100 text-stone-600 border-stone-200';
+  }
+}
+
+export function InventoryTab({
+  items,
+  setItems,
+  needsTableSetup,
+  onNotify,
+}: {
+  items: InventoryItem[];
+  setItems: React.Dispatch<React.SetStateAction<InventoryItem[]>>;
+  needsTableSetup: boolean;
+  onNotify: (msg: string) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [filterLocation, setFilterLocation] = useState<string>('Semua');
+  const [filterCondition, setFilterCondition] = useState<string>('Semua');
+  const [filterCheck, setFilterCheck] = useState<'Semua' | 'Sudah Dicek' | 'Belum Dicek'>('Semua');
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
+  const [formName, setFormName] = useState('');
+  const [formSpec, setFormSpec] = useState('');
+  const [formQty, setFormQty] = useState(1);
+  const [formUnit, setFormUnit] = useState('UNIT');
+  const [formCode, setFormCode] = useState('Belum ada');
+  const [formCondition, setFormCondition] = useState<InventoryCondition>('BAIK');
+  const [formLocation, setFormLocation] = useState('RUANG KERJA');
+  const [formNotes, setFormNotes] = useState('');
+  const [savingForm, setSavingForm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const locationOptions = useMemo(() => {
+    const set = new Set<string>(INVENTORY_LOCATIONS);
+    for (const item of items) {
+      if (item.location && item.location.trim() && item.location.trim() !== '-') {
+        set.add(item.location.trim());
+      }
+    }
+    return Array.from(set);
+  }, [items]);
+
+  const stats = useMemo(() => {
+    const total = items.length;
+    const totalUnits = items.reduce((sum, i) => sum + (i.quantity || 1), 0);
+    const checked = items.filter((i) => i.isChecked).length;
+    const unchecked = total - checked;
+    const attention = items.filter(
+      (i) => i.condition !== 'BAIK' || i.itemCode.toLowerCase() === 'belum ada'
+    ).length;
+    const progress = total > 0 ? Math.round((checked / total) * 100) : 0;
+    return { total, totalUnits, checked, unchecked, attention, progress };
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      if (filterLocation !== 'Semua') {
+        const loc = item.location.trim() || '-';
+        if (filterLocation === 'Belum Diisi') {
+          if (loc !== '-') return false;
+        } else if (loc !== filterLocation) {
+          return false;
+        }
+      }
+      if (filterCondition !== 'Semua' && item.condition !== filterCondition) {
+        return false;
+      }
+      if (filterCheck === 'Sudah Dicek' && !item.isChecked) return false;
+      if (filterCheck === 'Belum Dicek' && item.isChecked) return false;
+
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.specification.toLowerCase().includes(q) ||
+        item.itemCode.toLowerCase().includes(q) ||
+        item.location.toLowerCase().includes(q) ||
+        item.notes.toLowerCase().includes(q)
+      );
+    });
+  }, [items, search, filterLocation, filterCondition, filterCheck]);
+
+  function openCreateModal() {
+    setEditingItem(null);
+    setFormName('');
+    setFormSpec('');
+    setFormQty(1);
+    setFormUnit('UNIT');
+    setFormCode('Belum ada');
+    setFormCondition('BAIK');
+    setFormLocation('RUANG KERJA');
+    setFormNotes('');
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  function openEditModal(item: InventoryItem) {
+    setEditingItem(item);
+    setFormName(item.name);
+    setFormSpec(item.specification);
+    setFormQty(item.quantity);
+    setFormUnit(item.unit || 'UNIT');
+    setFormCode(item.itemCode || 'Belum ada');
+    setFormCondition(item.condition);
+    setFormLocation(item.location || '');
+    setFormNotes(item.notes || '');
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  async function handleToggleCheck(item: InventoryItem) {
+    if (togglingId) return;
+    const nextChecked = !item.isChecked;
+    setTogglingId(item.id);
+
+    // Optimistic update
+    setItems((prev) =>
+      prev.map((row) =>
+        row.id === item.id
+          ? {
+              ...row,
+              isChecked: nextChecked,
+              checkedAt: nextChecked ? new Date().toISOString() : null,
+            }
+          : row
+      )
+    );
+
+    try {
+      const res = await fetch(`/api/inventory/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isChecked: nextChecked }),
+      });
+      const json = await res.json();
+      if (res.ok && json.data) {
+        setItems((prev) => prev.map((row) => (row.id === item.id ? (json.data as InventoryItem) : row)));
+      } else {
+        // Revert if failed
+        setItems((prev) => prev.map((row) => (row.id === item.id ? item : row)));
+        onNotify(json.error ?? 'Gagal menyimpan status ceklis.');
+      }
+    } catch {
+      setItems((prev) => prev.map((row) => (row.id === item.id ? item : row)));
+      onNotify('Gagal menghubungi server.');
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
+  async function handleSaveForm(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    setSavingForm(true);
+
+    const payload = {
+      name: formName,
+      specification: formSpec,
+      quantity: Number(formQty) || 1,
+      unit: formUnit,
+      itemCode: formCode.trim() || 'Belum ada',
+      condition: formCondition,
+      location: formLocation.trim(),
+      notes: formNotes.trim(),
+    };
+
+    try {
+      if (editingItem) {
+        const res = await fetch(`/api/inventory/${editingItem.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setFormError(json.error ?? 'Gagal memperbarui item.');
+          return;
+        }
+        setItems((prev) =>
+          prev.map((row) => (row.id === editingItem.id ? (json.data as InventoryItem) : row))
+        );
+        setModalOpen(false);
+        onNotify(`Item "${(json.data as InventoryItem).name}" diperbarui.`);
+      } else {
+        const res = await fetch('/api/inventory', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setFormError(json.error ?? 'Gagal menambah item.');
+          return;
+        }
+        setItems((prev) => [...prev, json.data as InventoryItem]);
+        setModalOpen(false);
+        onNotify(`Item "${(json.data as InventoryItem).name}" ditambahkan ke inventaris.`);
+      }
+    } catch {
+      setFormError('Gagal menghubungi server.');
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  async function handleDelete(item: InventoryItem) {
+    if (!confirm(`Hapus item "${item.name}" (${item.itemCode}) dari inventaris?`)) return;
+    const res = await fetch(`/api/inventory/${item.id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setItems((prev) => prev.filter((row) => row.id !== item.id));
+      onNotify(`Item "${item.name}" dihapus.`);
+    } else {
+      onNotify('Gagal menghapus item.');
+    }
+  }
+
+  async function handleResetChecks() {
+    if (
+      !confirm(
+        'Reset semua centang ceklis inventaris menjadi belum dicek? Gunakan ini saat memulai pengecekan periode baru.'
+      )
+    ) {
+      return;
+    }
+    setResetting(true);
+    try {
+      const res = await fetch('/api/inventory/reset', { method: 'POST' });
+      if (res.ok) {
+        setItems((prev) =>
+          prev.map((row) => ({ ...row, isChecked: false, checkedAt: null, checkedBy: null }))
+        );
+        onNotify('Semua status centang inventaris berhasil direset.');
+      } else {
+        onNotify('Gagal mereset status centang.');
+      }
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  function handleExportCsv() {
+    const headers = [
+      'No',
+      'Status Cek',
+      'Nama Barang',
+      'Merk/Type/Spesifikasi',
+      'Jumlah',
+      'Satuan',
+      'Kode Barang',
+      'Kondisi',
+      'Penempatan',
+      'Keterangan',
+      'Waktu Cek',
+      'Pemeriksa',
+    ];
+    const esc = (v: string | number | null | undefined) =>
+      `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    const rows = filteredItems.map((item) => [
+      item.itemNo,
+      item.isChecked ? 'SUDAH DICEK' : 'BELUM DICEK',
+      esc(item.name),
+      esc(item.specification),
+      item.quantity,
+      esc(item.unit),
+      esc(item.itemCode),
+      esc(item.condition),
+      esc(item.location || '-'),
+      esc(item.notes),
+      esc(item.checkedAt ? formatIndonesianDateTime(item.checkedAt) : '-'),
+      esc(item.checkedBy ?? '-'),
+    ]);
+
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `inventaris-dpd-pbd-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleCopySql() {
+    await navigator.clipboard.writeText(SETUP_SQL_SNIPPET);
+    setCopiedSql(true);
+    setTimeout(() => setCopiedSql(false), 2500);
+  }
+
+  return (
+    <div className="space-y-6">
+      {needsTableSetup && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" strokeWidth={1.75} />
+              <div>
+                <div className="text-sm font-bold">
+                  Tabel <code className="font-mono">inventory_items</code> belum dibuat di Supabase
+                </div>
+                <p className="text-xs text-amber-800 mt-0.5">
+                  Saat ini menampilkan pratinjau 63 data dari spreadsheet. Jalankan SQL berikut sekali di{' '}
+                  <strong>Supabase Dashboard → SQL Editor</strong> agar centang &amp; edit tersimpan permanen.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopySql}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-900 hover:bg-amber-800 text-white text-xs font-semibold rounded-xl shrink-0 transition-colors"
+            >
+              {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedSql ? 'SQL Tersalin' : 'Salin SQL'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* KPI Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-surface-border rounded-2xl p-4 shadow-card">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            Total Baris / Unit
+          </div>
+          <div className="mt-1.5 text-2xl font-extrabold text-navy tabular-nums">
+            {stats.total} <span className="text-sm font-semibold text-ink-muted">/ {stats.totalUnits} unit</span>
+          </div>
+        </div>
+        <div className="bg-white border border-surface-border rounded-2xl p-4 shadow-card">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            Sudah Dicek (Centang)
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-2xl font-extrabold text-emerald-700 tabular-nums">{stats.checked}</span>
+            <span className="text-xs font-bold text-emerald-600 tabular-nums">({stats.progress}%)</span>
+          </div>
+          <div className="mt-2 h-1.5 w-full bg-surface-muted rounded-full overflow-hidden">
+            <div
+              className="h-full bg-emerald-600 transition-all duration-300"
+              style={{ width: `${stats.progress}%` }}
+            />
+          </div>
+        </div>
+        <div className="bg-white border border-surface-border rounded-2xl p-4 shadow-card">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            Belum Dicek
+          </div>
+          <div className="mt-1.5 text-2xl font-extrabold text-navy tabular-nums">{stats.unchecked}</div>
+        </div>
+        <div className="bg-white border border-surface-border rounded-2xl p-4 shadow-card">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            Kode/Kondisi Belum Lengkap
+          </div>
+          <div className="mt-1.5 text-2xl font-extrabold text-amber-700 tabular-nums">{stats.attention}</div>
+        </div>
+      </div>
+
+      {/* Toolbar Filter & Actions */}
+      <div className="bg-white border border-surface-border rounded-2xl p-4 sm:p-5 shadow-card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama barang, merk, NUP/kode, ruangan..."
+              className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+            >
+              <Plus className="w-4 h-4 text-gold" strokeWidth={2} />
+              <span>Tambah Barang</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-xl transition-colors"
+            >
+              <Download className="w-4 h-4" strokeWidth={1.75} />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetChecks}
+              disabled={resetting || stats.checked === 0}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-surface-border hover:bg-surface-muted disabled:opacity-50 text-ink-secondary text-xs font-semibold rounded-xl transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
+              <span>Reset Centang</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <select
+            value={filterLocation}
+            onChange={(e) => setFilterLocation(e.target.value)}
+            className="px-3 py-2 text-xs font-medium bg-surface-muted/50 border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+          >
+            <option value="Semua">Semua Penempatan</option>
+            <option value="Belum Diisi">Penempatan Belum Diisi</option>
+            {locationOptions.map((loc) => (
+              <option key={loc} value={loc}>
+                {loc}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filterCondition}
+            onChange={(e) => setFilterCondition(e.target.value)}
+            className="px-3 py-2 text-xs font-medium bg-surface-muted/50 border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+          >
+            <option value="Semua">Semua Kondisi</option>
+            {INVENTORY_CONDITIONS.map((cond) => (
+              <option key={cond} value={cond}>
+                {cond}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filterCheck}
+            onChange={(e) =>
+              setFilterCheck(e.target.value as 'Semua' | 'Sudah Dicek' | 'Belum Dicek')
+            }
+            className="px-3 py-2 text-xs font-medium bg-surface-muted/50 border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+          >
+            <option value="Semua">Semua Status Cek ({items.length})</option>
+            <option value="Sudah Dicek">Sudah Dicek ({stats.checked})</option>
+            <option value="Belum Dicek">Belum Dicek ({stats.unchecked})</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Checklist Table */}
+      <div className="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-surface-muted/70 border-b border-surface-border text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <th className="py-3.5 px-3 text-center w-12">Cek</th>
+                <th className="py-3.5 px-2 w-10">No</th>
+                <th className="py-3.5 px-3 min-w-[240px]">Nama Barang &amp; Spesifikasi</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Jumlah</th>
+                <th className="py-3.5 px-3 min-w-[200px]">Kode Barang / NUP</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Kondisi</th>
+                <th className="py-3.5 px-3 min-w-[150px]">Penempatan</th>
+                <th className="py-3.5 px-3 min-w-[140px]">Keterangan</th>
+                <th className="py-3.5 px-3 text-right whitespace-nowrap">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-surface-border text-xs">
+              {filteredItems.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-10 text-center text-ink-muted">
+                    Tidak ada data inventaris yang sesuai filter.
+                  </td>
+                </tr>
+              ) : (
+                filteredItems.map((item) => {
+                  const hasCode =
+                    item.itemCode && item.itemCode.toLowerCase() !== 'belum ada';
+                  return (
+                    <tr
+                      key={item.id}
+                      className={`transition-colors ${
+                        item.isChecked
+                          ? 'bg-emerald-50/40 hover:bg-emerald-50/70'
+                          : 'hover:bg-surface-muted/40'
+                      }`}
+                    >
+                      <td className="py-3 px-3 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCheck(item)}
+                          disabled={togglingId === item.id}
+                          title={item.isChecked ? 'Batalkan centang' : 'Centang sudah dicek'}
+                          className="inline-flex items-center justify-center p-1 rounded-lg hover:bg-surface-muted transition-colors"
+                        >
+                          {item.isChecked ? (
+                            <CheckSquare className="w-5 h-5 text-emerald-600" strokeWidth={2} />
+                          ) : (
+                            <Square className="w-5 h-5 text-stone-400 hover:text-navy" strokeWidth={1.75} />
+                          )}
+                        </button>
+                      </td>
+                      <td className="py-3 px-2 font-mono text-ink-muted tabular-nums">
+                        {item.itemNo}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div
+                          className={`font-bold text-navy ${
+                            item.isChecked ? 'line-through decoration-emerald-600/50' : ''
+                          }`}
+                        >
+                          {item.name}
+                        </div>
+                        {item.specification && (
+                          <div className="text-[11px] text-ink-secondary mt-0.5 line-clamp-2">
+                            {item.specification}
+                          </div>
+                        )}
+                        {item.isChecked && item.checkedAt && (
+                          <div className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Dicek {formatIndonesianDateTime(item.checkedAt)}</span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap font-semibold text-ink tabular-nums">
+                        {item.quantity} {item.unit}
+                      </td>
+                      <td className="py-3 px-3">
+                        {hasCode ? (
+                          <span className="font-mono text-[11px] text-ink bg-surface-muted px-2 py-1 rounded-md inline-block">
+                            {item.itemCode}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] italic text-stone-400">Belum ada</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10.5px] font-bold ${getConditionBadgeClass(
+                            item.condition
+                          )}`}
+                        >
+                          {item.condition}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-ink-secondary font-medium">
+                        {item.location && item.location !== '-' ? (
+                          item.location
+                        ) : (
+                          <span className="text-stone-400 italic">-</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-ink-secondary">
+                        {item.notes || <span className="text-stone-400">-</span>}
+                      </td>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            title="Edit barang"
+                            className="p-1.5 rounded-lg text-ink-secondary hover:text-navy hover:bg-surface-muted transition-colors"
+                          >
+                            <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            title="Hapus barang"
+                            className="p-1.5 rounded-lg text-ink-secondary hover:text-status-red hover:bg-red-50 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal Tambah / Edit Barang */}
+      {modalOpen && (
+        <div
+          onClick={() => setModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl bg-white rounded-2xl shadow-elevated overflow-hidden"
+          >
+            <div className="bg-navy text-white px-6 py-4 flex items-center justify-between">
+              <h3 className="text-base font-extrabold">
+                {editingItem ? 'Edit Data Barang Inventaris' : 'Tambah Barang Inventaris Baru'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 rounded-lg bg-navy-dark hover:bg-navy-light text-stone-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveForm} className="p-6 space-y-4">
+              {formError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-status-red font-medium">
+                  {formError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                  Nama Barang *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  placeholder="Contoh: PC Unit, Printer, Meja Kantor"
+                  className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                  Merk / Type / Spesifikasi
+                </label>
+                <textarea
+                  rows={2}
+                  value={formSpec}
+                  onChange={(e) => setFormSpec(e.target.value)}
+                  placeholder="Contoh: ADVAN DESKBOOK AIO CORE 15 855"
+                  className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                    Jumlah *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={formQty}
+                    onChange={(e) => setFormQty(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                    Satuan *
+                  </label>
+                  <select
+                    value={formUnit}
+                    onChange={(e) => setFormUnit(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                  >
+                    {INVENTORY_UNITS.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                    Kondisi *
+                  </label>
+                  <select
+                    value={formCondition}
+                    onChange={(e) => setFormCondition(e.target.value as InventoryCondition)}
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                  >
+                    {INVENTORY_CONDITIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                    Kode Barang / NUP
+                  </label>
+                  <input
+                    type="text"
+                    value={formCode}
+                    onChange={(e) => setFormCode(e.target.value)}
+                    placeholder="095010199465224000KP.2026 / ... / NUP ..."
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                    Penempatan (Ruangan)
+                  </label>
+                  <input
+                    type="text"
+                    list="inventory-location-list"
+                    value={formLocation}
+                    onChange={(e) => setFormLocation(e.target.value)}
+                    placeholder="RUANG KERJA, RUANG AULA, ..."
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                  />
+                  <datalist id="inventory-location-list">
+                    {locationOptions.map((loc) => (
+                      <option key={loc} value={loc} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-navy mb-1">
+                  Keterangan
+                </label>
+                <input
+                  type="text"
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  placeholder="Contoh: Sedang dalam pengiriman, Perlu servis, dll."
+                  className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-surface-border flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2.5 border border-surface-border hover:bg-surface-muted text-ink text-xs font-semibold rounded-xl"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingForm}
+                  className="px-5 py-2.5 bg-navy hover:bg-navy-light disabled:opacity-60 text-white text-xs font-bold rounded-xl"
+                >
+                  {savingForm ? 'Menyimpan...' : 'Simpan Barang'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

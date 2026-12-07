@@ -87,3 +87,28 @@ export interface PublicTicketView {
   updatedAt: string;
   logs: AspirationLog[];
 }
+
+export type InventoryCondition =
+  | 'BAIK'
+  | 'RUSAK RINGAN'
+  | 'RUSAK BERAT'
+  | 'PERLU SERVIS'
+  | 'BELUM ADA';
+
+export interface InventoryItem {
+  id: string;
+  itemNo: number;
+  name: string;
+  specification: string;
+  quantity: number;
+  unit: string;
+  itemCode: string;
+  condition: InventoryCondition;
+  location: string;
+  notes: string;
+  isChecked: boolean;
+  checkedAt?: string | null;
+  checkedBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
