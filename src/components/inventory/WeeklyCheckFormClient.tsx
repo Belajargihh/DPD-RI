@@ -6,6 +6,7 @@ import Image from 'next/image';
 import {
   CheckSquare,
   Square,
+  MinusSquare,
   CheckCircle2,
   ClipboardCheck,
   Search,
@@ -14,6 +15,8 @@ import {
   RotateCcw,
   ArrowLeft,
   Loader2,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import type { InventoryCheckEntry, InventoryCondition, InventoryItem } from '@/types/portal';
 import { INVENTORY_CONDITIONS } from '@/lib/constants';
@@ -25,13 +28,31 @@ function getDefaultWeekLabel(dateStr: string): string {
   return `Minggu ke-${weekOfMonth} ${monthName}`;
 }
 
+function extractShortCodeLabel(code: string, index: number): string {
+  const trimmed = code.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'belum ada') {
+    return `Unit ${index + 1}`;
+  }
+  const nupMatch = trimmed.match(/NUP\s*\d+/i);
+  if (nupMatch) return nupMatch[0].toUpperCase();
+  return trimmed.length > 18 ? `${trimmed.slice(0, 18)}…` : trimmed;
+}
+
+interface GroupedCard {
+  groupKey: string;
+  name: string;
+  specification: string;
+  unit: string;
+  totalUnits: number;
+  locations: string[];
+  items: InventoryItem[];
+}
+
 export function WeeklyCheckFormClient({ initialItems }: { initialItems: InventoryItem[] }) {
   const today = new Date().toISOString().slice(0, 10);
 
   const [inspectorName, setInspectorName] = useState('');
   const [checkDate, setCheckDate] = useState(today);
-  const [weekLabel, setWeekLabel] = useState(() => getDefaultWeekLabel(today));
-  const [locationFilter, setLocationFilter] = useState('Semua Ruangan');
   const [search, setSearch] = useState('');
   const [generalNotes, setGeneralNotes] = useState('');
 
@@ -55,74 +76,181 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
     return map;
   });
 
+  // Track checked unit count for single-row items with quantity > 1 (e.g. Kursi Rapat 24 UNIT)
+  const [partialQtyMap, setPartialQtyMap] = useState<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    for (const item of initialItems) {
+      map[item.id] = 0;
+    }
+    return map;
+  });
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedSummary, setSubmittedSummary] = useState<{
     weekLabel: string;
     inspectorName: string;
-    totalItems: number;
-    checkedCount: number;
+    totalUnits: number;
+    checkedUnits: number;
     issueCount: number;
   } | null>(null);
 
-  const locationOptions = useMemo(() => {
-    const set = new Set<string>();
+  const groupedCards = useMemo<GroupedCard[]>(() => {
+    const map = new Map<string, GroupedCard>();
     for (const item of initialItems) {
+      const key = `${item.name.trim().toLowerCase()}||${item.specification.trim().toLowerCase()}`;
+      const existing = map.get(key);
       const loc = item.location.trim();
-      if (loc && loc !== '-') set.add(loc);
+      if (existing) {
+        existing.items.push(item);
+        existing.totalUnits += item.quantity || 1;
+        if (loc && loc !== '-' && !existing.locations.includes(loc)) {
+          existing.locations.push(loc);
+        }
+      } else {
+        map.set(key, {
+          groupKey: key,
+          name: item.name,
+          specification: item.specification,
+          unit: item.unit || 'UNIT',
+          totalUnits: item.quantity || 1,
+          locations: loc && loc !== '-' ? [loc] : [],
+          items: [item],
+        });
+      }
     }
-    return Array.from(set);
+    return Array.from(map.values());
   }, [initialItems]);
 
-  const visibleEntries = useMemo(() => {
+  const visibleCards = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return initialItems
-      .map((item) => entriesMap[item.id])
-      .filter((entry): entry is InventoryCheckEntry => {
-        if (!entry) return false;
-        if (locationFilter !== 'Semua Ruangan') {
-          const loc = entry.location.trim() || '-';
-          if (locationFilter === 'Belum Diisi') {
-            if (loc !== '-') return false;
-          } else if (loc !== locationFilter) {
-            return false;
-          }
-        }
-        if (!q) return true;
-        return (
-          entry.name.toLowerCase().includes(q) ||
-          entry.specification.toLowerCase().includes(q) ||
-          entry.itemCode.toLowerCase().includes(q) ||
-          entry.location.toLowerCase().includes(q)
-        );
-      });
-  }, [initialItems, entriesMap, locationFilter, search]);
+    if (!q) return groupedCards;
+    return groupedCards.filter(
+      (g) =>
+        g.name.toLowerCase().includes(q) ||
+        g.specification.toLowerCase().includes(q) ||
+        g.locations.some((l) => l.toLowerCase().includes(q)) ||
+        g.items.some((i) => i.itemCode.toLowerCase().includes(q))
+    );
+  }, [groupedCards, search]);
 
-  const visibleCheckedCount = useMemo(
-    () => visibleEntries.filter((e) => e.checked).length,
-    [visibleEntries]
+  const totalUnitsAll = useMemo(
+    () => initialItems.reduce((sum, i) => sum + (i.quantity || 1), 0),
+    [initialItems]
   );
 
-  function updateEntry(itemId: string, patch: Partial<InventoryCheckEntry>) {
+  const checkedUnitsAll = useMemo(() => {
+    let sum = 0;
+    for (const item of initialItems) {
+      const entry = entriesMap[item.id];
+      if (!entry?.checked) continue;
+      if (item.quantity > 1) {
+        sum += partialQtyMap[item.id] ?? item.quantity;
+      } else {
+        sum += 1;
+      }
+    }
+    return sum;
+  }, [initialItems, entriesMap, partialQtyMap]);
+
+  function getGroupCheckedUnits(group: GroupedCard): number {
+    if (group.items.length === 1 && group.items[0].quantity > 1) {
+      const item = group.items[0];
+      return entriesMap[item.id]?.checked ? partialQtyMap[item.id] ?? item.quantity : 0;
+    }
+    return group.items.reduce(
+      (sum, item) => sum + (entriesMap[item.id]?.checked ? item.quantity || 1 : 0),
+      0
+    );
+  }
+
+  function toggleGroupAll(group: GroupedCard) {
+    const currentlyCheckedUnits = getGroupCheckedUnits(group);
+    const shouldCheckAll = currentlyCheckedUnits < group.totalUnits;
+
+    setEntriesMap((prev) => {
+      const next = { ...prev };
+      for (const item of group.items) {
+        next[item.id] = { ...next[item.id], checked: shouldCheckAll };
+      }
+      return next;
+    });
+
+    if (group.items.length === 1 && group.items[0].quantity > 1) {
+      const item = group.items[0];
+      setPartialQtyMap((prev) => ({
+        ...prev,
+        [item.id]: shouldCheckAll ? item.quantity : 0,
+      }));
+    }
+  }
+
+  function toggleSingleItemInGroup(item: InventoryItem) {
     setEntriesMap((prev) => ({
       ...prev,
-      [itemId]: { ...prev[itemId], ...patch },
+      [item.id]: { ...prev[item.id], checked: !prev[item.id]?.checked },
     }));
   }
 
-  function handleCheckAllVisible(checked: boolean) {
+  function setSingleRowCheckedQty(item: InventoryItem, nextQty: number) {
+    const clamped = Math.max(0, Math.min(item.quantity, nextQty));
+    setPartialQtyMap((prev) => ({ ...prev, [item.id]: clamped }));
+    setEntriesMap((prev) => ({
+      ...prev,
+      [item.id]: {
+        ...prev[item.id],
+        checked: clamped > 0,
+        notes:
+          clamped > 0 && clamped < item.quantity
+            ? `Dicek ${clamped} dari ${item.quantity} ${item.unit}`
+            : prev[item.id]?.notes.startsWith('Dicek ')
+            ? ''
+            : prev[item.id]?.notes ?? '',
+      },
+    }));
+  }
+
+  function updateGroupCondition(group: GroupedCard, condition: InventoryCondition) {
     setEntriesMap((prev) => {
       const next = { ...prev };
-      for (const entry of visibleEntries) {
-        next[entry.itemId] = { ...next[entry.itemId], checked };
+      for (const item of group.items) {
+        next[item.id] = { ...next[item.id], condition };
       }
       return next;
     });
   }
 
-  function handleDateChange(val: string) {
-    setCheckDate(val);
-    setWeekLabel(getDefaultWeekLabel(val));
+  function updateGroupNotes(group: GroupedCard, notes: string) {
+    setEntriesMap((prev) => {
+      const next = { ...prev };
+      for (const item of group.items) {
+        next[item.id] = { ...next[item.id], notes };
+      }
+      return next;
+    });
+  }
+
+  function handleCheckAllVisible(checked: boolean) {
+    setEntriesMap((prev) => {
+      const next = { ...prev };
+      for (const g of visibleCards) {
+        for (const item of g.items) {
+          next[item.id] = { ...next[item.id], checked };
+        }
+      }
+      return next;
+    });
+    setPartialQtyMap((prev) => {
+      const next = { ...prev };
+      for (const g of visibleCards) {
+        for (const item of g.items) {
+          if (item.quantity > 1) {
+            next[item.id] = checked ? item.quantity : 0;
+          }
+        }
+      }
+      return next;
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -134,15 +262,8 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
       return;
     }
 
-    const entriesToSubmit =
-      locationFilter === 'Semua Ruangan'
-        ? initialItems.map((i) => entriesMap[i.id]).filter(Boolean)
-        : visibleEntries;
-
-    if (entriesToSubmit.length === 0) {
-      setError('Tidak ada item untuk dikirim pada filter ruangan ini.');
-      return;
-    }
+    const entriesToSubmit = initialItems.map((i) => entriesMap[i.id]).filter(Boolean);
+    const computedWeekLabel = getDefaultWeekLabel(checkDate);
 
     setSubmitting(true);
     try {
@@ -150,10 +271,10 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          weekLabel: weekLabel.trim(),
+          weekLabel: computedWeekLabel,
           checkDate,
           inspectorName: inspectorName.trim(),
-          locationFilter,
+          locationFilter: 'Semua Ruangan',
           generalNotes: generalNotes.trim(),
           entries: entriesToSubmit,
         }),
@@ -164,13 +285,12 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
         return;
       }
 
-      const checkedCount = entriesToSubmit.filter((x) => x.checked).length;
       const issueCount = entriesToSubmit.filter((x) => x.condition !== 'BAIK').length;
       setSubmittedSummary({
-        weekLabel: weekLabel.trim(),
+        weekLabel: computedWeekLabel,
         inspectorName: inspectorName.trim(),
-        totalItems: entriesToSubmit.length,
-        checkedCount,
+        totalUnits: totalUnitsAll,
+        checkedUnits: checkedUnitsAll,
         issueCount,
       });
     } catch {
@@ -187,6 +307,13 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
       const next = { ...prev };
       for (const key of Object.keys(next)) {
         next[key] = { ...next[key], checked: false };
+      }
+      return next;
+    });
+    setPartialQtyMap((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(next)) {
+        next[key] = 0;
       }
       return next;
     });
@@ -220,9 +347,9 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
                 <strong className="text-navy">{submittedSummary.weekLabel}</strong>
               </div>
               <div>
-                <span className="text-ink-muted">Total Barang Dicek:</span>{' '}
+                <span className="text-ink-muted">Total Unit Dicek:</span>{' '}
                 <strong className="text-emerald-700">
-                  {submittedSummary.checkedCount} / {submittedSummary.totalItems} item
+                  {submittedSummary.checkedUnits} / {submittedSummary.totalUnits} unit
                 </strong>
               </div>
               <div>
@@ -238,7 +365,7 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
                 className="inline-flex items-center gap-2 px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-bold rounded-xl"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Isi Pengecekan Lain</span>
+                <span>Isi Pengecekan Baru</span>
               </button>
               <Link
                 href="/admin"
@@ -290,7 +417,7 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
               </Link>
             </div>
             <p className="text-xs text-ink-secondary">
-              Silakan isi nama petugas, pilih ruangan (opsional), lalu centang setiap barang yang ada dan sesuai kondisi fisiknya.
+              Isi nama petugas pemeriksa, lalu centang jumlah unit barang yang ada dan sesuai kondisi fisiknya.
             </p>
           </div>
         </div>
@@ -302,10 +429,10 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
           </div>
         )}
 
-        {/* Section 1: Inspector & Period */}
+        {/* Section 1: Inspector & Date Only */}
         <div className="bg-white border border-surface-border rounded-2xl shadow-card p-5 sm:p-6 space-y-4">
           <div className="text-xs font-extrabold uppercase tracking-wider text-navy">
-            1. Informasi Pemeriksa &amp; Periode
+            1. Informasi Pemeriksa
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -330,43 +457,9 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
                 type="date"
                 required
                 value={checkDate}
-                onChange={(e) => handleDateChange(e.target.value)}
+                onChange={(e) => setCheckDate(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
               />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-ink mb-1.5">
-                Periode / Minggu Ke- <span className="text-status-red">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={weekLabel}
-                onChange={(e) => setWeekLabel(e.target.value)}
-                placeholder="Contoh: Minggu ke-1 Desember 2026"
-                className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-ink mb-1.5">
-                Ruangan / Penempatan yang Dicek
-              </label>
-              <select
-                value={locationFilter}
-                onChange={(e) => setLocationFilter(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
-              >
-                <option value="Semua Ruangan">Semua Ruangan ({initialItems.length} item)</option>
-                <option value="Belum Diisi">Penempatan Belum Diisi</option>
-                {locationOptions.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
         </div>
@@ -375,7 +468,7 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
         <div className="bg-white border border-surface-border rounded-2xl shadow-card p-4 sm:p-5 space-y-3 sticky top-2 z-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-navy">
-              2. Daftar Barang ({visibleCheckedCount} / {visibleEntries.length} dicentang)
+              2. Daftar Barang ({checkedUnitsAll} / {totalUnitsAll} unit dicentang · {visibleCards.length} jenis barang)
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -400,34 +493,45 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari cepat nama barang, merk, atau NUP..."
+              placeholder="Cari nama barang, merk, NUP, atau ruangan..."
               className="w-full pl-9 pr-3 py-2 text-xs bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
             />
           </div>
         </div>
 
-        {/* Section 3: Item Cards */}
-        <div className="space-y-2.5">
-          {visibleEntries.map((entry) => {
-            const hasCode = entry.itemCode && entry.itemCode.toLowerCase() !== 'belum ada';
+        {/* Section 3: Grouped Item Cards */}
+        <div className="space-y-3">
+          {visibleCards.map((group, idx) => {
+            const firstItem = group.items[0];
+            const firstEntry = entriesMap[firstItem.id];
+            const checkedUnits = getGroupCheckedUnits(group);
+            const allChecked = checkedUnits === group.totalUnits && group.totalUnits > 0;
+            const partialChecked = checkedUnits > 0 && checkedUnits < group.totalUnits;
+            const isMultiRow = group.items.length > 1;
+            const isSingleRowMultiQty = group.items.length === 1 && firstItem.quantity > 1;
+
             return (
               <div
-                key={entry.itemId}
-                className={`bg-white border rounded-2xl p-4 shadow-card transition-colors ${
-                  entry.checked
+                key={group.groupKey}
+                className={`bg-white border rounded-2xl p-4 sm:p-5 shadow-card transition-colors ${
+                  allChecked
                     ? 'border-emerald-300 bg-emerald-50/30'
+                    : partialChecked
+                    ? 'border-amber-300 bg-amber-50/20'
                     : 'border-surface-border'
                 }`}
               >
                 <div className="flex items-start gap-3">
                   <button
                     type="button"
-                    onClick={() => updateEntry(entry.itemId, { checked: !entry.checked })}
+                    onClick={() => toggleGroupAll(group)}
                     className="mt-0.5 p-1 rounded-lg hover:bg-surface-muted shrink-0"
-                    aria-label={`Centang ${entry.name}`}
+                    aria-label={`Centang ${group.name}`}
                   >
-                    {entry.checked ? (
+                    {allChecked ? (
                       <CheckSquare className="w-6 h-6 text-emerald-600" strokeWidth={2} />
+                    ) : partialChecked ? (
+                      <MinusSquare className="w-6 h-6 text-amber-600" strokeWidth={2} />
                     ) : (
                       <Square className="w-6 h-6 text-stone-400" strokeWidth={1.75} />
                     )}
@@ -437,38 +541,144 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-mono text-ink-muted">
-                          #{entry.itemNo}
+                          #{idx + 1}
                         </span>
                         <span className="text-sm font-extrabold text-navy">
-                          {entry.name}
+                          {group.name}
                         </span>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface-muted text-ink">
-                          {entry.quantity} {entry.unit}
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            allChecked
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : partialChecked
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-surface-muted text-ink border-surface-border'
+                          }`}
+                        >
+                          {checkedUnits} / {group.totalUnits} {group.unit} dicek
                         </span>
                       </div>
-                      {entry.specification && (
-                        <p className="text-xs text-ink-secondary mt-0.5">{entry.specification}</p>
+
+                      {group.specification && (
+                        <p className="text-xs text-ink-secondary mt-0.5">{group.specification}</p>
                       )}
+
                       <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-ink-muted">
                         <span>
-                          Kode:{' '}
-                          <strong className={hasCode ? 'font-mono text-ink' : 'italic font-normal'}>
-                            {entry.itemCode || 'Belum ada'}
+                          Lokasi:{' '}
+                          <strong className="text-ink">
+                            {group.locations.length > 0 ? group.locations.join(', ') : '-'}
                           </strong>
                         </span>
-                        <span>
-                          Lokasi: <strong className="text-ink">{entry.location || '-'}</strong>
-                        </span>
+                        {!isMultiRow && (
+                          <span>
+                            Kode:{' '}
+                            <strong
+                              className={
+                                firstItem.itemCode &&
+                                firstItem.itemCode.toLowerCase() !== 'belum ada'
+                                  ? 'font-mono text-ink'
+                                  : 'italic font-normal'
+                              }
+                            >
+                              {firstItem.itemCode || 'Belum ada'}
+                            </strong>
+                          </span>
+                        )}
                       </div>
                     </div>
 
+                    {/* Multi-row group: clickable unit/NUP chips */}
+                    {isMultiRow && (
+                      <div className="pt-1 flex flex-wrap gap-1.5">
+                        {group.items.map((item, unitIdx) => {
+                          const isItemChecked = Boolean(entriesMap[item.id]?.checked);
+                          const label = extractShortCodeLabel(item.itemCode, unitIdx);
+                          const locHint =
+                            item.location && item.location !== '-' && group.locations.length > 1
+                              ? ` (${item.location})`
+                              : '';
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => toggleSingleItemInGroup(item)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                                isItemChecked
+                                  ? 'bg-emerald-600 text-white border-emerald-600'
+                                  : 'bg-surface-muted/70 text-ink-secondary border-surface-border hover:border-navy/40'
+                              }`}
+                            >
+                              {isItemChecked ? (
+                                <CheckSquare className="w-3.5 h-3.5" />
+                              ) : (
+                                <Square className="w-3.5 h-3.5" />
+                              )}
+                              <span>
+                                {label}
+                                {locHint}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Single-row multi-qty item: +/- unit stepper */}
+                    {isSingleRowMultiQty && (
+                      <div className="pt-1 flex items-center gap-2">
+                        <span className="text-[11px] font-semibold text-ink-secondary">
+                          Jumlah unit dicek:
+                        </span>
+                        <div className="inline-flex items-center border border-surface-border rounded-xl bg-surface-muted/50 overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSingleRowCheckedQty(
+                                firstItem,
+                                (partialQtyMap[firstItem.id] ?? 0) - 1
+                              )
+                            }
+                            className="p-1.5 hover:bg-surface-muted text-navy"
+                            aria-label="Kurangi unit"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            max={firstItem.quantity}
+                            value={partialQtyMap[firstItem.id] ?? 0}
+                            onChange={(e) =>
+                              setSingleRowCheckedQty(firstItem, Number(e.target.value))
+                            }
+                            className="w-12 text-center text-xs font-bold text-navy bg-transparent focus:outline-none tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSingleRowCheckedQty(
+                                firstItem,
+                                (partialQtyMap[firstItem.id] ?? 0) + 1
+                              )
+                            }
+                            className="p-1.5 hover:bg-surface-muted text-navy"
+                            aria-label="Tambah unit"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <span className="text-[11px] text-ink-muted">
+                          dari {firstItem.quantity} {firstItem.unit}
+                        </span>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                       <select
-                        value={entry.condition}
+                        value={firstEntry?.condition ?? 'BAIK'}
                         onChange={(e) =>
-                          updateEntry(entry.itemId, {
-                            condition: e.target.value as InventoryCondition,
-                          })
+                          updateGroupCondition(group, e.target.value as InventoryCondition)
                         }
                         className="px-3 py-2 text-xs font-semibold bg-surface-muted/60 border border-surface-border rounded-xl focus:outline-none focus:border-navy"
                       >
@@ -481,8 +691,8 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
 
                       <input
                         type="text"
-                        value={entry.notes}
-                        onChange={(e) => updateEntry(entry.itemId, { notes: e.target.value })}
+                        value={firstEntry?.notes ?? ''}
+                        onChange={(e) => updateGroupNotes(group, e.target.value)}
                         placeholder="Catatan temuan (opsional)..."
                         className="px-3 py-2 text-xs bg-surface-muted/60 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
                       />
