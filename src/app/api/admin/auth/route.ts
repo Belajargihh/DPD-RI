@@ -20,7 +20,7 @@ export async function GET() {
   const cookieStore = await cookies();
   const token = cookieStore.get(DEMO_COOKIE)?.value;
   if (token === 'authenticated') {
-    return NextResponse.json({ authenticated: true, email: 'humas@dpd-pbd.go.id' });
+    return NextResponse.json({ authenticated: true, email: 'papua.baratdaya@dpd.go.id' });
   }
   return NextResponse.json({ authenticated: false }, { status: 401 });
 }
@@ -51,7 +51,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Mode demo lokal untuk pengujian MVP sebelum Supabase dihubungkan
-    if (email === 'humas@dpd-pbd.go.id' && password === 'dpdpbd2026') {
+    const demoEmails = new Set(['papua.baratdaya@dpd.go.id', 'humas@dpd-pbd.go.id']);
+    if (demoEmails.has(email.trim().toLowerCase()) && password === 'Dpdripbd@12') {
       const response = NextResponse.json({
         authenticated: true,
         email,

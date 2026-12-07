@@ -118,7 +118,7 @@ export default function AdminLoginPage() {
             Email: <span className="font-mono font-semibold text-ink">papua.baratdaya@dpd.go.id</span>
           </div>
           <div>
-            Sandi: <span className="font-mono font-semibold text-ink">DpdPbd2026!</span>
+            Sandi: <span className="font-mono font-semibold text-ink">Dpdripbd@12</span>
           </div>
           <p className="text-[11px] text-ink-muted pt-1">
             Segera ubah kata sandi ini melalui dashboard Supabase Auth sebelum publikasi resmi.
