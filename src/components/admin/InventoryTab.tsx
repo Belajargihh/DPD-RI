@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   CheckSquare,
   Square,
@@ -8,6 +9,9 @@ import {
   Pencil,
   Trash2,
   Download,
+  FileText,
+  ExternalLink,
+  CalendarCheck,
   RotateCcw,
   Search,
   AlertTriangle,
@@ -16,9 +20,13 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
-import type { InventoryCondition, InventoryItem } from '@/types/portal';
+import type { InventoryCheckReport, InventoryCondition, InventoryItem } from '@/types/portal';
 import { INVENTORY_CONDITIONS, INVENTORY_LOCATIONS, INVENTORY_UNITS } from '@/lib/constants';
-import { formatIndonesianDateTime } from '@/lib/utils';
+import { formatIndonesianDate, formatIndonesianDateTime } from '@/lib/utils';
+import {
+  exportInventoryItemsToPdf,
+  exportWeeklyReportToPdf,
+} from '@/lib/pdf/inventory-pdf';
 
 const SETUP_SQL_SNIPPET = `CREATE TABLE IF NOT EXISTS public.inventory_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -66,14 +74,20 @@ function getConditionBadgeClass(condition: InventoryCondition): string {
 export function InventoryTab({
   items,
   setItems,
+  checkReports,
+  setCheckReports,
   needsTableSetup,
   onNotify,
 }: {
   items: InventoryItem[];
   setItems: React.Dispatch<React.SetStateAction<InventoryItem[]>>;
+  checkReports: InventoryCheckReport[];
+  setCheckReports: React.Dispatch<React.SetStateAction<InventoryCheckReport[]>>;
   needsTableSetup: boolean;
   onNotify: (msg: string) => void;
 }) {
+  const [subTab, setSubTab] = useState<'master' | 'riwayat'>('master');
+  const [copiedFormLink, setCopiedFormLink] = useState(false);
   const [search, setSearch] = useState('');
   const [filterLocation, setFilterLocation] = useState<string>('Semua');
   const [filterCondition, setFilterCondition] = useState<string>('Semua');
@@ -352,8 +366,87 @@ export function InventoryTab({
     setTimeout(() => setCopiedSql(false), 2500);
   }
 
+  async function handleCopyFormLink() {
+    const url = `${window.location.origin}/cek-inventaris`;
+    await navigator.clipboard.writeText(url);
+    setCopiedFormLink(true);
+    onNotify('Link Form Cek Mingguan (/cek-inventaris) disalin ke clipboard.');
+    setTimeout(() => setCopiedFormLink(false), 2500);
+  }
+
+  async function handleDeleteReport(report: InventoryCheckReport) {
+    if (!confirm(`Hapus riwayat cek "${report.weekLabel}" oleh ${report.inspectorName}?`)) return;
+    const res = await fetch(`/api/inventory/check-reports/${report.id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setCheckReports((prev) => prev.filter((r) => r.id !== report.id));
+      onNotify(`Riwayat cek "${report.weekLabel}" dihapus.`);
+    } else {
+      onNotify('Gagal menghapus riwayat cek.');
+    }
+  }
+
   return (
     <div className="space-y-6">
+      {/* Quick Link Banner to Google-Form-Style Weekly Check */}
+      <div className="bg-white border border-surface-border rounded-2xl p-4 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0">
+            <CalendarCheck className="w-5 h-5" strokeWidth={1.75} />
+          </div>
+          <div>
+            <div className="text-sm font-extrabold text-navy">
+              Formulir Cek Inventaris Mingguan (Gaya Google Form)
+            </div>
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Bagikan link <code className="font-mono bg-surface-muted px-1.5 py-0.5 rounded">/cek-inventaris</code> ke petugas untuk cek fisik barang per minggu dari HP atau laptop.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopyFormLink}
+            className="inline-flex items-center gap-1.5 px-3 py-2 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-xl transition-colors"
+          >
+            {copiedFormLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copiedFormLink ? 'Link Tersalin' : 'Salin Link Form'}</span>
+          </button>
+          <Link
+            href="/cek-inventaris"
+            target="_blank"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-navy hover:bg-navy-light text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-gold" />
+            <span>Buka Form Cek</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Sub-Tabs: Manajemen Barang vs Riwayat Cek Mingguan */}
+      <div className="flex items-center gap-2 border-b border-surface-border pb-3">
+        <button
+          type="button"
+          onClick={() => setSubTab('master')}
+          className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors ${
+            subTab === 'master'
+              ? 'bg-navy text-white shadow-sm'
+              : 'bg-white border border-surface-border text-ink-secondary hover:text-navy'
+          }`}
+        >
+          Manajemen Barang ({items.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('riwayat')}
+          className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors ${
+            subTab === 'riwayat'
+              ? 'bg-navy text-white shadow-sm'
+              : 'bg-white border border-surface-border text-ink-secondary hover:text-navy'
+          }`}
+        >
+          Riwayat Cek Mingguan ({checkReports.length})
+        </button>
+      </div>
       {needsTableSetup && (
         <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -381,7 +474,86 @@ export function InventoryTab({
         </div>
       )}
 
-      {/* KPI Summary */}
+      {subTab === 'riwayat' ? (
+        <div className="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+          {checkReports.length === 0 ? (
+            <div className="p-10 text-center space-y-3">
+              <CalendarCheck className="w-10 h-10 text-ink-muted mx-auto" strokeWidth={1.5} />
+              <div className="text-sm font-bold text-navy">
+                Belum Ada Laporan Pengecekan Mingguan
+              </div>
+              <p className="text-xs text-ink-secondary max-w-md mx-auto">
+                Saat petugas mengisi formulir di <code className="font-mono">/cek-inventaris</code> dan mengirim laporan, riwayatnya akan muncul di sini dan siap di-export ke PDF.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-surface-muted/70 border-b border-surface-border text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                    <th className="py-3.5 px-4">Periode / Minggu</th>
+                    <th className="py-3.5 px-4">Tanggal Cek</th>
+                    <th className="py-3.5 px-4">Petugas Pemeriksa</th>
+                    <th className="py-3.5 px-4">Ruangan</th>
+                    <th className="py-3.5 px-4">Hasil Cek</th>
+                    <th className="py-3.5 px-4">Catatan Umum</th>
+                    <th className="py-3.5 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-border text-xs">
+                  {checkReports.map((report) => (
+                    <tr key={report.id} className="hover:bg-surface-muted/40">
+                      <td className="py-3.5 px-4 font-bold text-navy">{report.weekLabel}</td>
+                      <td className="py-3.5 px-4 whitespace-nowrap text-ink-secondary">
+                        {formatIndonesianDate(report.checkDate)}
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-ink">
+                        {report.inspectorName}
+                      </td>
+                      <td className="py-3.5 px-4 text-ink-secondary">{report.locationFilter}</td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="font-bold text-emerald-700">
+                          {report.checkedCount}/{report.totalItems} dicek
+                        </span>
+                        {report.issueCount > 0 && (
+                          <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold">
+                            {report.issueCount} catatan
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-ink-secondary max-w-[220px] truncate">
+                        {report.generalNotes || '-'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => exportWeeklyReportToPdf(report)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold rounded-lg transition-colors"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>PDF</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteReport(report)}
+                            title="Hapus laporan"
+                            className="p-1.5 rounded-lg text-ink-secondary hover:text-status-red hover:bg-red-50 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-surface-border rounded-2xl p-4 shadow-card">
           <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
@@ -442,6 +614,14 @@ export function InventoryTab({
             >
               <Plus className="w-4 h-4 text-gold" strokeWidth={2} />
               <span>Tambah Barang</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => exportInventoryItemsToPdf(filteredItems)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+            >
+              <FileText className="w-4 h-4" strokeWidth={1.75} />
+              <span>Export PDF</span>
             </button>
             <button
               type="button"
@@ -639,6 +819,8 @@ export function InventoryTab({
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Modal Tambah / Edit Barang */}
       {modalOpen && (

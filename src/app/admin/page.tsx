@@ -2,7 +2,13 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getAllAspirations, getInventoryItems, getPosts, getSenators } from '@/lib/data/store';
+import {
+  getAllAspirations,
+  getInventoryCheckReports,
+  getInventoryItems,
+  getPosts,
+  getSenators,
+} from '@/lib/data/store';
 import { AdminDashboardClient } from '@/components/admin/AdminDashboardClient';
 
 export const dynamic = 'force-dynamic';
@@ -31,11 +37,12 @@ export default async function AdminPage() {
     }
   }
 
-  const [aspirations, posts, senators, inventoryRes] = await Promise.all([
+  const [aspirations, posts, senators, inventoryRes, checkReports] = await Promise.all([
     getAllAspirations(),
     getPosts({ includeDrafts: true }),
     getSenators(),
     getInventoryItems(),
+    getInventoryCheckReports(),
   ]);
 
   return (
@@ -44,6 +51,7 @@ export default async function AdminPage() {
       initialPosts={posts}
       initialSenators={senators}
       initialInventory={inventoryRes.items}
+      initialCheckReports={checkReports}
       inventoryNeedsSetup={inventoryRes.needsTableSetup}
       adminEmail={adminEmail}
     />

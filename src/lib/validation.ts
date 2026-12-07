@@ -93,3 +93,26 @@ export const inventoryItemSchema = z.object({
   notes: z.string().trim().max(500).optional().default(''),
   isChecked: z.boolean().optional(),
 });
+
+export const inventoryCheckEntrySchema = z.object({
+  itemId: z.string().min(1),
+  itemNo: z.number().int(),
+  name: z.string().min(1),
+  specification: z.string().optional().default(''),
+  quantity: z.number().int().min(1),
+  unit: z.string().min(1),
+  itemCode: z.string().optional().default('Belum ada'),
+  location: z.string().optional().default(''),
+  checked: z.boolean(),
+  condition: z.enum(INVENTORY_CONDITIONS as [string, ...string[]]),
+  notes: z.string().max(500).optional().default(''),
+});
+
+export const inventoryCheckReportSchema = z.object({
+  weekLabel: z.string().trim().min(3, 'Label minggu wajib diisi').max(120),
+  checkDate: z.string().trim().min(8, 'Tanggal cek wajib diisi').max(30),
+  inspectorName: z.string().trim().min(2, 'Nama petugas pemeriksa minimal 2 karakter').max(120),
+  locationFilter: z.string().trim().max(120).optional().default('Semua Ruangan'),
+  generalNotes: z.string().trim().max(1000).optional().default(''),
+  entries: z.array(inventoryCheckEntrySchema).min(1, 'Minimal 1 item dicek'),
+});

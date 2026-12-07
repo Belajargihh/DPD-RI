@@ -257,3 +257,44 @@ CREATE POLICY "Admin dapat mengelola data inventaris"
   TO authenticated
   USING (true)
   WITH CHECK (true);
+
+CREATE POLICY "Petugas form dapat membaca inventaris"
+  ON public.inventory_items FOR SELECT
+  USING (true);
+
+CREATE POLICY "Petugas form dapat memperbarui status cek inventaris"
+  ON public.inventory_items FOR UPDATE
+  USING (true)
+  WITH CHECK (true);
+
+-- -----------------------------------------------------------------------------
+-- 9. Tabel: inventory_check_reports (Riwayat Laporan Cek Mingguan)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.inventory_check_reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  week_label TEXT NOT NULL,
+  check_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  inspector_name TEXT NOT NULL,
+  location_filter TEXT NOT NULL DEFAULT 'Semua Ruangan',
+  total_items INT NOT NULL DEFAULT 0,
+  checked_count INT NOT NULL DEFAULT 0,
+  issue_count INT NOT NULL DEFAULT 0,
+  general_notes TEXT NOT NULL DEFAULT '',
+  entries JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_inventory_check_reports_date
+  ON public.inventory_check_reports(check_date DESC, created_at DESC);
+
+ALTER TABLE public.inventory_check_reports ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Petugas dapat mengirim laporan cek mingguan"
+  ON public.inventory_check_reports FOR INSERT
+  WITH CHECK (true);
+
+CREATE POLICY "Admin dapat melihat dan menghapus laporan cek mingguan"
+  ON public.inventory_check_reports FOR ALL
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);

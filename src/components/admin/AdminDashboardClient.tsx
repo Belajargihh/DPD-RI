@@ -33,6 +33,7 @@ import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
 import type {
   Aspiration,
   AspirationStatus,
+  InventoryCheckReport,
   InventoryItem,
   Post,
   PostCategory,
@@ -57,6 +58,7 @@ export function AdminDashboardClient({
   initialPosts,
   initialSenators,
   initialInventory,
+  initialCheckReports,
   inventoryNeedsSetup,
   adminEmail,
 }: {
@@ -64,6 +66,7 @@ export function AdminDashboardClient({
   initialPosts: Post[];
   initialSenators: Senator[];
   initialInventory: InventoryItem[];
+  initialCheckReports: InventoryCheckReport[];
   inventoryNeedsSetup: boolean;
   adminEmail: string;
 }) {
@@ -76,6 +79,7 @@ export function AdminDashboardClient({
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [senators, setSenators] = useState<Senator[]>(initialSenators);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(initialInventory);
+  const [checkReports, setCheckReports] = useState<InventoryCheckReport[]>(initialCheckReports);
 
   const [filterRegency, setFilterRegency] = useState<Regency | 'Semua'>('Semua');
   const [filterStatus, setFilterStatus] = useState<AspirationStatus | 'Semua'>('Semua');
@@ -1012,6 +1016,8 @@ export function AdminDashboardClient({
           <InventoryTab
             items={inventoryItems}
             setItems={setInventoryItems}
+            checkReports={checkReports}
+            setCheckReports={setCheckReports}
             needsTableSetup={inventoryNeedsSetup}
             onNotify={notify}
           />

@@ -112,3 +112,31 @@ export interface InventoryItem {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface InventoryCheckEntry {
+  itemId: string;
+  itemNo: number;
+  name: string;
+  specification: string;
+  quantity: number;
+  unit: string;
+  itemCode: string;
+  location: string;
+  checked: boolean;
+  condition: InventoryCondition;
+  notes: string;
+}
+
+export interface InventoryCheckReport {
+  id: string;
+  weekLabel: string;
+  checkDate: string;
+  inspectorName: string;
+  locationFilter: string;
+  totalItems: number;
+  checkedCount: number;
+  issueCount: number;
+  generalNotes: string;
+  entries: InventoryCheckEntry[];
+  createdAt: string;
+}

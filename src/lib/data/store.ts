@@ -6,6 +6,8 @@ import type {
   AspirationCategory,
   AspirationLog,
   AspirationStatus,
+  InventoryCheckEntry,
+  InventoryCheckReport,
   InventoryCondition,
   InventoryItem,
   Post,
@@ -27,6 +29,7 @@ interface LocalDb {
   posts: Post[];
   aspirations: Aspiration[];
   inventory?: InventoryItem[];
+  inventoryCheckReports?: InventoryCheckReport[];
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'local-db.json');
@@ -1009,6 +1012,185 @@ export async function resetInventoryChecks(): Promise<boolean> {
     checkedBy: null,
     updatedAt: now,
   }));
+  saveLocalDb(db);
+  return true;
+}
+
+// ============================================================================
+// INVENTORY CHECK REPORTS (Laporan Cek Mingguan Gaya Google Form)
+// ============================================================================
+function mapSupabaseCheckReportRow(row: Record<string, unknown>): InventoryCheckReport {
+  return {
+    id: String(row.id),
+    weekLabel: String(row.week_label ?? ''),
+    checkDate: String(row.check_date ?? ''),
+    inspectorName: String(row.inspector_name ?? ''),
+    locationFilter: String(row.location_filter ?? 'Semua Ruangan'),
+    totalItems: Number(row.total_items ?? 0),
+    checkedCount: Number(row.checked_count ?? 0),
+    issueCount: Number(row.issue_count ?? 0),
+    generalNotes: String(row.general_notes ?? ''),
+    entries: Array.isArray(row.entries) ? (row.entries as InventoryCheckEntry[]) : [],
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+  };
+}
+
+export async function getPublicInventoryItems(): Promise<InventoryItem[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('inventory_items')
+        .select('*')
+        .order('item_no', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        return data.map(mapSupabaseInventoryRow);
+      }
+    }
+  }
+
+  const db = ensureLocalDb();
+  return [...(db.inventory ?? SEED_INVENTORY_ITEMS)].sort((a, b) => a.itemNo - b.itemNo);
+}
+
+export async function getInventoryCheckReports(): Promise<InventoryCheckReport[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('inventory_check_reports')
+        .select('*')
+        .order('check_date', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        return data.map(mapSupabaseCheckReportRow);
+      }
+      console.warn('Supabase getInventoryCheckReports fallback:', error?.message);
+    }
+  }
+
+  const db = ensureLocalDb();
+  return [...(db.inventoryCheckReports ?? [])].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+export async function createInventoryCheckReport(input: {
+  weekLabel: string;
+  checkDate: string;
+  inspectorName: string;
+  locationFilter: string;
+  generalNotes: string;
+  entries: InventoryCheckEntry[];
+}): Promise<InventoryCheckReport | null> {
+  const now = new Date().toISOString();
+  const totalItems = input.entries.length;
+  const checkedCount = input.entries.filter((e) => e.checked).length;
+  const issueCount = input.entries.filter((e) => e.condition !== 'BAIK').length;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('inventory_check_reports')
+        .insert({
+          week_label: input.weekLabel,
+          check_date: input.checkDate,
+          inspector_name: input.inspectorName,
+          location_filter: input.locationFilter,
+          total_items: totalItems,
+          checked_count: checkedCount,
+          issue_count: issueCount,
+          general_notes: input.generalNotes,
+          entries: input.entries,
+        })
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        console.error('Supabase createInventoryCheckReport error:', error?.message);
+        return null;
+      }
+
+      // Sinkronkan status cek, kondisi, & catatan terbaru ke master inventory_items
+      await Promise.all(
+        input.entries.map((entry) =>
+          supabase
+            .from('inventory_items')
+            .update({
+              is_checked: entry.checked,
+              checked_at: entry.checked ? now : null,
+              checked_by: entry.checked ? input.inspectorName : null,
+              condition: entry.condition,
+              notes: entry.notes,
+              updated_at: now,
+            })
+            .eq('id', entry.itemId)
+        )
+      );
+
+      return mapSupabaseCheckReportRow(data);
+    }
+  }
+
+  const db = ensureLocalDb();
+  const report: InventoryCheckReport = {
+    id: `chk-${Date.now()}`,
+    weekLabel: input.weekLabel,
+    checkDate: input.checkDate,
+    inspectorName: input.inspectorName,
+    locationFilter: input.locationFilter,
+    totalItems,
+    checkedCount,
+    issueCount,
+    generalNotes: input.generalNotes,
+    entries: input.entries,
+    createdAt: now,
+  };
+  db.inventoryCheckReports = [report, ...(db.inventoryCheckReports ?? [])];
+
+  const entryMap = new Map(input.entries.map((e) => [e.itemId, e]));
+  const currentInv = db.inventory ?? [...SEED_INVENTORY_ITEMS];
+  db.inventory = currentInv.map((item) => {
+    const e = entryMap.get(item.id);
+    if (!e) return item;
+    return {
+      ...item,
+      isChecked: e.checked,
+      checkedAt: e.checked ? now : null,
+      checkedBy: e.checked ? input.inspectorName : null,
+      condition: e.condition,
+      notes: e.notes,
+      updatedAt: now,
+    };
+  });
+
+  saveLocalDb(db);
+  return report;
+}
+
+export async function deleteInventoryCheckReport(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase
+        .from('inventory_check_reports')
+        .delete()
+        .eq('id', id);
+      if (!error) return true;
+      console.error('Supabase deleteInventoryCheckReport error:', error.message);
+      return false;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const prev = db.inventoryCheckReports ?? [];
+  const next = prev.filter((r) => r.id !== id);
+  if (next.length === prev.length) return false;
+  db.inventoryCheckReports = next;
   saveLocalDb(db);
   return true;
 }
