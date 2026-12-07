@@ -13,35 +13,36 @@ function drawHeaderAndSignatures(
   rows: (string | number)[][],
   filename: string
 ) {
-  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageWidth = doc.internal.pageSize.getWidth(); // 210mm for A4 portrait
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(11);
   doc.setTextColor(19, 34, 65);
-  doc.text('KANTOR PERWAKILAN DPD RI PROVINSI PAPUA BARAT DAYA', pageWidth / 2, 14, {
+  doc.text('KANTOR PERWAKILAN DPD RI PROVINSI PAPUA BARAT DAYA', pageWidth / 2, 13, {
     align: 'center',
   });
 
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(60, 60, 60);
-  doc.text(opts.title, pageWidth / 2, 20, { align: 'center' });
+  doc.text(opts.title, pageWidth / 2, 18.5, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.text(opts.subtitle, pageWidth / 2, 25, { align: 'center' });
+  doc.setFontSize(8);
+  doc.text(opts.subtitle, pageWidth / 2, 23, { align: 'center' });
 
   doc.setDrawColor(19, 34, 65);
   doc.setLineWidth(0.5);
-  doc.line(14, 28, pageWidth - 14, 28);
+  doc.line(10, 26, pageWidth - 10, 26);
 
-  let yPos = 34;
-  doc.setFontSize(8.5);
+  let yPos = 31;
+  doc.setFontSize(8);
   doc.setTextColor(30, 30, 30);
   for (const line of opts.metaLines) {
-    doc.text(line, 14, yPos);
-    yPos += 4.5;
+    doc.text(line, 10, yPos);
+    yPos += 4.2;
   }
 
+  // Total usable width on A4 Portrait (210mm) with 10mm margins = 190mm
   autoTable(doc, {
     startY: yPos + 1,
     head: [
@@ -49,19 +50,19 @@ function drawHeaderAndSignatures(
         'No',
         'Cek',
         'Nama Barang',
-        'Merk / Type / Spesifikasi',
+        'Merk / Spesifikasi',
         'Jml',
         'Kode Barang / NUP',
         'Kondisi',
         'Penempatan',
-        'Keterangan',
+        'Ket.',
       ],
     ],
     body: rows,
     theme: 'grid',
     styles: {
-      fontSize: 7.5,
-      cellPadding: 2,
+      fontSize: 6.8,
+      cellPadding: 1.5,
       textColor: [30, 30, 30],
       valign: 'middle',
       overflow: 'linebreak',
@@ -71,37 +72,38 @@ function drawHeaderAndSignatures(
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       halign: 'center',
+      fontSize: 7,
     },
     columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 15, halign: 'center' },
-      2: { cellWidth: 38, fontStyle: 'bold' },
-      3: { cellWidth: 58 },
-      4: { cellWidth: 16, halign: 'center' },
-      5: { cellWidth: 48 },
-      6: { cellWidth: 22, halign: 'center' },
-      7: { cellWidth: 32 },
-      8: { cellWidth: 30 },
+      0: { cellWidth: 8, halign: 'center' },
+      1: { cellWidth: 12, halign: 'center' },
+      2: { cellWidth: 28, fontStyle: 'bold' },
+      3: { cellWidth: 38 },
+      4: { cellWidth: 14, halign: 'center' },
+      5: { cellWidth: 32 },
+      6: { cellWidth: 18, halign: 'center' },
+      7: { cellWidth: 22 },
+      8: { cellWidth: 18 },
     },
-    margin: { left: 14, right: 14 },
+    margin: { left: 10, right: 10 },
   });
 
   const finalY =
-    (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? 160;
+    (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? 220;
   const pageHeight = doc.internal.pageSize.getHeight();
   let sigY = finalY + 12;
-  if (sigY + 30 > pageHeight) {
+  if (sigY + 32 > pageHeight) {
     doc.addPage();
-    sigY = 24;
+    sigY = 22;
   }
 
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
   doc.setTextColor(30, 30, 30);
-  doc.text('Mengetahui,', 32, sigY);
-  doc.text('Kepala Kantor DPD RI Papua Barat Daya', 32, sigY + 5);
-  doc.text('( ........................................ )', 32, sigY + 23);
+  doc.text('Mengetahui,', 16, sigY);
+  doc.text('Kepala Kantor DPD RI Papua Barat Daya', 16, sigY + 4.5);
+  doc.text('( ........................................ )', 16, sigY + 22);
 
-  const rightX = pageWidth - 95;
+  const rightX = pageWidth - 76;
   doc.text(
     `Sorong, ${new Date().toLocaleDateString('id-ID', {
       day: 'numeric',
@@ -111,14 +113,14 @@ function drawHeaderAndSignatures(
     rightX,
     sigY
   );
-  doc.text(opts.inspectorLabel || 'Petugas Pemeriksa Inventaris', rightX, sigY + 5);
-  doc.text('( ........................................ )', rightX, sigY + 23);
+  doc.text(opts.inspectorLabel || 'Petugas Pemeriksa Inventaris', rightX, sigY + 4.5);
+  doc.text('( ........................................ )', rightX, sigY + 22);
 
   doc.save(filename);
 }
 
 export function exportInventoryItemsToPdf(items: InventoryItem[]): void {
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const checked = items.filter((i) => i.isChecked).length;
 
   const rows = items.map((item) => [
@@ -153,11 +155,11 @@ export function exportInventoryItemsToPdf(items: InventoryItem[]): void {
 }
 
 export function exportWeeklyReportToPdf(report: InventoryCheckReport): void {
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   const rows = report.entries.map((entry) => [
     entry.itemNo,
-    entry.checked ? 'ADA / OK' : 'BELUM',
+    entry.checked ? 'ADA' : 'BELUM',
     entry.name,
     entry.specification || '-',
     `${entry.quantity} ${entry.unit}`,
@@ -169,7 +171,7 @@ export function exportWeeklyReportToPdf(report: InventoryCheckReport): void {
 
   const metaLines = [
     `Periode: ${report.weekLabel}   |   Tanggal Cek: ${report.checkDate}   |   Petugas: ${report.inspectorName}`,
-    `Cakupan Ruangan: ${report.locationFilter}   |   Dicek: ${report.checkedCount} / ${report.totalItems}   |   Kondisi Selain BAIK: ${report.issueCount}`,
+    `Dicek: ${report.checkedCount} / ${report.totalItems} item   |   Kondisi Selain BAIK: ${report.issueCount} item`,
   ];
   if (report.generalNotes) {
     metaLines.push(`Catatan Umum: ${report.generalNotes}`);

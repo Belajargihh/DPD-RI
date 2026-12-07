@@ -360,6 +360,53 @@ export function InventoryTab({
     URL.revokeObjectURL(url);
   }
 
+  function handleExportWeeklyCsv(report: InventoryCheckReport) {
+    const headers = [
+      'No',
+      'Status Cek',
+      'Nama Barang',
+      'Merk/Type/Spesifikasi',
+      'Jumlah',
+      'Satuan',
+      'Kode Barang',
+      'Kondisi',
+      'Penempatan',
+      'Keterangan',
+      'Periode',
+      'Tanggal Cek',
+      'Petugas Pemeriksa',
+    ];
+    const esc = (v: string | number | null | undefined) =>
+      `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    const rows = report.entries.map((entry) => [
+      entry.itemNo,
+      entry.checked ? 'ADA / SUDAH DICEK' : 'BELUM DICEK',
+      esc(entry.name),
+      esc(entry.specification),
+      entry.quantity,
+      esc(entry.unit),
+      esc(entry.itemCode),
+      esc(entry.condition),
+      esc(entry.location || '-'),
+      esc(entry.notes),
+      esc(report.weekLabel),
+      esc(report.checkDate),
+      esc(report.inspectorName),
+    ]);
+
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cek-mingguan-${report.checkDate}-${report.inspectorName
+      .toLowerCase()
+      .replace(/\s+/g, '-')}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function handleCopySql() {
     await navigator.clipboard.writeText(SETUP_SQL_SNIPPET);
     setCopiedSql(true);
@@ -533,6 +580,14 @@ export function InventoryTab({
                           >
                             <FileText className="w-3.5 h-3.5" />
                             <span>PDF</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExportWeeklyCsv(report)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-surface-border hover:bg-surface-muted text-navy text-[11px] font-bold rounded-lg transition-colors"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Excel/CSV</span>
                           </button>
                           <button
                             type="button"
