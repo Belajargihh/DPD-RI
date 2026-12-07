@@ -11,12 +11,15 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.senators (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_code TEXT,
   name TEXT NOT NULL,
   committee TEXT NOT NULL,
+  alat_kelengkapan TEXT[] DEFAULT '{}',
   role_title TEXT DEFAULT 'Anggota DPD RI',
   bio TEXT NOT NULL,
   focus_areas TEXT[] DEFAULT '{}',
   photo_url TEXT NOT NULL,
+  explainer_html_url TEXT,
   display_order INT NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -168,43 +171,55 @@ VALUES ('portal-media', 'portal-media', true)
 ON CONFLICT (id) DO NOTHING;
 
 -- -----------------------------------------------------------------------------
--- 7. Seed Awal: 4 Senator Dapil Papua Barat Daya
+-- 7. Seed Awal: 4 Senator Dapil Papua Barat Daya (Urutan B-149 s.d. B-152)
 -- -----------------------------------------------------------------------------
-INSERT INTO public.senators (name, committee, role_title, bio, focus_areas, photo_url, display_order)
+INSERT INTO public.senators (member_code, name, committee, alat_kelengkapan, role_title, bio, focus_areas, photo_url, explainer_html_url, display_order)
 VALUES
   (
-    'Paul Finsen Mayor, S.I.P.',
+    'B-149',
+    'Paul Finsen Mayor, S.I.P., CM.NNLP',
     'Komite I',
+    ARRAY['Komite I', 'Badan Urusan Legislasi Daerah (BULD)'],
     'Anggota DPD RI Dapil Papua Barat Daya',
     'Memperjuangkan penguatan otonomi daerah, tata kelola pemerintahan kampung/distrik, pertanahan adat, dan percepatan pelayanan publik di Provinsi Papua Barat Daya.',
-    ARRAY['Otonomi Daerah', 'Pertanahan & Adat', 'Pemerintahan Kampung'],
+    ARRAY['Otonomi Daerah', 'Pertanahan & Adat', 'Legislasi Daerah (BULD)'],
     '/images/senators/paul_finsen_mayor.jpg',
+    '/explainer/senators/paul-finsen-mayor/index.html',
     1
   ),
   (
-    'Agustinus R. Kambuaya, S.I.P.',
-    'Komite II',
-    'Anggota DPD RI Dapil Papua Barat Daya',
-    'Berfokus pada pembangunan infrastruktur konektivitas darat-laut, pengelolaan sumber daya alam berkelanjutan, serta pemberdayaan ekonomi masyarakat pesisir dan kepulauan.',
-    ARRAY['Infrastruktur & Konektivitas', 'Sumber Daya Alam', 'Ekonomi Pesisir'],
-    '/images/senators/agustinus_kambuaya.jpg',
-    2
-  ),
-  (
-    'H. Hartono',
-    'Komite III',
-    'Anggota DPD RI Dapil Papua Barat Daya',
-    'Mengawal peningkatan kualitas pendidikan, layanan kesehatan di wilayah 3T, pelestarian kebudayaan daerah, serta perlindungan sosial bagi masyarakat Papua Barat Daya.',
-    ARRAY['Pendidikan & SDM', 'Kesehatan Masyarakat', 'Sosial & Kebudayaan'],
-    '/images/senators/hartono.jpg',
-    3
-  ),
-  (
-    'Mamberob Y. Rumakiek, S.Si., M.Kesos.',
+    'B-150',
+    'Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.',
     'Komite IV',
+    ARRAY['Komite IV', 'Panitia Urusan Rumah Tangga (PURT)'],
     'Anggota DPD RI Dapil Papua Barat Daya',
     'Mengawal kebijakan fiskal daerah, alokasi Dana Otonomi Khusus (Otsus), pengawasan APBN/APBD, serta penguatan UMKM dan koperasi lokal.',
     ARRAY['Kebijakan Fiskal & APBN', 'Dana Otonomi Khusus', 'UMKM & Koperasi'],
-    '/images/senators/mamberob_rumakiek.jpg',
+    '/images/senators/mamberob_rumakiek_2024.jpg',
+    '/explainer/senators/mamberob-rumakiek/index.html',
+    2
+  ),
+  (
+    'B-151',
+    'Agustinus R. Kambuaya, S.I.P., S.H.',
+    'Komite II',
+    ARRAY['Komite II', 'Panitia Perancang Undang-Undang (PPUU)', 'Badan Kerja Sama Parlemen (BKSP)'],
+    'Anggota DPD RI Dapil Papua Barat Daya',
+    'Berfokus pada pembangunan infrastruktur konektivitas darat-laut, pengelolaan sumber daya alam berkelanjutan, serta pemberdayaan ekonomi masyarakat pesisir dan kepulauan.',
+    ARRAY['Infrastruktur & Konektivitas', 'Sumber Daya Alam', 'Perancangan UU & Kerja Sama Parlemen'],
+    '/images/senators/agustinus_kambuaya.jpg',
+    '/explainer/senators/agustinus-kambuaya/index.html',
+    3
+  ),
+  (
+    'B-152',
+    'H. Hartono',
+    'Komite III',
+    ARRAY['Komite III', 'Badan Akuntabilitas Publik (BAP)'],
+    'Anggota DPD RI Dapil Papua Barat Daya',
+    'Mengawal peningkatan kualitas pendidikan, layanan kesehatan di wilayah 3T, pelestarian kebudayaan daerah, serta perlindungan sosial bagi masyarakat Papua Barat Daya.',
+    ARRAY['Pendidikan & SDM', 'Kesehatan Masyarakat', 'Akuntabilitas Publik (BAP)'],
+    '/images/senators/hartono.jpg',
+    '/explainer/senators/hartono/index.html',
     4
   );

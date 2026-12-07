@@ -344,7 +344,7 @@ function SceneSenators({ senators }: { senators: Senator[] }) {
             ANGGOTA DPD RI DAPIL PAPUA BARAT DAYA
           </div>
           <div style={{ fontSize: 38, fontWeight: 800, color: '#FFFFFF', marginTop: 6 }}>
-            4 Senator Wakil Daerah di Komite I – IV
+            4 Senator Wakil Daerah (B-149 s.d. B-152)
           </div>
         </div>
         <div

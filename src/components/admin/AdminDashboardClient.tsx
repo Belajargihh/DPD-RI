@@ -95,6 +95,7 @@ export function AdminDashboardClient({
   const [editingSenator, setEditingSenator] = useState<Senator | null>(null);
   const [senBio, setSenBio] = useState('');
   const [senCommittee, setSenCommittee] = useState('');
+  const [senAlkelText, setSenAlkelText] = useState('');
   const [savingSen, setSavingSen] = useState(false);
 
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -305,12 +306,18 @@ export function AdminDashboardClient({
     if (!editingSenator) return;
     setSavingSen(true);
     try {
+      const parsedAlkel = senAlkelText
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item.length >= 2);
+
       const res = await fetch(`/api/senators/${editingSenator.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: editingSenator.name,
           committee: senCommittee,
+          alatKelengkapan: parsedAlkel.length > 0 ? parsedAlkel : [senCommittee],
           roleTitle: editingSenator.roleTitle,
           bio: senBio,
           focusAreas: editingSenator.focusAreas,
@@ -899,8 +906,13 @@ export function AdminDashboardClient({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="text-xs font-bold text-gold-dark">{senator.committee}</span>
-                      <h3 className="text-base font-extrabold text-navy">{senator.name}</h3>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-navy text-white font-mono text-[10.5px] font-bold">
+                          {senator.memberCode}
+                        </span>
+                        <span className="text-xs font-bold text-gold-dark">{senator.committee}</span>
+                      </div>
+                      <h3 className="mt-1 text-base font-extrabold text-navy">{senator.name}</h3>
                     </div>
                     {!isEditing && (
                       <button
@@ -908,6 +920,7 @@ export function AdminDashboardClient({
                         onClick={() => {
                           setEditingSenator(senator);
                           setSenCommittee(senator.committee);
+                          setSenAlkelText(senator.alatKelengkapan.join(', '));
                           setSenBio(senator.bio);
                         }}
                         className="px-3.5 py-1.5 text-xs font-semibold border border-surface-border rounded-xl hover:bg-surface-muted"
@@ -923,6 +936,14 @@ export function AdminDashboardClient({
                         type="text"
                         value={senCommittee}
                         onChange={(e) => setSenCommittee(e.target.value)}
+                        placeholder="Komite utama (mis. Komite I)"
+                        className="w-full px-3.5 py-2.5 text-xs border border-surface-border rounded-xl"
+                      />
+                      <input
+                        type="text"
+                        value={senAlkelText}
+                        onChange={(e) => setSenAlkelText(e.target.value)}
+                        placeholder="Alat Kelengkapan dipisah koma"
                         className="w-full px-3.5 py-2.5 text-xs border border-surface-border rounded-xl"
                       />
                       <textarea
@@ -949,9 +970,21 @@ export function AdminDashboardClient({
                       </div>
                     </form>
                   ) : (
-                    <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                      {senator.bio}
-                    </p>
+                    <>
+                      <div className="flex flex-wrap gap-1.5">
+                        {senator.alatKelengkapan.map((alkel) => (
+                          <span
+                            key={alkel}
+                            className="px-2 py-0.5 rounded bg-navy-subtle border border-navy/15 text-[11px] font-bold text-navy"
+                          >
+                            {alkel}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                        {senator.bio}
+                      </p>
+                    </>
                   )}
                 </div>
               );

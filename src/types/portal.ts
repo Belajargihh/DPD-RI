@@ -26,12 +26,15 @@ export type PostStatus = 'draft' | 'published';
 
 export interface Senator {
   id: string;
+  memberCode: string;
   name: string;
   committee: string;
+  alatKelengkapan: string[];
   roleTitle: string;
   bio: string;
   focusAreas: string[];
   photoUrl: string;
+  explainerHtmlUrl?: string | null;
   displayOrder: number;
 }
 

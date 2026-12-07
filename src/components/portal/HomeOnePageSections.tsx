@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
@@ -9,6 +10,8 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  Film,
+  Landmark,
   MapPin,
   Search,
   Tag,
@@ -24,6 +27,8 @@ import { useAspirationModal } from '@/components/aspirations/AspirationModalProv
 import { GalleryLightbox } from '@/components/news/GalleryLightbox';
 import { NewsCarousel } from '@/components/news/NewsCarousel';
 import { DpdVideoShowcase } from '@/components/motion/DpdVideoShowcase';
+import { SenatorExplainerPlayer } from '@/components/motion/SenatorExplainerPlayer';
+import { AlatKelengkapanTable } from '@/components/senators/AlatKelengkapanTable';
 import {
   EASE_EXECUTIVE,
   MotionReveal,
@@ -49,6 +54,17 @@ export function HomeOnePageSections({
 
   // Senator detail modal state
   const [selectedSenator, setSelectedSenator] = useState<Senator | null>(null);
+  const [senatorModalTab, setSenatorModalTab] = useState<'profil' | 'video'>('profil');
+
+  function openSenatorModal(senator: Senator, tab: 'profil' | 'video' = 'profil') {
+    setSelectedSenator(senator);
+    setSenatorModalTab(tab);
+  }
+
+  const previewVideoSenator = useMemo(
+    () => senators.find((s) => Boolean(s.explainerHtmlUrl)),
+    [senators]
+  );
 
   // News filter, search & inline article reader modal state
   const [selectedCategory, setSelectedCategory] = useState<PostCategory | 'Semua'>('Semua');
@@ -185,8 +201,9 @@ export function HomeOnePageSections({
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-ink-secondary max-w-md">
-              Klik kartu senator untuk membaca profil lengkap, komite, serta fokus isu strategis
-              tanpa berpindah halaman.
+              Urutan resmi Nomor Anggota <strong className="text-navy">B-149 s.d. B-152</strong>{' '}
+              beserta alat kelengkapan Tahun Sidang 2026–2027. Klik kartu untuk membaca profil,
+              alat kelengkapan, dan video profil.
             </p>
           </div>
         </MotionReveal>
@@ -196,7 +213,7 @@ export function HomeOnePageSections({
             <MotionStaggerItem key={senator.id} className="flex">
               <button
                 type="button"
-                onClick={() => setSelectedSenator(senator)}
+                onClick={() => openSenatorModal(senator, 'profil')}
                 className="w-full text-left group bg-white rounded-2xl border border-surface-border shadow-card hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col"
               >
                 <div className="relative aspect-[3/4] w-full bg-surface-soft overflow-hidden border-b border-surface-border">
@@ -208,11 +225,23 @@ export function HomeOnePageSections({
                     className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
                   />
                   <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-navy-dark/75 via-navy-dark/25 to-transparent" />
-                  <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded bg-white text-navy text-[11px] font-bold tracking-wide shadow-sm">
+                  <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded bg-navy text-white font-mono text-[11px] font-bold tracking-wide shadow-sm">
+                    {senator.memberCode}
+                  </span>
+                  <span className="absolute top-3.5 right-3.5 px-2.5 py-1 rounded bg-white/95 text-navy text-[11px] font-bold tracking-wide shadow-sm">
                     {senator.committee}
                   </span>
                   <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-white">
-                    <span className="text-[11px] font-semibold text-white/90">Dapil PBD</span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/95">
+                      {senator.explainerHtmlUrl ? (
+                        <>
+                          <Film className="w-3.5 h-3.5 text-[#E6CAA8]" strokeWidth={1.75} />
+                          <span>Video Profil</span>
+                        </>
+                      ) : (
+                        <span>Dapil PBD</span>
+                      )}
+                    </span>
                     <span className="w-7 h-7 rounded-md bg-navy/85 flex items-center justify-center group-hover:bg-gold group-hover:text-navy-dark transition-colors">
                       <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </span>
@@ -228,21 +257,33 @@ export function HomeOnePageSections({
                       {senator.bio}
                     </p>
                   </div>
-                  <div className="mt-4 pt-3.5 border-t border-surface-border/80 flex flex-wrap gap-1.5">
-                    {senator.focusAreas.slice(0, 2).map((area) => (
-                      <span
-                        key={area}
-                        className="px-2 py-0.5 text-[10.5px] font-semibold rounded bg-surface-muted text-ink-secondary border border-surface-border"
-                      >
-                        {area}
-                      </span>
-                    ))}
+                  <div className="mt-4 pt-3.5 border-t border-surface-border/80 space-y-2">
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-gold-dark">
+                      Alat Kelengkapan
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {senator.alatKelengkapan.map((alkel) => (
+                        <span
+                          key={alkel}
+                          className="px-2 py-0.5 text-[10.5px] font-bold rounded bg-navy-subtle text-navy border border-navy/15"
+                        >
+                          {alkel}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </button>
             </MotionStaggerItem>
           ))}
         </MotionStagger>
+
+        <MotionReveal delay={0.08} className="mt-10">
+          <AlatKelengkapanTable
+            senators={senators}
+            onSelectSenator={(s) => openSenatorModal(s, 'profil')}
+          />
+        </MotionReveal>
       </section>
 
       {/* ===================================================================== */}
@@ -444,7 +485,7 @@ export function HomeOnePageSections({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedSenator(null)}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto"
           >
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
@@ -452,7 +493,7 @@ export function HomeOnePageSections({
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
               transition={{ duration: 0.25, ease: EASE_EXECUTIVE }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-3xl bg-white rounded-2xl shadow-elevated overflow-hidden my-8"
+              className="relative w-full max-w-4xl bg-white rounded-2xl shadow-elevated overflow-hidden my-8"
             >
               <button
                 type="button"
@@ -463,71 +504,150 @@ export function HomeOnePageSections({
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
 
-              <div className="grid grid-cols-1 md:grid-cols-12">
-                <div className="md:col-span-5 relative aspect-[3/4] md:aspect-auto md:min-h-[380px] bg-surface-soft">
-                  <Image
-                    src={selectedSenator.photoUrl}
-                    alt={selectedSenator.name}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 320px"
-                    className="object-cover object-top"
+              {/* Tab Switcher Modal: Profil & Alkel vs Video Profil HTML */}
+              <div className="px-6 py-3.5 bg-surface-muted/80 border-b border-surface-border flex flex-wrap items-center gap-2 pr-14">
+                <button
+                  type="button"
+                  onClick={() => setSenatorModalTab('profil')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+                    senatorModalTab === 'profil'
+                      ? 'bg-navy text-white shadow-sm'
+                      : 'bg-white text-ink-secondary hover:text-navy border border-surface-border'
+                  }`}
+                >
+                  <Landmark className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Profil &amp; Alat Kelengkapan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSenatorModalTab('video')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+                    senatorModalTab === 'video'
+                      ? 'bg-navy text-white shadow-sm'
+                      : 'bg-white text-ink-secondary hover:text-navy border border-surface-border'
+                  }`}
+                >
+                  <Film className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Video Profil</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+                      selectedSenator.explainerHtmlUrl
+                        ? senatorModalTab === 'video'
+                          ? 'bg-gold text-navy-dark'
+                          : 'bg-gold-light text-gold-dark'
+                        : senatorModalTab === 'video'
+                          ? 'bg-white/20 text-white'
+                          : 'bg-stone-200 text-stone-600'
+                    }`}
+                  >
+                    {selectedSenator.explainerHtmlUrl ? 'Tersedia' : 'Menyusul'}
+                  </span>
+                </button>
+              </div>
+
+              {senatorModalTab === 'profil' ? (
+                <div className="grid grid-cols-1 md:grid-cols-12">
+                  <div className="md:col-span-5 relative aspect-[3/4] md:aspect-auto md:min-h-[420px] bg-surface-soft">
+                    <Image
+                      src={selectedSenator.photoUrl}
+                      alt={selectedSenator.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 340px"
+                      className="object-cover object-top"
+                    />
+                    <span className="absolute top-4 left-4 px-2.5 py-1 rounded bg-navy text-white font-mono text-xs font-bold shadow">
+                      {selectedSenator.memberCode}
+                    </span>
+                  </div>
+                  <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
+                    <div className="space-y-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-block px-2.5 py-1 rounded bg-navy text-white font-mono text-[11px] font-bold uppercase tracking-wider">
+                            {selectedSenator.memberCode}
+                          </span>
+                          <span className="inline-block px-2.5 py-1 rounded bg-navy-subtle text-navy text-[11px] font-bold uppercase tracking-wider">
+                            {selectedSenator.committee} DPD RI
+                          </span>
+                        </div>
+                        <h3 className="mt-3 text-2xl font-extrabold text-navy tracking-tight">
+                          {selectedSenator.name}
+                        </h3>
+                        <p className="text-xs text-ink-muted mt-1">{selectedSenator.roleTitle}</p>
+                      </div>
+
+                      <p className="text-sm text-ink-secondary leading-relaxed">
+                        {selectedSenator.bio}
+                      </p>
+
+                      <div className="space-y-2 pt-1">
+                        <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-navy">
+                          Alat Kelengkapan (Tahun Sidang 2026–2027)
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedSenator.alatKelengkapan.map((alkel) => (
+                            <span
+                              key={alkel}
+                              className="px-3 py-1.5 rounded-lg bg-navy-subtle border border-navy/15 text-xs font-bold text-navy"
+                            >
+                              {alkel}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-gold-dark">
+                          Fokus Isu Strategis
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedSenator.focusAreas.map((area) => (
+                            <span
+                              key={area}
+                              className="px-3 py-1 rounded-md bg-surface-muted border border-surface-border text-xs font-semibold text-navy"
+                            >
+                              {area}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-surface-border flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedSenator(null);
+                          openAspirationModal();
+                        }}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg transition-colors"
+                      >
+                        <span>Sampaikan Aspirasi</span>
+                        <ArrowUpRight className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
+                      </button>
+                      <Link
+                        href={`/senator/${selectedSenator.id}`}
+                        onClick={() => setSelectedSenator(null)}
+                        className="px-3.5 py-2.5 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-lg transition-colors"
+                      >
+                        Halaman Profil
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-5 sm:p-6">
+                  <SenatorExplainerPlayer
+                    senator={selectedSenator}
+                    compact
+                    previewSenatorId={
+                      previewVideoSenator?.id !== selectedSenator.id
+                        ? previewVideoSenator?.id
+                        : undefined
+                    }
                   />
                 </div>
-                <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
-                  <div className="space-y-4">
-                    <div>
-                      <span className="inline-block px-2.5 py-1 rounded bg-navy-subtle text-navy text-[11px] font-bold uppercase tracking-wider">
-                        {selectedSenator.committee} DPD RI
-                      </span>
-                      <h3 className="mt-3 text-2xl font-extrabold text-navy tracking-tight">
-                        {selectedSenator.name}
-                      </h3>
-                      <p className="text-xs text-ink-muted mt-1">{selectedSenator.roleTitle}</p>
-                    </div>
-
-                    <p className="text-sm text-ink-secondary leading-relaxed">
-                      {selectedSenator.bio}
-                    </p>
-
-                    <div className="space-y-2 pt-2">
-                      <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-gold-dark">
-                        Fokus Isu Strategis
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedSenator.focusAreas.map((area) => (
-                          <span
-                            key={area}
-                            className="px-3 py-1 rounded-md bg-surface-muted border border-surface-border text-xs font-semibold text-navy"
-                          >
-                            {area}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-surface-border flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedSenator(null);
-                        openAspirationModal();
-                      }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg transition-colors"
-                    >
-                      <span>Sampaikan Aspirasi</span>
-                      <ArrowUpRight className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSenator(null)}
-                      className="px-4 py-2.5 border border-surface-border hover:bg-surface-muted text-ink text-xs font-semibold rounded-lg transition-colors"
-                    >
-                      Tutup
-                    </button>
-                  </div>
-                </div>
-              </div>
+              )}
             </motion.div>
           </motion.div>
         )}

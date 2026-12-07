@@ -1,0 +1,1828 @@
+<!doctype html>
+<html lang="id">
+<!-- DPD RI Papua Barat Daya #1: Paul Finsen Mayor — Editorial Archival Kinetic v3 (120 BPM · Pure seek(t)) -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paul Finsen Mayor — Editorial Archival Kinetic Explainer (v3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Caveat:wght@700&family=IBM+Plex+Mono:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FFF0CB;
+  --paper-soft:#FFF8E7;
+  --paper-dark:#E9D39D;
+  --chalk:#FFFDF8;
+  --ink:#14110F;
+  --ink-soft:#4B4036;
+  --crimson:#8B1115;
+  --crimson-deep:#1D0507;
+  --crimson-mid:#3A080C;
+  --gold:#E5A910;
+  --hl:#F4C430;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;
+  background:#090706;overflow:hidden;user-select:none;
+}
+
+/* ================= STAGE 9:16 (NO will-change ON SCALED CONTAINERS!) ================= */
+#stage{
+  position:absolute;left:50%;top:50%;
+  width:1080px;height:1920px;overflow:hidden;
+  background:var(--paper);
+  font-family:"Bricolage Grotesque",system-ui,sans-serif;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:geometricPrecision;
+}
+#viewport3d{
+  position:absolute;inset:0;
+  perspective:1200px;
+  perspective-origin:50% 48%;
+  overflow:hidden;
+}
+#cam3d{
+  position:absolute;inset:0;
+  transform-style:preserve-3d;
+}
+
+.rig-scene{
+  position:absolute;inset:0;
+  transform-style:preserve-3d;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.plane{
+  position:absolute;
+  transform-style:preserve-3d;
+}
+
+/* ================= ARCHIVAL SURFACES (100% DETERMINISTIC, ZERO CSS KEYFRAMES) ================= */
+.bg-cream{
+  position:absolute;inset:-280px;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(circle at 26% 20%, rgba(255,253,245,.62) 0%, transparent 52%),
+    radial-gradient(circle at 78% 82%, rgba(162,108,38,.16) 0%, transparent 54%),
+    linear-gradient(rgba(139,17,21,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139,17,21,.055) 1px, transparent 1px);
+  background-size:100% 100%, 100% 100%, 72px 72px, 72px 72px;
+}
+.bg-dark-crimson{
+  position:absolute;inset:-280px;
+  background:radial-gradient(circle at 50% 34%, #44080C 0%, #210406 56%, #110203 100%);
+}
+.bg-dark-crimson::after{
+  content:"";position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(229,169,16,.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(229,169,16,.075) 1px, transparent 1px);
+  background-size:72px 72px;
+}
+
+.crumple-overlay{
+  position:absolute;inset:-180px;
+  background-image:url("assets/crumpled-paper.jpg");
+  background-size:1600px 1080px;
+  mix-blend-mode:multiply;
+  opacity:.17;
+  pointer-events:none;z-index:26;
+}
+#filmGrain{
+  position:absolute;inset:-80px;pointer-events:none;z-index:34;
+  opacity:.065;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.vig{
+  position:absolute;inset:0;pointer-events:none;z-index:35;
+  background:radial-gradient(80% 74% at 50% 48%, transparent 58%, rgba(28,15,6,.24) 100%);
+}
+
+/* ================= EDITORIAL TYPOGRAPHY GRAMMAR ================= */
+.clip-line{
+  display:block;
+  overflow:hidden;
+  padding-bottom:.16em;
+  margin-bottom:-.16em;
+}
+.clip-inline{
+  display:inline-block;
+  overflow:hidden;
+  vertical-align:bottom;
+  padding-bottom:.16em;
+  margin-bottom:-.16em;
+}
+.clip-in{
+  display:inline-block;
+  transform:translate3d(0,115%,0);
+}
+
+.poster-word{
+  font-family:"Anton",sans-serif;
+  text-transform:uppercase;
+  line-height:.88;
+  letter-spacing:-.01em;
+  white-space:nowrap;
+}
+.serif-it{
+  font-family:"Playfair Display",Georgia,serif;
+  font-style:italic;
+  font-weight:800;
+  letter-spacing:-.015em;
+}
+.serif-reg{
+  font-family:"Playfair Display",Georgia,serif;
+  font-weight:900;
+  letter-spacing:-.02em;
+}
+.mono{
+  font-family:"IBM Plex Mono",monospace;
+  font-variant-numeric:tabular-nums;
+}
+.hand{
+  font-family:"Caveat",cursive;
+  font-weight:700;
+  line-height:1.02;
+}
+
+/* Live Stabilo Highlighter (sweeps left->right after text lands) */
+.hl{
+  position:relative;
+  display:inline-block;
+  padding:0 .14em;
+  margin:0 -.06em;
+  z-index:1;
+}
+.hl > i{
+  position:absolute;
+  left:0;right:0;top:.14em;bottom:.04em;
+  background:var(--hl);
+  opacity:.78;
+  transform:scaleX(0) rotate(-1.1deg);
+  transform-origin:0 50%;
+  z-index:-1;
+  border-radius:3px;
+}
+.hl.crimson > i{
+  background:var(--crimson);
+  opacity:.88;
+}
+.hl.under > i{
+  top:auto;bottom:-.04em;height:.14em;
+  background:var(--crimson);
+  opacity:.95;
+  transform:scaleX(0);
+  border-radius:2px;
+}
+.hl.gold-under > i{
+  top:auto;bottom:-.04em;height:.12em;
+  background:var(--gold);
+  opacity:.95;
+  transform:scaleX(0);
+  border-radius:2px;
+}
+
+/* Editorial Archival Dossier / Paper Slips (No Tilted Sticker Boxes) */
+.dossier{
+  background:rgba(255,248,231,.96);
+  border:2px solid rgba(20,17,15,.85);
+  border-left:10px solid var(--crimson);
+  box-shadow:0 26px 52px rgba(18,10,5,.26);
+  position:relative;
+}
+.dossier-dark{
+  background:rgba(255,248,231,.97);
+  border:2px solid var(--ink);
+  border-left:10px solid var(--crimson);
+  box-shadow:0 34px 66px rgba(0,0,0,.52);
+  position:relative;
+}
+.hairline{
+  height:2px;
+  background:var(--crimson);
+  transform-origin:0 50%;
+  transform:scaleX(0);
+}
+.hairline.gold{
+  background:rgba(229,169,16,.55);
+}
+.hairline.ink{
+  background:rgba(20,17,15,.22);
+}
+
+/* Crisp Archival Ink Stamp */
+.ink-stamp{
+  display:inline-block;
+  padding:10px 24px;
+  border:6px solid var(--crimson);
+  border-radius:8px;
+  outline:2px solid var(--crimson);
+  outline-offset:-11px;
+  background:rgba(255,248,231,.96);
+  color:var(--crimson);
+  font-family:"IBM Plex Mono",monospace;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  box-shadow:0 12px 26px rgba(24,10,6,.22);
+}
+
+/* Authentic Archival Polaroid with Hand-Ink Caption */
+.polaroid{
+  background:var(--chalk);
+  padding:18px 18px 86px 18px;
+  border:1.5px solid rgba(20,17,15,.24);
+  border-radius:3px;
+  box-shadow:0 28px 50px rgba(20,12,6,.30), 0 6px 14px rgba(20,12,6,.18);
+}
+.polaroid .ph{width:100%;height:100%;overflow:hidden;background:#dfd3b8}
+.polaroid .ph img{width:100%;height:100%;object-fit:cover;display:block;filter:contrast(1.06) saturate(1.04)}
+.polaroid .cap{
+  position:absolute;left:22px;right:20px;bottom:14px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+}
+.polaroid .cap .hand{
+  font-size:46px;color:var(--ink);white-space:nowrap;
+}
+.polaroid .cap .yr{
+  font-family:"IBM Plex Mono",monospace;font-size:22px;font-weight:700;
+  letter-spacing:.08em;color:var(--crimson);
+  border:2px solid var(--crimson);padding:2px 10px;border-radius:3px;
+}
+
+.tape{
+  position:absolute;top:-20px;left:50%;width:156px;height:38px;
+  transform:translateX(-50%) rotate(-3deg);
+  background:rgba(232,206,148,.82);
+  border-top:1px solid rgba(155,120,52,.38);
+  border-bottom:1px solid rgba(155,120,52,.38);
+  clip-path:polygon(4% 0%,96% 3%,100% 28%,95% 52%,100% 78%,96% 100%,3% 97%,0% 72%,5% 48%,0% 22%);
+  z-index:5;
+}
+
+.cutout-shadow{
+  filter:brightness(0) blur(18px);
+  opacity:.30;
+  pointer-events:none;
+}
+
+/* 3D Extruded Physical Slab & Specular Sheen (Scene 2) */
+.slab-3d{
+  background:rgba(255,249,235,.97);
+  border:2px solid var(--ink);
+  border-left:12px solid var(--crimson);
+  border-bottom:4px solid var(--gold);
+  box-shadow:
+    0 10px 0 #5C0B0E,
+    0 13px 0 rgba(229,169,16,.85),
+    0 34px 64px rgba(0,0,0,.46);
+  position:relative;
+  overflow:hidden;
+}
+.slab-sheen{
+  position:absolute;inset:-40% -60%;
+  background:linear-gradient(108deg, transparent 42%, rgba(255,253,245,.55) 50%, rgba(244,196,48,.18) 54%, transparent 62%);
+  pointer-events:none;
+  transform:translateX(-110%);
+}
+.shadow-plane-3d{
+  background:rgba(10,5,3,.48);
+  filter:blur(26px);
+  border-radius:10px;
+  pointer-events:none;
+}
+
+/* Nusantara Flight Inset Card (Scene 3 Payoff) */
+.nusantara-card{
+  background:rgba(255,248,231,.98);
+  border:3px solid var(--ink);
+  border-top:8px solid var(--crimson);
+  box-shadow:0 36px 72px rgba(18,10,4,.34), 0 10px 0 #5C0B0E;
+  padding:22px 24px 24px;
+  position:relative;
+}
+
+/* Top Micro Pill DPD RI */
+#topBadge{
+  position:absolute;left:50%;top:50px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,253,248,.95);border:2px solid var(--ink);
+  border-radius:999px;padding:7px 24px 7px 10px;
+  box-shadow:0 8px 22px rgba(14,10,6,.18);
+  white-space:nowrap;z-index:32;pointer-events:none;
+}
+#topBadge img{width:42px;height:42px;object-fit:contain}
+#topBadge span{
+  font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:20px;
+  letter-spacing:.09em;color:var(--ink);
+}
+#topBadge b{color:var(--crimson)}
+
+/* Through-Line Match-Cut Overlay Layer */
+#throughOverlay{
+  position:absolute;inset:0;pointer-events:none;z-index:29;overflow:hidden;
+}
+
+/* Directory Rows (Scene 4 — Editorial Parliament Index) */
+.dir-row{
+  position:relative;
+  padding:22px 0 24px 26px;
+}
+.dir-bar{
+  position:absolute;left:0;top:24px;bottom:24px;width:6px;
+  background:var(--gold);
+  transform-origin:50% 0;
+  transform:scaleY(0);
+}
+.dir-head{
+  display:flex;align-items:baseline;gap:20px;
+}
+.dir-num{
+  font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:28px;
+  color:var(--gold);letter-spacing:.08em;min-width:44px;
+}
+.dir-title{
+  font-size:48px;font-weight:700;color:var(--paper);line-height:1.08;
+  letter-spacing:-.015em;
+}
+.dir-title .serif-it{
+  font-weight:800;color:var(--gold);
+}
+.dir-sub{
+  margin-left:64px;margin-top:8px;
+  font-family:"IBM Plex Mono",monospace;font-size:23px;font-weight:500;
+  color:rgba(255,240,203,.72);letter-spacing:.04em;
+}
+
+/* Legal Clause Document Card (Scene 5 — BULD) */
+.clause-doc{
+  background:rgba(255,250,238,.97);
+  border:2px solid var(--ink);
+  border-top:8px solid var(--crimson);
+  padding:26px 32px 28px;
+  box-shadow:0 24px 48px rgba(24,12,6,.22);
+}
+.clause-lines{
+  display:flex;flex-direction:column;gap:9px;margin-top:16px;
+}
+.clause-lines span{
+  display:block;height:6px;background:rgba(20,17,15,.11);border-radius:2px;
+}
+
+/* Scrub Debug (?debug=1) & Audio Indicator */
+#dbg{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  display:none;gap:12px;align-items:center;padding:10px 16px;border-radius:14px;
+  background:rgba(16,12,9,.94);color:#fff0cb;font:14px "IBM Plex Mono",monospace;z-index:80;
+}
+#dbg input{width:280px}
+#dbg span{font-variant-numeric:tabular-nums;min-width:12ch}
+</style>
+</head>
+<body>
+
+<!-- Directional Motion Blur SVG Filters (Applied dynamically only during fast moves) -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <filter id="blurY" x="-40%" y="-80%" width="180%" height="260%">
+      <feGaussianBlur id="blurYNode" stdDeviation="0 0"/>
+    </filter>
+    <filter id="blurX" x="-80%" y="-40%" width="260%" height="180%">
+      <feGaussianBlur id="blurXNode" stdDeviation="0 0"/>
+    </filter>
+  </defs>
+</svg>
+
+<div id="stage">
+  <div id="viewport3d">
+    <div id="cam3d">
+
+      <!-- =========================================================================
+           SCENE 1 (0.0 – 10.0s · Bars 1–5): EDITORIAL COVER + THROUGH-LINE RULE
+           ========================================================================= -->
+      <div class="rig-scene" id="sc1">
+        <div class="plane bg-cream" style="transform:translateZ(-160px) scale(1.22)"></div>
+
+        <div class="plane" id="s1Map" style="left:-110px;top:160px;width:1300px;transform:translateZ(-100px);opacity:.22">
+          <img src="assets/map_pbd_paper.png" style="width:100%;display:block" alt="">
+        </div>
+
+        <!-- Giant Magazine Cover Name Positioned CLEANLY Above Cutout Head -->
+        <div class="plane" id="s1NameWrap" style="left:76px;right:76px;top:148px;text-align:center;transform:translateZ(-25px)">
+          <div class="clip-line">
+            <span class="clip-in poster-word" id="s1WordPaul" style="font-size:198px;color:var(--ink);letter-spacing:.03em">PAUL</span>
+          </div>
+          <div class="clip-line" style="margin-top:-10px">
+            <span class="clip-in poster-word" id="s1WordFinsen" style="font-size:172px;color:var(--crimson);letter-spacing:.02em">FINSEN</span>
+          </div>
+          <div class="clip-line" style="margin-top:-6px">
+            <span class="clip-in serif-it" id="s1WordMayor" style="font-size:122px;color:var(--ink);line-height:.95">Mayor</span>
+          </div>
+        </div>
+
+        <!-- Through-Line Anchor Rule #1 (Garis Mandat Marun behind shoulders) -->
+        <div class="plane" id="s1Rule" style="left:82px;right:82px;top:602px;height:5px;background:var(--crimson);transform-origin:0 50%;transform:translateZ(5px) scaleX(0)"></div>
+
+        <!-- Separated Shadow + Cutout Paul Finsen Mayor (Clean Framing, Never Blocks Name) -->
+        <div class="plane cutout-shadow" id="s1Shadow" style="left:86px;top:625px;width:930px;transform:translateZ(25px)">
+          <img src="assets/paul_cutout.png" style="width:100%;display:block" alt="">
+        </div>
+        <div class="plane step-wiggle" id="s1Cutout" style="left:65px;top:605px;width:950px;transform:translateZ(65px)">
+          <img src="assets/paul_cutout.png" style="width:100%;display:block" alt="Paul Finsen Mayor">
+        </div>
+
+        <!-- Clean Archival Editorial Band (Replaces Tilted Sticker Strips) -->
+        <div class="plane" id="s1Card" style="left:80px;right:80px;top:1388px;transform:translateZ(88px)">
+          <div class="dossier" style="padding:28px 34px 30px">
+            <div class="mono" id="s1Kicker" style="font-size:24px;font-weight:700;letter-spacing:.11em;color:var(--crimson);min-height:32px"></div>
+            <div class="clip-line" style="margin-top:10px">
+              <span class="clip-in" id="s1Claim" style="font-size:58px;font-weight:700;line-height:1.12;color:var(--ink)">
+                <span class="serif-it" style="font-weight:800">Wakil dari</span>
+                <span class="hl" id="s1Hl"><i></i>Provinsi ke-38</span>
+              </span>
+            </div>
+            <div class="hairline ink" id="s1CardRule" style="margin:18px 0 14px"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="mono" id="s1SubLeft" style="font-size:22px;font-weight:600;color:var(--ink-soft);letter-spacing:.08em;opacity:0">PAPUA BARAT DAYA · 2024–2029</span>
+              <span class="hand" id="s1HandNote" style="font-size:40px;color:var(--crimson);opacity:0">Provinsi termuda RI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Ink Stamp anchored at Card Corner -->
+        <div class="plane" id="s1Stamp" style="right:96px;top:1322px;transform:translateZ(105px) rotate(-5deg);opacity:0">
+          <div class="ink-stamp" style="font-size:32px">★ B-149 ★</div>
+        </div>
+      </div>
+
+
+      <!-- =========================================================================
+           SCENE 2 (10.0 – 20.0s mapped): KOTA SORONG + 3D EXTRUDED CARDS (63.416 & AKADEMIK)
+           ========================================================================= -->
+      <div class="rig-scene" id="sc2">
+        <!-- Original Clean Atmospheric Kota Sorong Backdrop -->
+        <div class="plane" id="s2BgPhoto" style="inset:-220px;transform:translateZ(-220px) scale(1.30)">
+          <img src="assets/kota_sorong.jpg" style="width:100%;height:100%;object-fit:cover;filter:sepia(.26) contrast(1.14) brightness(.44)" alt="">
+        </div>
+        <div class="plane" style="inset:-200px;background:linear-gradient(180deg, rgba(16,9,7,.84) 0%, rgba(18,10,8,.68) 46%, rgba(12,6,5,.88) 100%);transform:translateZ(-170px) scale(1.24)"></div>
+
+        <!-- Archival Header directly over dark scrim -->
+        <div class="plane" id="s2TopMeta" style="left:94px;right:94px;top:164px;transform:translateZ(30px)">
+          <div class="mono" id="s2BornType" style="font-size:26px;font-weight:700;letter-spacing:.13em;color:var(--gold);min-height:34px"></div>
+          <div class="hairline" id="s2TopRule" style="margin-top:12px;height:3px;background:var(--crimson)"></div>
+        </div>
+
+        <!-- LAYER 4 (Z = +12px): Separated 3D Drop-Shadow Planes for Real Floating Parallax -->
+        <div class="plane shadow-plane-3d" id="s2VoteShadow" style="left:114px;right:78px;top:306px;height:405px;transform:translateZ(12px);opacity:0"></div>
+        <div class="plane shadow-plane-3d" id="s2EduShadow" style="left:114px;right:78px;top:964px;height:445px;transform:translateZ(16px);opacity:0"></div>
+
+        <!-- LAYER 5 (Z = +64px): 3D Extruded Mandate Slab with Light Sheen Sweep -->
+        <div class="plane" id="s2VoteSlab" style="left:96px;right:96px;top:270px;transform-origin:50% 50%;transform:translateZ(64px);opacity:0">
+          <div class="slab-3d" style="padding:34px 36px 38px">
+            <div class="slab-sheen" id="s2VoteSheen"></div>
+            <div class="tape"></div>
+            <div class="mono" style="font-size:21px;font-weight:700;letter-spacing:.14em;color:var(--ink-soft);text-align:center">PEROLEHAN MANDAT PEMILU 2024</div>
+            <div id="s2VoteNum" class="poster-word mono" style="font-family:'Anton',sans-serif;font-size:218px;color:var(--crimson);text-align:center;letter-spacing:.01em;margin-top:6px;font-variant-numeric:tabular-nums">00.000</div>
+            <div class="clip-line" style="text-align:center;margin-top:6px">
+              <span class="clip-in" id="s2VoteSub" style="font-size:46px;font-weight:700;color:var(--ink)">
+                <span class="serif-it" style="color:var(--crimson)">Suara sah rakyat</span> Papua Barat Daya
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAYER 6 (Z = +128px): Deep Foreground Floating Stamp (Strongest 3D Parallax!) -->
+        <div class="plane" id="s2StampKpu" style="right:108px;top:736px;transform:translateZ(128px) rotate(-5deg);opacity:0">
+          <div class="ink-stamp" style="font-size:30px;box-shadow:0 24px 44px rgba(0,0,0,.55)">TERPILIH 2024</div>
+        </div>
+
+        <!-- LAYER 5B (Z = +72px): 3D Top-Hinge Unfolding Academic Index Dossier -->
+        <div class="plane" id="s2EduCard" style="left:96px;right:96px;top:926px;transform-origin:50% 0%;transform:translateZ(72px);opacity:0">
+          <div class="slab-3d" style="padding:32px 36px 36px">
+            <div class="slab-sheen" id="s2EduSheen"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="mono" id="s2EduHead" style="font-size:22px;font-weight:700;letter-spacing:.13em;color:var(--crimson);min-height:28px"></span>
+              <span class="hand" id="s2EduNote" style="font-size:38px;color:var(--ink-soft);opacity:0">Latar akademik</span>
+            </div>
+            <div class="hairline ink" id="s2EduHr0" style="margin:16px 0 22px"></div>
+
+            <!-- Row 1 -->
+            <div id="s2Row1" style="display:flex;align-items:baseline;gap:22px;padding:11px 0">
+              <span class="mono" style="font-size:24px;font-weight:700;color:var(--crimson);min-width:74px">01 · S1</span>
+              <span class="clip-inline">
+                <span class="clip-in" id="s2Row1Txt" style="font-size:44px;font-weight:700;color:var(--ink)">
+                  <span class="hl" id="s2Hl1"><i></i>Ilmu Pemerintahan</span>
+                </span>
+              </span>
+            </div>
+            <div class="hairline ink" id="s2EduHr1" style="margin:11px 0"></div>
+
+            <!-- Row 2 -->
+            <div id="s2Row2" style="display:flex;align-items:baseline;gap:22px;padding:11px 0">
+              <span class="mono" style="font-size:24px;font-weight:700;color:var(--crimson);min-width:74px">02 · S2</span>
+              <span class="clip-inline">
+                <span class="clip-in" id="s2Row2Txt" style="font-size:44px;font-weight:700;color:var(--ink)">
+                  <span class="hl" id="s2Hl2"><i></i>Administrasi Publik</span>
+                </span>
+              </span>
+            </div>
+            <div class="hairline ink" id="s2EduHr2" style="margin:11px 0"></div>
+
+            <!-- Row 3 -->
+            <div id="s2Row3" style="display:flex;align-items:baseline;gap:22px;padding:11px 0">
+              <span class="mono" style="font-size:24px;font-weight:700;color:var(--crimson);min-width:74px">03 · PPM</span>
+              <span class="clip-inline">
+                <span class="clip-in" id="s2Row3Txt" style="font-size:42px;font-weight:700;color:var(--ink)">
+                  <span class="hl under" id="s2Hl3"><i></i>Manajemen SDM</span> <span class="serif-it" style="font-size:38px;color:var(--ink-soft)">· PPM</span>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- =========================================================================
+           SCENE 3 (20.0 – 32.0s mapped): CINEMATIC MAP TOUR (DOBERAY -> SENAYAN)
+           ========================================================================= -->
+      <div class="rig-scene" id="sc3">
+        <div class="plane bg-cream" style="transform:translateZ(-180px) scale(1.26)"></div>
+
+        <!-- Subtle Cartographic Compass Rose & Latitude Lines -->
+        <svg class="plane" viewBox="0 0 1080 1920" style="inset:0;width:1080px;height:1920px;transform:translateZ(-120px);pointer-events:none;opacity:.16">
+          <line x1="0" y1="640" x2="1080" y2="640" stroke="#8B1115" stroke-width="1.5" stroke-dasharray="10 10"/>
+          <line x1="0" y1="1280" x2="1080" y2="1280" stroke="#8B1115" stroke-width="1.5" stroke-dasharray="10 10"/>
+          <line x1="540" y1="140" x2="540" y2="1840" stroke="#8B1115" stroke-width="1.5" stroke-dasharray="10 10"/>
+          <circle cx="885" cy="1560" r="110" fill="none" stroke="#14110F" stroke-width="2"/>
+          <circle cx="885" cy="1560" r="88" fill="none" stroke="#8B1115" stroke-width="1.5" stroke-dasharray="6 6"/>
+          <path d="M885 1425 L900 1545 L1020 1560 L900 1575 L885 1695 L870 1575 L750 1560 L870 1545 Z" fill="none" stroke="#14110F" stroke-width="2"/>
+        </svg>
+
+        <!-- Editorial Header + Live GPS Cartographic Readout -->
+        <div class="plane" id="s3Header" style="left:82px;right:320px;top:154px;transform:translateZ(50px)">
+          <div class="mono" id="s3Kicker" style="font-size:22px;font-weight:700;letter-spacing:.12em;color:var(--crimson);min-height:28px"></div>
+          <div class="clip-line" style="margin-top:6px">
+            <span class="clip-in" id="s3Headline" style="font-size:64px;font-weight:800;line-height:1.05;color:var(--ink)">
+              <span class="serif-it" style="color:var(--crimson)">Berakar di</span><br>
+              <span class="hl" id="s3Hl"><i></i>Tanah Adat</span>
+            </span>
+          </div>
+          <div class="mono" id="s3GpsBar" style="margin-top:14px;display:inline-flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:.08em;color:var(--ink-soft);border-top:2px solid var(--crimson);padding-top:8px;opacity:0">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--crimson);display:inline-block"></span>
+            <span id="s3GpsTxt">00°52'S · 131°15'E  //  DOBERAY</span>
+          </div>
+        </div>
+
+        <!-- Etching Adat Copper Illustration (Top Right) -->
+        <div class="plane" id="s3EtchAdat" style="right:62px;top:154px;width:255px;mix-blend-mode:multiply;transform:translateZ(30px);opacity:0">
+          <img src="assets/etch_adat_doberay.png" style="width:100%;display:block" alt="">
+        </div>
+
+        <!-- 2.5D Map Board: Phase 1 (Clean Kepala Burung + Real Animated SVG Map Pins & Elbow Callouts) -->
+        <div class="plane" id="s3MapBoard" style="left:-140px;top:410px;width:1360px;transform:translateZ(-32px)">
+          <img id="s3MapImg" src="assets/map_pbd_paper.png" style="width:100%;display:block;opacity:.88;filter:drop-shadow(0 20px 30px rgba(42,20,8,.16))" alt="">
+
+          <!-- Phase 1 Vector Overlay (Fades Out Cleanly Before Polaroids Arrive — ZERO Clutter!) -->
+          <svg id="s3MapOverlay" viewBox="0 0 1360 980" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+            <!-- Smooth Dashed Route Connecting Pin 1 -> Pin 2 -> Pin 3 -->
+            <path id="s3Route" d="M 480 382 Q 555 465 628 538 T 748 602" fill="none" stroke="#8B1115" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="10 10"/>
+            <!-- Moving Glowing Route Head Tracker -->
+            <circle id="s3RouteHead" cx="480" cy="382" r="8" fill="#F4C430" stroke="#8B1115" stroke-width="4" opacity="0"/>
+
+            <!-- Elbow Leader Lines Out Into Open Cream Whitespace (Zero Island/Text Collisions!) -->
+            <path id="s3Lead1" d="M 480 382 L 385 245 L 250 245" fill="none" stroke="#8B1115" stroke-width="2.5" stroke-linecap="round"/>
+            <path id="s3Lead2" d="M 628 538 L 495 790 L 315 790" fill="none" stroke="#14110F" stroke-width="2.5" stroke-linecap="round"/>
+            <path id="s3Lead3" d="M 748 602 L 855 405 L 1030 405" fill="none" stroke="#8B1115" stroke-width="2.5" stroke-linecap="round"/>
+
+            <!-- Expanding Ground Ripples on Pin Landing -->
+            <circle id="s3Rip1" cx="480" cy="382" r="14" fill="none" stroke="#8B1115" stroke-width="3.5" opacity="0"/>
+            <circle id="s3Rip2" cx="628" cy="538" r="14" fill="none" stroke="#14110F" stroke-width="3.5" opacity="0"/>
+            <circle id="s3Rip3" cx="748" cy="602" r="14" fill="none" stroke="#8B1115" stroke-width="4" opacity="0"/>
+
+            <!-- Real Animated 3D Teardrop Map Pin #1: RAJA AMPAT (480, 382) -->
+            <g id="s3PinG1" opacity="0">
+              <ellipse cx="480" cy="383" rx="14" ry="5" fill="rgba(20,17,15,0.28)"/>
+              <g id="s3PinDrop1">
+                <path d="M480 382 C480 382 461 356 461 341 A19 19 0 1 1 499 341 C499 356 480 382 480 382 Z" fill="#8B1115" stroke="#FFFDF8" stroke-width="3"/>
+                <circle cx="480" cy="341" r="6.5" fill="#FFFDF8"/>
+              </g>
+            </g>
+
+            <!-- Real Animated 3D Teardrop Map Pin #2: KOTA SORONG (628, 538) -->
+            <g id="s3PinG2" opacity="0">
+              <ellipse cx="628" cy="539" rx="14" ry="5" fill="rgba(20,17,15,0.28)"/>
+              <g id="s3PinDrop2">
+                <path d="M628 538 C628 538 609 512 609 497 A19 19 0 1 1 647 497 C647 512 628 538 628 538 Z" fill="#14110F" stroke="#FFFDF8" stroke-width="3"/>
+                <circle cx="628" cy="497" r="6.5" fill="#F4C430"/>
+              </g>
+            </g>
+
+            <!-- Real Animated 3D Teardrop Map Pin #3: ADAT DOBERAY (748, 602) -->
+            <g id="s3PinG3" opacity="0">
+              <ellipse cx="748" cy="603" rx="16" ry="5.5" fill="rgba(20,17,15,0.32)"/>
+              <g id="s3PinDrop3">
+                <path d="M748 602 C748 602 727 573 727 557 A21 21 0 1 1 769 557 C769 573 748 602 748 602 Z" fill="#8B1115" stroke="#FFFDF8" stroke-width="3"/>
+                <circle cx="748" cy="557" r="7" fill="#F4C430"/>
+              </g>
+            </g>
+          </svg>
+
+          <!-- Clean Elbow Callout Labels Placed in Open Cream Whitespace -->
+          <div id="s3Callouts" style="position:absolute;inset:0;pointer-events:none">
+            <div class="mono" id="s3Pin1" style="position:absolute;left:248px;top:206px;font-size:21px;font-weight:700;letter-spacing:.1em;color:var(--crimson);opacity:0">RAJA AMPAT</div>
+            <div class="mono" id="s3Pin2" style="position:absolute;left:315px;top:752px;font-size:21px;font-weight:700;letter-spacing:.1em;color:var(--ink);opacity:0">KOTA SORONG</div>
+            <div class="mono" id="s3Pin3" style="position:absolute;left:860px;top:364px;font-size:21px;font-weight:700;letter-spacing:.1em;color:var(--chalk);background:var(--crimson);padding:4px 12px;opacity:0">ADAT DOBERAY</div>
+          </div>
+        </div>
+
+        <!-- Phase 2: Crimson Thread Linking Polaroid 1 -> Polaroid 2 -> Polaroid 3 -->
+        <svg class="plane" id="s3PolThreadWrap" viewBox="0 0 1080 1920" style="inset:0;width:1080px;height:1920px;transform:translateZ(34px);pointer-events:none">
+          <path id="s3PolThread" d="M 330 690 C 560 760, 740 820, 740 1020 C 740 1210, 480 1240, 360 1420" fill="none" stroke="#8B1115" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 10"/>
+        </svg>
+
+        <!-- Phase 2: 3 Polaroids (Exit Cleanly Before Phase 3 Nusantara Card — Zero Overlap!) -->
+        <div class="plane polaroid" id="s3Pol1" style="left:78px;top:454px;width:524px;height:392px;transform:translateZ(48px) rotate(-3.0deg);opacity:0">
+          <div class="tape"></div>
+          <div class="ph"><img src="assets/raja_ampat.jpg" alt=""></div>
+          <div class="cap"><span class="hand">Dewan Adat Doberay</span><span class="yr">2018</span></div>
+        </div>
+
+        <div class="plane polaroid" id="s3Pol2" style="right:78px;top:874px;width:524px;height:392px;transform:translateZ(72px) rotate(2.5deg);opacity:0">
+          <div class="tape" style="transform:translateX(-50%) rotate(3deg)"></div>
+          <div class="ph"><img src="assets/gedung_senayan.jpg" alt=""></div>
+          <div class="cap"><span class="hand">Sekjen FOKAMSI</span><span class="yr">GMNI</span></div>
+        </div>
+
+        <div class="plane polaroid" id="s3Pol3" style="left:90px;top:1296px;width:550px;height:400px;transform:translateZ(96px) rotate(-1.8deg);opacity:0">
+          <div class="tape"></div>
+          <div class="ph"><img src="assets/trans_papua.jpg" alt=""></div>
+          <div class="cap"><span class="hand">Pengawal Hak Ulayat</span><span class="yr">PAPUA</span></div>
+        </div>
+
+        <!-- Phase 3 (SOLO CLEAN STAGE): Nusantara Flight Card (Papua Barat Daya -> Senayan) -->
+        <div class="plane" id="s3NusantaraCard" style="left:64px;right:64px;top:565px;transform-origin:50% 50%;transform:translateZ(105px);opacity:0">
+          <div class="nusantara-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+              <span class="mono" style="font-size:21px;font-weight:700;letter-spacing:.12em;color:var(--crimson)">RUTE MANDAT · PAPUA BARAT DAYA → SENAYAN</span>
+              <span class="mono" id="s3FlightDist" style="font-size:20px;font-weight:700;color:var(--ink-soft)">0 KM</span>
+            </div>
+            <div style="position:relative;width:100%;aspect-ratio:1000/460;overflow:hidden;border:1.5px solid rgba(20,17,15,.22);background:#F5E6C4">
+              <img src="assets/peta_indonesia_pbd.png" style="width:100%;height:100%;object-fit:cover;display:block;filter:sepia(.32) contrast(1.08) saturate(.92);mix-blend-mode:multiply" alt="">
+              <svg viewBox="0 0 1000 460" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+                <!-- Flight Arc from Papua Barat Daya (806,206) to Jakarta/Senayan (290,316) -->
+                <path id="s3FlightArc" d="M 806 206 Q 548 52 290 316" fill="none" stroke="#8B1115" stroke-width="6.5" stroke-linecap="round"/>
+
+                <!-- Origin Pin: Papua Barat Daya -->
+                <g id="s3OriginPin">
+                  <ellipse cx="806" cy="207" rx="11" ry="4" fill="rgba(20,17,15,0.28)"/>
+                  <path d="M806 206 C806 206 792 186 792 175 A14 14 0 1 1 820 175 C820 186 806 206 806 206 Z" fill="#8B1115" stroke="#FFFDF8" stroke-width="2.5"/>
+                  <circle cx="806" cy="175" r="4.5" fill="#F4C430"/>
+                </g>
+
+                <!-- Animated Flying Plane / Arrowhead Marker Traveling Tangent Along Arc -->
+                <g id="s3Plane" opacity="0">
+                  <path d="M 16 0 L -11 -10 L -5 0 L -11 10 Z" fill="#8B1115" stroke="#FFFDF8" stroke-width="2" stroke-linejoin="round"/>
+                </g>
+
+                <!-- Destination Pin Drop + Ripple: Jakarta / Senayan (290, 316) -->
+                <circle id="s3SenayanPing" cx="290" cy="316" r="24" fill="none" stroke="#8B1115" stroke-width="4" opacity="0"/>
+                <circle id="s3SenayanDot" cx="290" cy="316" r="10" fill="#8B1115" opacity="0"/>
+                <g id="s3SenayanPinG" opacity="0">
+                  <ellipse cx="290" cy="317" rx="12" ry="4" fill="rgba(20,17,15,0.3)"/>
+                  <g id="s3SenayanPinDrop">
+                    <path d="M290 316 C290 316 274 293 274 281 A16 16 0 1 1 306 281 C306 293 290 316 290 316 Z" fill="#8B1115" stroke="#FFFDF8" stroke-width="2.5"/>
+                    <circle cx="290" cy="281" r="5.5" fill="#F4C430"/>
+                  </g>
+                </g>
+              </svg>
+              <div class="mono" style="position:absolute;right:24px;top:96px;font-size:18px;font-weight:700;color:var(--crimson);background:rgba(255,248,231,.94);padding:3px 9px;border:1.5px solid var(--crimson)">PAPUA BARAT DAYA</div>
+              <div class="mono" id="s3SenayanLbl" style="position:absolute;left:188px;top:334px;font-size:19px;font-weight:700;color:var(--chalk);background:var(--crimson);padding:3px 10px;opacity:0">SENAYAN · JAKARTA</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- =========================================================================
+           SCENE 4 (32.0 – 46.0s · Bars 17–23): KOMITE I — DIREKTORI PARLEMEN 01–04
+           ========================================================================= -->
+      <div class="rig-scene" id="sc4">
+        <div class="plane bg-dark-crimson" style="transform:translateZ(-160px) scale(1.24)"></div>
+
+        <!-- Giant Architectural Watermark 11 -->
+        <div class="plane" id="s4Giant11" style="right:20px;top:360px;transform:translateZ(-70px)">
+          <div class="poster-word" style="font-size:700px;color:rgba(255,240,203,.08)">11</div>
+        </div>
+
+        <!-- Top Magazine Split Header (100% Inside Safe Margins from Frame 1!) -->
+        <div class="plane" id="s4DomeCard" style="left:82px;top:172px;width:348px;background:var(--paper-soft);padding:14px;border:3px solid var(--gold);box-shadow:0 24px 48px rgba(0,0,0,.46);transform:translateZ(18px) rotate(-2deg)">
+          <div class="tape" style="width:130px;height:32px;top:-16px"></div>
+          <img src="assets/etch_komite1_parlemen.png" style="width:100%;display:block;mix-blend-mode:multiply" alt="">
+        </div>
+
+        <div class="plane" id="s4HeaderRight" style="left:466px;right:80px;top:186px;transform:translateZ(36px)">
+          <div class="mono" id="s4Kicker" style="font-size:22px;font-weight:700;letter-spacing:.12em;color:var(--gold);min-height:28px"></div>
+          <div class="clip-line" style="margin-top:10px">
+            <span class="clip-in poster-word" id="s4TitleMain" style="font-size:138px;color:var(--paper)">KOMITE</span>
+          </div>
+          <div class="clip-line" style="margin-top:-12px">
+            <span class="clip-in serif-it" id="s4TitleSub" style="font-size:108px;color:var(--gold);line-height:1">Satu</span>
+          </div>
+          <div class="hairline gold" id="s4HeadRule" style="margin-top:14px;height:3px"></div>
+          <div class="mono" id="s4MetaTag" style="margin-top:14px;display:inline-block;font-size:22px;font-weight:700;letter-spacing:.14em;color:var(--paper);border:1.5px solid rgba(255,240,203,.5);padding:6px 16px;opacity:0">LEGISLASI · APBN</div>
+        </div>
+
+        <!-- Parliamentary Directory 01–04 (Replaces 4 Tilted Sticker Strips!) -->
+        <div class="plane" id="s4Directory" style="left:82px;right:82px;top:636px;transform:translateZ(50px)">
+          <div class="hairline gold" id="s4Div0"></div>
+          <div class="dir-row" id="s4R1">
+            <div class="dir-bar" id="s4Bar1"></div>
+            <div class="dir-head">
+              <span class="dir-num" id="s4Num1">01</span>
+              <span class="clip-inline"><span class="clip-in dir-title" id="s4Txt1">Otonomi Daerah &amp; <span class="serif-it hl gold-under" id="s4U1"><i></i>Pemekaran</span></span></span>
+            </div>
+            <div class="dir-sub" id="s4Sub1" style="opacity:0">PENGAWALAN DAERAH OTONOMI BARU PAPUA BARAT DAYA</div>
+          </div>
+
+          <div class="hairline gold" id="s4Div1"></div>
+          <div class="dir-row" id="s4R2">
+            <div class="dir-bar" id="s4Bar2"></div>
+            <div class="dir-head">
+              <span class="dir-num" id="s4Num2">02</span>
+              <span class="clip-inline"><span class="clip-in dir-title" id="s4Txt2">Hukum, HAM &amp; <span class="serif-it hl gold-under" id="s4U2"><i></i>Aparatur</span></span></span>
+            </div>
+            <div class="dir-sub" id="s4Sub2" style="opacity:0">REFORMASI BIROKRASI, KEADILAN &amp; ASN DAERAH</div>
+          </div>
+
+          <div class="hairline gold" id="s4Div2"></div>
+          <div class="dir-row" id="s4R3">
+            <div class="dir-bar" id="s4Bar3"></div>
+            <div class="dir-head">
+              <span class="dir-num" id="s4Num3">03</span>
+              <span class="clip-inline"><span class="clip-in dir-title" id="s4Txt3">Pertanahan &amp; <span class="serif-it hl gold-under" id="s4U3"><i></i>Perbatasan</span></span></span>
+            </div>
+            <div class="dir-sub" id="s4Sub3" style="opacity:0">PERLINDUNGAN AGRARIA &amp; WILAYAH ADAT</div>
+          </div>
+
+          <div class="hairline gold" id="s4Div3"></div>
+          <div class="dir-row" id="s4R4">
+            <div class="dir-bar" id="s4Bar4"></div>
+            <div class="dir-head">
+              <span class="dir-num" id="s4Num4">04</span>
+              <span class="clip-inline"><span class="clip-in dir-title" id="s4Txt4">Penguatan Desa &amp; <span class="serif-it hl gold-under" id="s4U4"><i></i>Dukcapil</span></span></span>
+            </div>
+            <div class="dir-sub" id="s4Sub4" style="opacity:0">TATA KELOLA KAMPUNG &amp; KEPENDUDUKAN</div>
+          </div>
+          <div class="hairline gold" id="s4Div4"></div>
+        </div>
+      </div>
+
+
+      <!-- =========================================================================
+           SCENE 5 (46.0 – 56.0s · Bars 24–28): BULD DPD RI — NASKAH RAPERDA & PERDA
+           ========================================================================= -->
+      <div class="rig-scene" id="sc5">
+        <div class="plane bg-cream" style="transform:translateZ(-150px) scale(1.22)"></div>
+
+        <!-- Soft Archival BULD Watermark -->
+        <div class="plane" style="left:48px;top:290px;transform:translateZ(-70px)">
+          <div class="poster-word" style="font-size:350px;color:rgba(139,17,21,.08)">BULD</div>
+        </div>
+
+        <!-- Editorial Header -->
+        <div class="plane" id="s5Header" style="left:82px;right:82px;top:156px;transform:translateZ(30px)">
+          <div class="mono" id="s5Kicker" style="font-size:23px;font-weight:700;letter-spacing:.12em;color:var(--crimson);min-height:30px"></div>
+          <div class="clip-line" style="margin-top:8px">
+            <span class="clip-in" id="s5Headline" style="font-size:66px;font-weight:800;line-height:1.08;color:var(--ink)">
+              <span class="serif-it" style="color:var(--crimson)">Mengawal</span> Aturan Daerah
+            </span>
+          </div>
+        </div>
+
+        <!-- Copper Law Book & Scales Etching -->
+        <div class="plane" id="s5EtchLaw" style="left:210px;top:675px;width:660px;mix-blend-mode:multiply;transform:translateZ(15px);opacity:0">
+          <img src="assets/etch_buld_legislasi.png" style="width:100%;display:block" alt="">
+        </div>
+
+        <!-- Red Investigation Through-Line Connecting Clause 1 -> Stamp -> Clause 2 -->
+        <svg class="plane" viewBox="0 0 1080 1920" style="inset:0;width:1080px;height:1920px;transform:translateZ(42px);pointer-events:none">
+          <path id="s5RedLine" d="M 340 558 C 210 830, 860 1060, 720 1326" fill="none" stroke="#8B1115" stroke-width="8" stroke-linecap="round"/>
+          <circle id="s5PinA" cx="340" cy="558" r="11" fill="#8B1115" opacity="0"/>
+          <circle id="s5PinB" cx="720" cy="1326" r="11" fill="#8B1115" opacity="0"/>
+        </svg>
+
+        <!-- Clause Document 1 (Replaces Flat Sticker "KAJI RAPERDA") -->
+        <div class="plane" id="s5Doc1" style="left:82px;top:358px;width:600px;transform:translateZ(56px)">
+          <div class="clause-doc">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="mono" style="font-size:20px;font-weight:700;letter-spacing:.12em;color:var(--crimson)">PASAL 01 · RANCANGAN</span>
+              <span class="hand" id="s5Note1" style="font-size:34px;color:var(--ink-soft);opacity:0">Sebelum disahkan</span>
+            </div>
+            <div class="clip-line" style="margin-top:12px">
+              <span class="clip-in" id="s5Doc1Title" style="font-size:52px;font-weight:800;color:var(--ink)">
+                Mengkaji <span class="hl" id="s5Hl1"><i></i>Raperda</span>
+              </span>
+            </div>
+            <div class="clause-lines">
+              <span style="width:94%"></span>
+              <span style="width:76%"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clause Document 2 (Replaces Flat Sticker "EVALUASI PERDA") -->
+        <div class="plane" id="s5Doc2" style="right:82px;top:1322px;width:610px;transform:translateZ(66px)">
+          <div class="clause-doc">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="mono" style="font-size:20px;font-weight:700;letter-spacing:.12em;color:var(--crimson)">PASAL 02 · PENGAWASAN</span>
+              <span class="hand" id="s5Note2" style="font-size:34px;color:var(--ink-soft);opacity:0">Pro rakyat daerah</span>
+            </div>
+            <div class="clip-line" style="margin-top:12px">
+              <span class="clip-in" id="s5Doc2Title" style="font-size:50px;font-weight:800;color:var(--ink)">
+                Mengevaluasi <span class="hl" id="s5Hl2"><i></i>Perda</span>
+              </span>
+            </div>
+            <div class="clause-lines">
+              <span style="width:88%"></span>
+              <span style="width:68%"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payoff Crimson Ink Stamp on Downbeat -->
+        <div class="plane" id="s5StampBuld" style="left:50%;top:960px;transform:translate(-50%,-50%) translateZ(92px) rotate(-4deg);opacity:0">
+          <div class="ink-stamp" style="font-size:52px;border-width:8px;padding:14px 36px">★ BULD DPD RI ★</div>
+        </div>
+      </div>
+
+
+      <!-- =========================================================================
+           SCENE 6 (56.0 – 64.0s · Bars 29–32): PENUTUP EDITORIAL + BREAKING FRAME
+           ========================================================================= -->
+      <div class="rig-scene" id="sc6">
+        <div class="plane bg-cream" style="transform:translateZ(-160px) scale(1.22)"></div>
+
+        <div class="plane" id="s6BackWord" style="left:0;right:0;top:162px;text-align:center;transform:translateZ(-60px)">
+          <div class="poster-word" style="font-size:260px;color:rgba(139,17,21,.11)">PAPUA</div>
+        </div>
+
+        <!-- Crimson Collector Frame Morphing Out of Through-Line -->
+        <div class="plane" id="s6FrameBox" style="left:145px;top:352px;width:790px;height:858px;background:var(--crimson-deep);border:12px solid var(--chalk);outline:3px solid var(--ink);box-shadow:0 36px 72px rgba(20,10,4,.36);transform:translateZ(12px)">
+          <img src="assets/raja_ampat.jpg" style="width:100%;height:100%;object-fit:cover;opacity:.34;filter:sepia(.32) contrast(1.16)" alt="">
+          <div class="mono" style="position:absolute;left:24px;top:22px;font-weight:700;font-size:24px;color:var(--gold);letter-spacing:.12em">SERI SENATOR [01/04]</div>
+        </div>
+
+        <!-- Shadow + Breaking-Frame Senator Cutout -->
+        <div class="plane cutout-shadow" id="s6Shadow" style="left:145px;top:234px;width:820px;transform:translateZ(40px)">
+          <img src="assets/paul_cutout.png" style="width:100%;display:block" alt="">
+        </div>
+        <div class="plane step-wiggle" id="s6Cutout" style="left:125px;top:210px;width:830px;transform:translateZ(72px)">
+          <img src="assets/paul_cutout.png" style="width:100%;display:block" alt="Paul Finsen Mayor">
+        </div>
+
+        <!-- Editorial Closing Lockup Directly on Archival Cream (Zero Boxes!) -->
+        <div class="plane" id="s6Closing" style="left:76px;right:76px;top:1264px;text-align:center;transform:translateZ(88px)">
+          <div class="clip-line">
+            <span class="clip-in serif-it" id="s6WordSuara" style="font-size:74px;color:var(--crimson);line-height:1.05">Suara</span>
+          </div>
+          <div class="clip-line" style="margin-top:2px">
+            <span class="clip-in poster-word" id="s6WordPbd" style="font-size:112px;color:var(--ink);letter-spacing:.02em">PAPUA BARAT DAYA</span>
+          </div>
+          <!-- Final Through-Line Signature Rule -->
+          <div style="width:460px;margin:20px auto 0;display:flex;flex-direction:column;gap:5px;align-items:center">
+            <div id="s6SigCrimson" style="width:100%;height:5px;background:var(--crimson);transform:scaleX(0);transform-origin:50% 50%"></div>
+            <div id="s6SigGold" style="width:62%;height:3px;background:var(--gold);transform:scaleX(0);transform-origin:50% 50%"></div>
+          </div>
+        </div>
+
+        <!-- Clean Brand Footer -->
+        <div class="plane" id="s6Footer" style="left:110px;right:110px;top:1572px;transform:translateZ(92px);opacity:0">
+          <div style="height:1.5px;background:rgba(20,17,15,.22);margin-bottom:24px"></div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:18px">
+            <img src="assets/logo_dpd.png" style="width:52px;height:52px;object-fit:contain" alt="DPD RI">
+            <div style="text-align:left">
+              <div class="mono" style="font-size:28px;font-weight:700;color:var(--ink);letter-spacing:.06em">@dpdripapuabaratdaya</div>
+              <div class="mono" style="font-size:19px;font-weight:600;color:var(--crimson);letter-spacing:.12em;margin-top:3px">SENATOR DPD RI · PERIODE 2024–2029</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Through-Line Morph & Match-Cut Transition Layer (Measured Runtime Bounds) -->
+  <div id="throughOverlay">
+    <div id="tlBar" style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:var(--crimson);transform-origin:0 50%;transform:scaleX(0);opacity:0"></div>
+    <div id="tlIris" style="position:absolute;left:540px;top:960px;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:var(--crimson-deep);transform:scale(0);opacity:0"></div>
+    <div id="tlSheet" style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:var(--paper);transform-origin:50% 100%;transform:scaleY(0);opacity:0"></div>
+  </div>
+
+  <!-- Deterministic Paper Texture & Film Grain (Driven by seek(t), Zero CSS Keyframes) -->
+  <div class="crumple-overlay" id="crumpleLayer"></div>
+
+  <div id="topBadge">
+    <img src="assets/logo_dpd.png" alt="DPD RI">
+    <span><b>DPD RI</b> · PAPUA BARAT DAYA</span>
+  </div>
+
+  <div id="filmGrain"></div>
+  <div class="vig"></div>
+
+  <div id="dbg">
+    <button id="dPlay">Pause</button>
+    <input id="dScrub" type="range" min="0" max="1000" value="0">
+    <span id="dClock">0.00s · B000</span>
+  </div>
+</div>
+
+<!-- Pure Narration Voiceover Only (No Backsound / No SFX) -->
+<audio id="vo" src="assets/vo.mp3" preload="auto"></audio>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const W = 1080, H = 1920;
+const BPM = 120;
+const BEAT = 60 / BPM; // 0.50s exact per beat
+
+/* ---------- Exact VO-Synced Cut Points (vo.mp3 "Bapak/beliau" 73.64s + 2.36s outro = 76.00s) ---------- */
+const OLD_CUTS = [0, 10, 20, 32, 46, 56, 64];
+const NEW_CUTS = [0, 11.46, 29.20, 42.15, 56.80, 68.33, 76.00];
+const DUR = NEW_CUTS[NEW_CUTS.length - 1];
+
+function mapT(t) {
+  if (t <= OLD_CUTS[0]) return NEW_CUTS[0];
+  const last = OLD_CUTS.length - 1;
+  if (t >= OLD_CUTS[last]) return NEW_CUTS[last] + (t - OLD_CUTS[last]);
+  for (let i = 0; i < last; i++) {
+    if (t >= OLD_CUTS[i] && t <= OLD_CUTS[i + 1]) {
+      const r = (t - OLD_CUTS[i]) / (OLD_CUTS[i + 1] - OLD_CUTS[i]);
+      return NEW_CUTS[i] + r * (NEW_CUTS[i + 1] - NEW_CUTS[i]);
+    }
+  }
+  return t;
+}
+
+function unmapT(rt) {
+  if (rt <= NEW_CUTS[0]) return OLD_CUTS[0];
+  const last = NEW_CUTS.length - 1;
+  if (rt >= NEW_CUTS[last]) return OLD_CUTS[last];
+  for (let i = 0; i < last; i++) {
+    if (rt >= NEW_CUTS[i] && rt <= NEW_CUTS[i + 1]) {
+      const r = (rt - NEW_CUTS[i]) / (NEW_CUTS[i + 1] - NEW_CUTS[i]);
+      return OLD_CUTS[i] + r * (OLD_CUTS[i + 1] - OLD_CUTS[i]);
+    }
+  }
+  return rt;
+}
+
+/* ---------- Pure Analytical Easing & Spring Functions (No State!) ---------- */
+const clamp01 = v => v < 0 ? 0 : (v > 1 ? 1 : v);
+const lerp = (a, b, u) => a + (b - a) * u;
+const prog = (t, a, b) => clamp01((t - a) / (b - a));
+const easeOutExpo = x => x <= 0 ? 0 : (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+const easeInExpo = x => x <= 0 ? 0 : (x >= 1 ? 1 : Math.pow(2, 10 * (x - 1)));
+const easeInOutExpo = x => x <= 0 ? 0 : (x >= 1 ? 1 : (x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2));
+const easeOutCubic = x => 1 - Math.pow(1 - clamp01(x), 3);
+const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOutQuart = x => 1 - Math.pow(1 - clamp01(x), 4);
+
+/* Damped Spring with Subtle Controlled Overshoot (~3.8% max, never bouncy) */
+function spring(u, zeta = 0.72, omega = 13.5) {
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  const wd = omega * Math.sqrt(1 - zeta * zeta);
+  const env = Math.exp(-zeta * omega * u);
+  const raw = 1 - env * (Math.cos(wd * u) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * u));
+  const endEnv = Math.exp(-zeta * omega);
+  const endVal = 1 - endEnv * (Math.cos(wd) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd));
+  return raw / endVal;
+}
+
+/* ---------- Viewport Fit ---------- */
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  $('#stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* ---------- Cached DOM Handles & Measured Runtime Anchors ---------- */
+const camEl = $('#cam3d');
+const blurYNode = $('#blurYNode');
+const blurXNode = $('#blurXNode');
+const crumpleLayer = $('#crumpleLayer');
+const filmGrain = $('#filmGrain');
+const wiggleImgs = $$('.step-wiggle img');
+
+const scenes = {
+  1: $('#sc1'), 2: $('#sc2'), 3: $('#sc3'),
+  4: $('#sc4'), 5: $('#sc5'), 6: $('#sc6')
+};
+
+const s3Route = $('#s3Route');
+const s3RouteLen = s3Route.getTotalLength();
+s3Route.style.strokeDasharray = `${s3RouteLen}`;
+
+const s3Leads = ['#s3Lead1', '#s3Lead2', '#s3Lead3'].map(sel => {
+  const el = $(sel);
+  const len = el.getTotalLength();
+  el.style.strokeDasharray = `${len}`;
+  return { el, len };
+});
+
+const s3PolThread = $('#s3PolThread');
+const s3PolThreadLen = s3PolThread.getTotalLength();
+s3PolThread.style.strokeDasharray = `${s3PolThreadLen}`;
+
+const s3FlightArc = $('#s3FlightArc');
+const s3FlightArcLen = s3FlightArc.getTotalLength();
+s3FlightArc.style.strokeDasharray = `${s3FlightArcLen}`;
+
+const s5RedLine = $('#s5RedLine');
+const s5RedLen = s5RedLine.getTotalLength();
+s5RedLine.style.strokeDasharray = `${s5RedLen}`;
+
+const anchors = { senayanX: 356, senayanY: 924 };
+function measureAnchors() {
+  const stageRect = $('#stage').getBoundingClientRect();
+  if (!stageRect.width) return;
+  const scale = stageRect.width / W;
+  const prevVis = scenes[3].style.visibility;
+  const card = $('#s3NusantaraCard');
+  const prevCardOp = card.style.opacity;
+  scenes[3].style.visibility = 'hidden';
+  scenes[3].style.opacity = '1';
+  card.style.opacity = '1';
+  const dotRect = $('#s3SenayanDot').getBoundingClientRect();
+  if (dotRect.width > 0) {
+    anchors.senayanX = (dotRect.left + dotRect.width * 0.5 - stageRect.left) / scale;
+    anchors.senayanY = (dotRect.top + dotRect.height * 0.5 - stageRect.top) / scale;
+  }
+  card.style.opacity = prevCardOp;
+  scenes[3].style.opacity = '0';
+  scenes[3].style.visibility = prevVis;
+}
+
+/* ---------- Deterministic Helper Renderers ---------- */
+function setClipRise(el, t, start, dur = 0.52, blur = false) {
+  const u = prog(t, start, start + dur);
+  const e = easeOutExpo(u);
+  const yPct = (1 - e) * 116;
+  el.style.transform = `translate3d(0,${yPct.toFixed(2)}%,0)`;
+  el.style.opacity = u > 0.01 ? '1' : '0';
+  if (blur) {
+    const vel = (u > 0.02 && u < 0.72) ? Math.max(0, (1 - e) * 14) : 0;
+    if (vel > 0.35) {
+      blurYNode.setAttribute('stdDeviation', `0 ${vel.toFixed(1)}`);
+      el.style.filter = 'url(#blurY)';
+    } else {
+      el.style.filter = 'none';
+    }
+  }
+}
+
+function setHighlight(sel, t, start, dur = 0.42) {
+  const i = $(sel + ' > i');
+  const u = easeOutQuart(prog(t, start, start + dur));
+  const rot = $(sel).classList.contains('under') || $(sel).classList.contains('gold-under') ? 0 : -1.1;
+  i.style.transform = rot !== 0 ? `scaleX(${u.toFixed(4)}) rotate(${rot}deg)` : `scaleX(${u.toFixed(4)})`;
+}
+
+function setType(el, text, t, start, dur = 0.75) {
+  const u = prog(t, start, start + dur);
+  if (u <= 0) { el.textContent = ''; return; }
+  const count = Math.ceil(u * text.length);
+  const cursor = (u < 0.995) ? '▌' : '';
+  el.textContent = text.slice(0, count) + cursor;
+}
+
+function setRule(el, t, start, dur = 0.48) {
+  const u = easeOutExpo(prog(t, start, start + dur));
+  el.style.transform = `scaleX(${u.toFixed(4)})`;
+}
+
+function setUnfold(el, t, start, dur = 0.56, dir = 'right') {
+  const u = easeOutExpo(prog(t, start, start + dur));
+  const pct = ((1 - u) * 100).toFixed(2);
+  if (dir === 'right') el.style.clipPath = `inset(0 ${pct}% 0 0)`;
+  else if (dir === 'left') el.style.clipPath = `inset(0 0 0 ${pct}%)`;
+  else if (dir === 'down') el.style.clipPath = `inset(0 0 ${pct}% 0)`;
+  else el.style.clipPath = `inset(${pct}% 0 0 0)`;
+  el.style.opacity = u > 0.005 ? '1' : '0';
+}
+
+function setStamp(el, t, start, dur = 0.42, baseZ = 90, baseRot = -5, centered = false) {
+  const u = prog(t, start, start + dur);
+  if (u <= 0) { el.style.opacity = '0'; return; }
+  const sp = spring(u, 0.68, 14.5);
+  const sc = lerp(1.55, 1.0, sp);
+  const op = clamp01(u * 4.5);
+  el.style.opacity = op.toFixed(3);
+  const pre = centered ? 'translate(-50%,-50%) ' : '';
+  el.style.transform = `${pre}translateZ(${baseZ}px) rotate(${baseRot}deg) scale(${sc.toFixed(4)})`;
+}
+
+function formatID(n) {
+  return String(Math.round(n)).padStart(5, '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/* =========================================================================
+   PURE DETERMINISTIC RENDERER: window.seek(t)
+   Every visual property is computed purely from time t (seconds).
+   ========================================================================= */
+function renderAt(rt) {
+  const t = unmapT(Math.max(0, Math.min(DUR, rt)));
+
+  /* Active scene index (1..6) */
+  let active = 6;
+  if (t < 10) active = 1;
+  else if (t < 20) active = 2;
+  else if (t < 32) active = 3;
+  else if (t < 46) active = 4;
+  else if (t < 56) active = 5;
+
+  for (let i = 1; i <= 6; i++) {
+    const on = (i === active);
+    scenes[i].style.opacity = on ? '1' : '0';
+    scenes[i].style.visibility = on ? 'visible' : 'hidden';
+  }
+
+  /* Deterministic 8-tick/sec paper boil & cutout stop-motion micro-wiggle */
+  const stepTick = Math.floor(t * 8);
+  const pStep = stepTick % 4;
+  const px = [0, -24, 18, -14][pStep];
+  const py = [0, 16, -20, -14][pStep];
+  crumpleLayer.style.backgroundPosition = `${px}px ${py}px`;
+  crumpleLayer.style.opacity = (active === 4) ? '0.06' : (active === 2 ? '0.09' : '0.17');
+  filmGrain.style.transform = `translate3d(${(px * 0.7).toFixed(1)}px,${(py * 0.7).toFixed(1)}px,0)`;
+
+  wiggleImgs.forEach((img, idx) => {
+    const s = stepTick * 17.3 + idx * 6.7;
+    const deg = Math.sin(s * 12.989) * 0.9;
+    const dx = Math.cos(s * 39.21) * 1.8;
+    const dy = Math.sin(s * 27.43) * 1.4;
+    img.style.transform = `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) rotate(${deg.toFixed(2)}deg)`;
+  });
+
+  /* Default Camera State (Continuously Pushing, Strictly Safe Margins) */
+  let cx = 0, cy = 0, cz = 0, rx = 0, ry = 0, rz = 0;
+
+  /* ---------------- SCENE 1 (0.0 – 10.0s) ---------------- */
+  if (active === 1) {
+    const u = prog(t, 0, 10);
+    // Smooth continuous push + subtle 2.5D orbit (1.00 -> 1.045 equivalent)
+    cx = lerp(-6, 6, u);
+    cy = lerp(10, -8, u);
+    cz = lerp(-36, 18, u);
+    rx = lerp(1.2, -1.2, u);
+    ry = lerp(-3.2, 3.2, u);
+    rz = lerp(-0.4, 0.4, u);
+
+    // Cutout & shadow unfold upward smoothly
+    const cu = easeOutExpo(prog(t, 0.0, 0.95));
+    $('#s1Cutout').style.transform = `translate3d(0,${((1 - cu) * 260).toFixed(1)}px,65px)`;
+    $('#s1Cutout').style.opacity = clamp01(cu * 2.2).toFixed(3);
+    $('#s1Shadow').style.transform = `translate3d(0,${((1 - cu) * 280).toFixed(1)}px,25px)`;
+    $('#s1Shadow').style.opacity = (clamp01(cu * 2.0) * 0.28).toFixed(3);
+
+    // Beat 1, 2, 3: Masked Magazine Cover Name Reveal ("Kenalan dengan Paul Finsen Mayor")
+    setClipRise($('#s1WordPaul'), t, 0.35, 0.48, true);
+    setClipRise($('#s1WordFinsen'), t, 0.78, 0.48, false);
+    setClipRise($('#s1WordMayor'), t, 1.22, 0.52, false);
+
+    // Through-Line Rule #1 draws across behind shoulders
+    const r1 = easeOutExpo(prog(t, 1.75, 2.35));
+    $('#s1Rule').style.transform = `translateZ(5px) scaleX(${r1.toFixed(4)})`;
+
+    // Editorial Band unfolds right as VO says "Senator DPD RI nomor anggota B-149"
+    setUnfold($('#s1Card'), t, 2.25, 0.52, 'right');
+    setType($('#s1Kicker'), 'SENATOR DPD RI  //  NO. ANGGOTA B-149', t, 2.55, 1.35);
+
+    // Ink stamp B-149 lands right as VO says "B seratus empat puluh sembilan"
+    setStamp($('#s1Stamp'), t, 4.55, 0.44, 105, -5, false);
+
+    // "wakil dari provinsi termuda di Indonesia, Papua Barat Daya"
+    setClipRise($('#s1Claim'), t, 6.25, 0.52, false);
+    setHighlight('#s1Hl', t, 6.95, 0.46);
+    setRule($('#s1CardRule'), t, 7.50, 0.42);
+
+    const subU = easeOutCubic(prog(t, 8.20, 8.75));
+    $('#s1SubLeft').style.opacity = subU.toFixed(3);
+    $('#s1SubLeft').style.transform = `translate3d(0,${((1 - subU) * 14).toFixed(1)}px,0)`;
+
+    const hn = easeOutCubic(prog(t, 7.75, 8.35));
+    $('#s1HandNote').style.opacity = hn.toFixed(3);
+    $('#s1HandNote').style.transform = `translate3d(${((1 - hn) * 26).toFixed(1)}px,0,0)`;
+  }
+
+  /* ---------------- SCENE 2 (10.0 – 20.0s mapped -> 11.46 – 29.20s real): KOTA SORONG + 3D CARDS ---------------- */
+  if (active === 2) {
+    const u = prog(t, 10, 20);
+    cx = lerp(-10, 10, u);
+    cy = lerp(10, -14, u);
+    cz = lerp(-52, 12, u);
+    rx = lerp(2.8, -2.2, u);
+    ry = lerp(4.2, -3.8, u);
+    rz = lerp(0.4, -0.4, u);
+
+    // Subtle counter-parallax on original Kota Sorong dark backdrop
+    $('#s2BgPhoto').style.transform = `translate3d(${lerp(-14, 14, u).toFixed(1)}px,${lerp(-10, 12, u).toFixed(1)}px,-220px) scale(${lerp(1.28, 1.35, u).toFixed(4)})`;
+
+    // "Lahir di Kota Sorong tahun 1992"
+    setType($('#s2BornType'), 'ARSIP PEMILU 2024  ·  KOTA SORONG, 1992', t, 10.10, 1.10);
+    setRule($('#s2TopRule'), t, 10.50, 0.48);
+
+    // 3D Perspective Swing Entry for 63.416 Slab + Separated Floating Shadow + Light Sheen!
+    const vU = prog(t, 11.85, 12.60);
+    const vSp = spring(vU, 0.74, 12.0);
+    const vSlab = $('#s2VoteSlab');
+    const vShad = $('#s2VoteShadow');
+    if (vU <= 0) {
+      vSlab.style.opacity = '0';
+      vShad.style.opacity = '0';
+    } else {
+      vSlab.style.opacity = clamp01(vU * 3.5).toFixed(3);
+      vSlab.style.transform = `translate3d(0,${lerp(42, 0, vSp).toFixed(1)}px,${lerp(-120, 64, vSp).toFixed(1)}px) rotateX(${lerp(-22, 0, vSp).toFixed(2)}deg) rotateY(${lerp(-6, 0, vSp).toFixed(2)}deg)`;
+      vShad.style.opacity = (clamp01(vU * 2.5) * 0.54).toFixed(3);
+      vShad.style.transform = `translate3d(${lerp(16, -10, u).toFixed(1)}px,0,12px) scale(${lerp(0.86, 1.0, vSp).toFixed(4)})`;
+    }
+    const sh1 = easeInOutCubic(prog(t, 13.45, 14.35));
+    $('#s2VoteSheen').style.transform = `translateX(${lerp(-120, 135, sh1).toFixed(1)}%)`;
+
+    const cntU = easeOutQuart(prog(t, 12.25, 13.70));
+    $('#s2VoteNum').textContent = formatID(cntU * 63416);
+
+    setClipRise($('#s2VoteSub'), t, 13.60, 0.46, false);
+    setStamp($('#s2StampKpu'), t, 14.15, 0.42, 128, -5, false);
+
+    // 3D Top-Hinge Unfold for Academic Dossier Card + Separated Shadow + Light Sheen!
+    const eU = prog(t, 14.95, 15.72);
+    const eSp = spring(eU, 0.76, 11.5);
+    const eCard = $('#s2EduCard');
+    const eShad = $('#s2EduShadow');
+    if (eU <= 0) {
+      eCard.style.opacity = '0';
+      eShad.style.opacity = '0';
+    } else {
+      eCard.style.opacity = clamp01(eU * 3.5).toFixed(3);
+      eCard.style.transform = `translate3d(0,0,${lerp(-60, 72, eSp).toFixed(1)}px) rotateX(${lerp(-48, 0, eSp).toFixed(2)}deg)`;
+      eShad.style.opacity = (clamp01(eU * 2.4) * 0.52).toFixed(3);
+      eShad.style.transform = `translate3d(${lerp(14, -12, u).toFixed(1)}px,0,16px) scaleY(${lerp(0.4, 1.0, eSp).toFixed(4)})`;
+    }
+    const sh2 = easeInOutCubic(prog(t, 18.60, 19.45));
+    $('#s2EduSheen').style.transform = `translateX(${lerp(-120, 135, sh2).toFixed(1)}%)`;
+
+    setType($('#s2EduHead'), 'REKAM AKADEMIK  //  PEMERINTAHAN & SDM', t, 15.18, 0.72);
+    setRule($('#s2EduHr0'), t, 15.38, 0.35);
+    $('#s2EduNote').style.opacity = easeOutCubic(prog(t, 15.55, 15.95)).toFixed(3);
+
+    setClipRise($('#s2Row1Txt'), t, 15.85, 0.44, false);
+    setHighlight('#s2Hl1', t, 16.30, 0.38);
+    setRule($('#s2EduHr1'), t, 16.50, 0.32);
+
+    setClipRise($('#s2Row2Txt'), t, 17.35, 0.44, false);
+    setHighlight('#s2Hl2', t, 17.75, 0.36);
+    setRule($('#s2EduHr2'), t, 17.95, 0.32);
+
+    setClipRise($('#s2Row3Txt'), t, 18.50, 0.44, false);
+    setHighlight('#s2Hl3', t, 18.92, 0.38);
+  }
+
+  /* ---------------- SCENE 3 (20.0 – 32.0s mapped -> 29.20 – 42.15s real): 3 CLEAN PHASES ---------------- */
+  if (active === 3) {
+    // Clean Pan & Follow Camera Choreography across 3 distinct phases
+    const p1 = easeInOutCubic(prog(t, 20.0, 22.8));
+    const p2 = easeInOutCubic(prog(t, 22.8, 26.5));
+    const p3 = easeInOutCubic(prog(t, 26.5, 29.3));
+    const p4 = easeInOutCubic(prog(t, 29.3, 31.6));
+
+    cx = lerp(-16, 18, p1) + lerp(0, -44, p2) + lerp(0, 34, p3) + lerp(0, -8, p4);
+    cy = lerp(26, 8, p1) + lerp(0, -24, p2) + lerp(0, -34, p3) + lerp(0, 20, p4);
+    cz = lerp(10, 38, p1) + lerp(0, -34, p2) + lerp(0, -18, p3) + lerp(0, -6, p4);
+    rx = lerp(9.0, 5.5, p1) + lerp(0, -2.5, p2) + lerp(0, -2.0, p3) + lerp(0, -1.0, p4);
+    ry = lerp(-2.5, 3.0, p1) + lerp(0, -5.5, p2) + lerp(0, 4.0, p3) + lerp(0, -1.5, p4);
+    rz = lerp(-0.5, 0.3, p1) + lerp(0, -0.5, p2) + lerp(0, 0.4, p3) + lerp(0, -0.2, p4);
+
+    // Header + Live Cartographic GPS Readout
+    setType($('#s3Kicker'), 'REKAM JEJAK  ·  AKAR MASYARAKAT', t, 20.12, 0.72);
+    setClipRise($('#s3Headline'), t, 20.45, 0.50, false);
+    setHighlight('#s3Hl', t, 21.00, 0.42);
+    $('#s3GpsBar').style.opacity = easeOutCubic(prog(t, 20.55, 21.00)).toFixed(3);
+
+    const flProg = easeInOutCubic(prog(t, 30.15, 31.35));
+    const latDeg = lerp(0.87, 6.20, flProg);
+    const lonDeg = lerp(131.25, 106.80, flProg);
+    const latD = Math.floor(latDeg), latM = String(Math.floor((latDeg - latD) * 60)).padStart(2, '0');
+    const lonD = Math.floor(lonDeg), lonM = String(Math.floor((lonDeg - lonD) * 60)).padStart(2, '0');
+    const locLbl = flProg < 0.08 ? 'DOBERAY · PBD' : (flProg > 0.90 ? 'SENAYAN · JAKARTA' : 'TERBANG KE SENAYAN');
+    $('#s3GpsTxt').textContent = `0${latD}°${latM}'S · ${lonD}°${lonM}'E  //  ${locLbl}`;
+
+    const etchU = easeOutExpo(prog(t, 20.55, 21.25));
+    $('#s3EtchAdat').style.opacity = etchU.toFixed(3);
+    $('#s3EtchAdat').style.transform = `translateZ(30px) scale(${lerp(0.84, 1.0, etchU).toFixed(4)})`;
+
+    // ===== PHASE 1 (20.0 – 23.0s): Real Dropping SVG Map Pins + Elbow Callouts + Moving Route Head =====
+    const phase1Fade = 1 - easeOutCubic(prog(t, 22.85, 23.25));
+    $('#s3MapOverlay').style.opacity = phase1Fade.toFixed(3);
+    $('#s3Callouts').style.opacity = phase1Fade.toFixed(3);
+    // Soften map into clean subtle paper watermark during Phase 2 & 3 so Polaroids/Nusantara never clash!
+    const mapBgOp = lerp(0.88, 0.16, easeOutCubic(prog(t, 22.85, 23.45))) * (1 - 0.55 * easeOutCubic(prog(t, 29.45, 29.95)));
+    $('#s3MapImg').style.opacity = mapBgOp.toFixed(3);
+
+    // Helper: Real Animated Teardrop Pin Drop + Ground Ripple + Elbow Leader Line + Callout Label
+    const pinCfg = [
+      { idx: 1, at: 20.45 },
+      { idx: 2, at: 21.15 },
+      { idx: 3, at: 21.85 }
+    ];
+    pinCfg.forEach(p => {
+      const i = p.idx;
+      const du = prog(t, p.at, p.at + 0.48);
+      const pg = $(`#s3PinG${i}`);
+      const pd = $(`#s3PinDrop${i}`);
+      if (du <= 0) {
+        pg.setAttribute('opacity', '0');
+      } else {
+        const sp = spring(du, 0.62, 16.0);
+        pg.setAttribute('opacity', clamp01(du * 4.5).toFixed(3));
+        pd.setAttribute('transform', `translate(0, ${lerp(-82, 0, sp).toFixed(1)})`);
+      }
+      // Expanding ground ripple upon touchdown (at + 0.18s)
+      const ru = prog(t, p.at + 0.16, p.at + 0.85);
+      const rip = $(`#s3Rip${i}`);
+      if (ru > 0 && ru < 1) {
+        rip.setAttribute('r', lerp(10, 56, easeOutCubic(ru)).toFixed(1));
+        rip.setAttribute('opacity', ((1 - ru) * 0.85).toFixed(3));
+      } else {
+        rip.setAttribute('opacity', '0');
+      }
+      // Crisp 45° elbow leader line draws outward into open cream space
+      const lu = easeOutExpo(prog(t, p.at + 0.18, p.at + 0.55));
+      s3Leads[i - 1].el.style.strokeDashoffset = (s3Leads[i - 1].len * (1 - lu)).toFixed(2);
+      // Label rises cleanly at the end of the elbow leader
+      const lbl = $(`#s3Pin${i}`);
+      const txU = easeOutCubic(prog(t, p.at + 0.34, p.at + 0.62));
+      lbl.style.opacity = txU.toFixed(3);
+      lbl.style.transform = `translate3d(0,${lerp(12, 0, txU).toFixed(1)}px,0)`;
+    });
+
+    // Dashed crimson route + moving golden head tracker
+    const routeU = easeInOutCubic(prog(t, 20.80, 22.15));
+    s3Route.style.strokeDashoffset = (s3RouteLen * (1 - routeU)).toFixed(2);
+    const rHead = $('#s3RouteHead');
+    if (routeU > 0.02 && routeU < 0.99) {
+      const pt = s3Route.getPointAtLength(s3RouteLen * routeU);
+      rHead.setAttribute('cx', pt.x.toFixed(1));
+      rHead.setAttribute('cy', pt.y.toFixed(1));
+      rHead.setAttribute('opacity', '1');
+    } else {
+      rHead.setAttribute('opacity', '0');
+    }
+
+    // ===== PHASE 2 (23.0 – 29.35s): 3 Clean Polaroids (Exit Completely Before Phase 3!) =====
+    const polExitU = easeInExpo(prog(t, 29.25, 29.68));
+    const polStay = 1 - polExitU;
+    const polExitY = polExitU * 180;
+
+    const thU = easeInOutCubic(prog(t, 23.4, 28.9));
+    s3PolThread.style.strokeDashoffset = (s3PolThreadLen * (1 - thU)).toFixed(2);
+    $('#s3PolThreadWrap').style.opacity = polStay.toFixed(3);
+
+    const pols = [
+      { id: '#s3Pol1', at: 23.05, z: 48, rot: -3.0, fromY: -130, fromRot: -9 },
+      { id: '#s3Pol2', at: 26.55, z: 72, rot: 2.5,  fromY: 130,  fromRot: 9 },
+      { id: '#s3Pol3', at: 28.15, z: 96, rot: -1.8, fromY: 150,  fromRot: -7 }
+    ];
+    pols.forEach(p => {
+      const pu = prog(t, p.at, p.at + 0.56);
+      const el = $(p.id);
+      if (pu <= 0 || polStay <= 0.005) { el.style.opacity = '0'; return; }
+      const sp = spring(pu, 0.76, 12.5);
+      el.style.opacity = (clamp01(pu * 3.8) * polStay).toFixed(3);
+      el.style.transform = `translate3d(0,${(lerp(p.fromY, 0, sp) + polExitY).toFixed(1)}px,${lerp(p.z + 150, p.z, sp).toFixed(1)}px) rotate(${lerp(p.fromRot, p.rot, sp).toFixed(2)}deg)`;
+    });
+
+    // ===== PHASE 3 (29.70 – 32.0s): SOLO CLEAN NUSANTARA FLIGHT CARD + FLYING PLANE + SENAYAN PIN DROP =====
+    const nU = prog(t, 29.68, 30.20);
+    const nSp = spring(nU, 0.75, 13.0);
+    const nCard = $('#s3NusantaraCard');
+    if (nU <= 0) {
+      nCard.style.opacity = '0';
+    } else {
+      nCard.style.opacity = clamp01(nU * 3.8).toFixed(3);
+      nCard.style.transform = `translate3d(0,${lerp(75, 0, nSp).toFixed(1)}px,${lerp(20, 105, nSp).toFixed(1)}px) rotateX(${lerp(-20, 0, nSp).toFixed(2)}deg) scale(${lerp(0.90, 1.0, nSp).toFixed(4)})`;
+    }
+
+    s3FlightArc.style.strokeDashoffset = (s3FlightArcLen * (1 - flProg)).toFixed(2);
+    $('#s3FlightDist').textContent = `${formatID(flProg * 2780).replace(/^0+/, '') || '0'} KM`;
+
+    // Flying Plane / Arrowhead Marker rotated dynamically tangent to the flight arc!
+    const planeEl = $('#s3Plane');
+    if (flProg > 0.01 && flProg < 0.995) {
+      const d = s3FlightArcLen * flProg;
+      const pA = s3FlightArc.getPointAtLength(d);
+      const pB = s3FlightArc.getPointAtLength(Math.min(s3FlightArcLen, d + 4));
+      const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x) * (180 / Math.PI);
+      planeEl.setAttribute('transform', `translate(${pA.x.toFixed(1)},${pA.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
+      planeEl.setAttribute('opacity', '1');
+    } else {
+      planeEl.setAttribute('opacity', '0');
+    }
+
+    // Destination 3D Teardrop Pin drops onto Jakarta / Senayan right as plane lands!
+    const spU = prog(t, 31.22, 31.62);
+    const sPinG = $('#s3SenayanPinG');
+    const sPinD = $('#s3SenayanPinDrop');
+    if (spU <= 0) {
+      sPinG.setAttribute('opacity', '0');
+      $('#s3SenayanDot').setAttribute('opacity', '0');
+      $('#s3SenayanLbl').style.opacity = '0';
+      $('#s3SenayanPing').setAttribute('opacity', '0');
+    } else {
+      const sSp = spring(spU, 0.62, 16.0);
+      sPinG.setAttribute('opacity', clamp01(spU * 4.5).toFixed(3));
+      sPinD.setAttribute('transform', `translate(0, ${lerp(-66, 0, sSp).toFixed(1)})`);
+      $('#s3SenayanDot').setAttribute('opacity', clamp01(spU * 3).toFixed(3));
+      $('#s3SenayanLbl').style.opacity = easeOutCubic(prog(t, 31.28, 31.56)).toFixed(3);
+      const rpu = prog(t, 31.32, 31.78);
+      $('#s3SenayanPing').setAttribute('r', lerp(10, 52, easeOutCubic(rpu)).toFixed(1));
+      $('#s3SenayanPing').setAttribute('opacity', ((1 - rpu) * 0.92).toFixed(3));
+    }
+  }
+
+  /* ---------------- SCENE 4 (32.0 – 46.0s mapped -> 41.75 – 56.50s real) ---------------- */
+  if (active === 4) {
+    const u = prog(t, 32, 46);
+    cx = lerp(6, -6, u);
+    cy = lerp(12, -16, u);
+    cz = lerp(-46, 8, u);
+    rx = lerp(-1.2, 1.4, u);
+    ry = lerp(2.2, -2.2, u);
+    rz = lerp(-0.3, 0.3, u);
+
+    // "Di parlemen, ia bertugas di Komite Satu DPD RI" (41.95 – 45.69s real -> t = 32.19 – 35.74)
+    setUnfold($('#s4DomeCard'), t, 32.15, 0.52, 'down');
+    setType($('#s4Kicker'), 'ALAT KELENGKAPAN // DPD RI', t, 32.35, 0.75);
+    setClipRise($('#s4TitleMain'), t, 32.95, 0.48, true);
+    setClipRise($('#s4TitleSub'), t, 33.45, 0.48, false);
+    setRule($('#s4HeadRule'), t, 34.00, 0.45);
+    const metaU = easeOutCubic(prog(t, 34.35, 34.80));
+    $('#s4MetaTag').style.opacity = metaU.toFixed(3);
+    $('#s4MetaTag').style.transform = `translate3d(0,${((1 - metaU) * 16).toFixed(1)}px,0)`;
+
+    // Parliamentary Directory 01–04 synced to spoken clauses (46.16, 49.26, 52.05, 54.09s real)
+    setRule($('#s4Div0'), t, 35.75, 0.45);
+    const rows = [
+      { idx: 1, at: 36.05 },
+      { idx: 2, at: 39.00 },
+      { idx: 3, at: 41.65 },
+      { idx: 4, at: 43.60 }
+    ];
+    rows.forEach(r => {
+      const i = r.idx;
+      const barU = easeOutExpo(prog(t, r.at, r.at + 0.42));
+      $(`#s4Bar${i}`).style.transform = `scaleY(${barU.toFixed(4)})`;
+      const numU = easeOutCubic(prog(t, r.at + 0.04, r.at + 0.35));
+      $(`#s4Num${i}`).style.opacity = numU.toFixed(3);
+      setClipRise($(`#s4Txt${i}`), t, r.at + 0.10, 0.46, false);
+      setHighlight(`#s4U${i}`, t, r.at + 0.58, 0.40);
+      const subU = easeOutCubic(prog(t, r.at + 0.42, r.at + 0.80));
+      $(`#s4Sub${i}`).style.opacity = subU.toFixed(3);
+      $(`#s4Sub${i}`).style.transform = `translate3d(0,${((1 - subU) * 12).toFixed(1)}px,0)`;
+      setRule($(`#s4Div${i}`), t, r.at + 0.22, 0.45);
+    });
+  }
+
+  /* ---------------- SCENE 5 (46.0 – 56.0s mapped -> 56.50 – 68.00s real) ---------------- */
+  if (active === 5) {
+    const u = prog(t, 46, 56);
+    cx = lerp(-6, 6, u);
+    cy = lerp(12, -14, u);
+    cz = lerp(-38, 16, u);
+    rx = lerp(1.5, -1.2, u);
+    ry = lerp(-2.4, 2.4, u);
+    rz = lerp(-0.5, 0.4, u);
+
+    // "Selain itu, di Badan Urusan Legislasi Daerah atau BULD DPD RI" (56.68 – 61.79s -> t = 46.16 – 50.60)
+    setType($('#s5Kicker'), 'BADAN URUSAN LEGISLASI DAERAH', t, 46.15, 0.85);
+    setClipRise($('#s5Headline'), t, 46.65, 0.50, false);
+
+    const lawU = easeOutExpo(prog(t, 46.50, 47.30));
+    $('#s5EtchLaw').style.opacity = lawU.toFixed(3);
+    $('#s5EtchLaw').style.transform = `translateZ(15px) scale(${lerp(0.88, 1.0, lawU).toFixed(4)})`;
+
+    // BULD DPD RI Stamp hits RIGHT as VO says "B U L D DPD RI" (~60.0s real -> t = 49.05)!
+    setStamp($('#s5StampBuld'), t, 49.00, 0.46, 92, -4, true);
+
+    // "ia mengkaji rancangan perda" (62.04s real -> t = 50.80)
+    setUnfold($('#s5Doc1'), t, 50.70, 0.48, 'right');
+    setClipRise($('#s5Doc1Title'), t, 50.95, 0.46, false);
+    setHighlight('#s5Hl1', t, 51.55, 0.40);
+    $('#s5Note1').style.opacity = easeOutCubic(prog(t, 51.80, 52.20)).toFixed(3);
+
+    // Red Through-Line Thread draws across book between Raperda & Perda
+    const lineU = easeInOutCubic(prog(t, 51.90, 52.95));
+    s5RedLine.style.strokeDashoffset = (s5RedLen * (1 - lineU)).toFixed(2);
+    $('#s5PinA').setAttribute('opacity', prog(t, 51.80, 52.00).toFixed(3));
+    $('#s5PinB').setAttribute('opacity', prog(t, 52.85, 53.05).toFixed(3));
+
+    // "sekaligus mengevaluasi perda agar berpihak pada rakyat daerah" (64.4s real -> t = 52.90)
+    setUnfold($('#s5Doc2'), t, 52.85, 0.48, 'left');
+    setClipRise($('#s5Doc2Title'), t, 53.10, 0.46, false);
+    setHighlight('#s5Hl2', t, 53.70, 0.42);
+    $('#s5Note2').style.opacity = easeOutCubic(prog(t, 54.15, 54.60)).toFixed(3);
+  }
+
+  /* ---------------- SCENE 6 (56.0 – 64.0s mapped -> 68.00 – 75.00s real) ---------------- */
+  if (active === 6) {
+    const u = prog(t, 56, 64);
+    cx = lerp(-4, 4, u);
+    cy = lerp(10, -8, u);
+    cz = lerp(-34, 22, u);
+    rx = lerp(1.4, -1.0, u);
+    ry = lerp(-3.0, 2.8, u);
+    rz = lerp(-0.3, 0.3, u);
+
+    // "Paul Finsen Mayor." (68.28 – 69.44s real -> t = 56.32 – 57.65)
+    const fu = easeOutExpo(prog(t, 56.10, 56.75));
+    $('#s6FrameBox').style.opacity = clamp01(fu * 2.5).toFixed(3);
+    $('#s6FrameBox').style.transform = `translateZ(12px) scale(${lerp(0.86, 1.0, fu).toFixed(4)})`;
+
+    const cu = spring(prog(t, 56.45, 57.35), 0.78, 11.5);
+    $('#s6Cutout').style.opacity = clamp01(prog(t, 56.45, 56.70)).toFixed(3);
+    $('#s6Cutout').style.transform = `translate3d(0,${((1 - cu) * 240).toFixed(1)}px,72px)`;
+    $('#s6Shadow').style.opacity = (clamp01(prog(t, 56.45, 56.75)) * 0.28).toFixed(3);
+    $('#s6Shadow').style.transform = `translate3d(0,${((1 - cu) * 260).toFixed(1)}px,40px)`;
+
+    // "Membawa suara Papua Barat Daya ke Senayan." (69.79 – 72.83s real -> t = 58.05 – 61.52)
+    setClipRise($('#s6WordSuara'), t, 58.00, 0.48, false);
+    setClipRise($('#s6WordPbd'), t, 58.65, 0.50, true);
+
+    const sig1 = easeOutExpo(prog(t, 59.35, 59.95));
+    const sig2 = easeOutExpo(prog(t, 59.60, 60.20));
+    $('#s6SigCrimson').style.transform = `scaleX(${sig1.toFixed(4)})`;
+    $('#s6SigGold').style.transform = `scaleX(${sig2.toFixed(4)})`;
+
+    const ftU = easeOutCubic(prog(t, 60.35, 61.00));
+    $('#s6Footer').style.opacity = ftU.toFixed(3);
+    $('#s6Footer').style.transform = `translate3d(0,${((1 - ftU) * 28).toFixed(1)}px,92px)`;
+  }
+
+  /* Apply Smooth Continuous 3D Camera Transform */
+  camEl.style.transform =
+    `translate3d(${cx.toFixed(2)}px,${cy.toFixed(2)}px,${cz.toFixed(2)}px) ` +
+    `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+
+  /* =========================================================================
+     THROUGH-LINE MATCH-CUT TRANSITIONS (Scaled Past All 4 Corners on Exact Beats!)
+     ========================================================================= */
+  const tlBar = $('#tlBar');
+  const tlIris = $('#tlIris');
+  const tlSheet = $('#tlSheet');
+
+  // 1) Cut 1->2 (9.65s..10.35s) & Cut 5->6 (55.65s..56.35s): Crimson Bar Whip Wipe
+  let barShow = false;
+  for (const cut of [10.0, 20.0, 56.0]) {
+    if (t >= cut - 0.34 && t <= cut + 0.34) {
+      barShow = true;
+      const inPhase = t < cut;
+      const u = inPhase ? easeInExpo(prog(t, cut - 0.34, cut)) : easeOutExpo(prog(t, cut, cut + 0.34));
+      tlBar.style.opacity = '1';
+      tlBar.style.transformOrigin = inPhase ? '0% 50%' : '100% 50%';
+      const scX = inPhase ? u : (1 - u);
+      tlBar.style.transform = `scaleX(${(scX * 1.04).toFixed(4)})`;
+    }
+  }
+  if (!barShow) tlBar.style.opacity = '0';
+
+  // 2) Cut 3->4 (31.60s..32.35s): Measured Senayan Crimson Dot Expands Past All 4 Corners!
+  if (t >= 31.60 && t <= 32.35) {
+    tlIris.style.left = `${anchors.senayanX.toFixed(1)}px`;
+    tlIris.style.top = `${anchors.senayanY.toFixed(1)}px`;
+    if (t < 32.0) {
+      const u = easeInExpo(prog(t, 31.60, 32.0));
+      tlIris.style.opacity = '1';
+      tlIris.style.transform = `scale(${(u * 46).toFixed(3)})`;
+    } else {
+      const u = easeOutCubic(prog(t, 32.0, 32.35));
+      tlIris.style.opacity = (1 - u).toFixed(3);
+      tlIris.style.transform = 'scale(46)';
+    }
+  } else {
+    tlIris.style.opacity = '0';
+  }
+
+  // 3) Cut 4->5 (45.65s..46.35s): Archival Cream Paper Sheet Unfolds Upward Past 4 Corners!
+  if (t >= 45.65 && t <= 46.35) {
+    if (t < 46.0) {
+      const u = easeInExpo(prog(t, 45.65, 46.0));
+      tlSheet.style.opacity = '1';
+      tlSheet.style.transformOrigin = '50% 100%';
+      tlSheet.style.transform = `scaleY(${(u * 1.04).toFixed(4)})`;
+    } else {
+      const u = easeOutExpo(prog(t, 46.0, 46.35));
+      tlSheet.style.opacity = '1';
+      tlSheet.style.transformOrigin = '50% 0%';
+      tlSheet.style.transform = `scaleY(${((1 - u) * 1.04).toFixed(4)})`;
+    }
+  } else {
+    tlSheet.style.opacity = '0';
+  }
+}
+
+/* =========================================================================
+   PLAYBACK LOOP (AUTOPLAY + LOOP + ?debug=1 + ?t= + ?clean=1 EXPORT)
+   ========================================================================= */
+const q = new URLSearchParams(location.search);
+const isEmbed = q.get('embed') === '1';
+const vo = $('#vo');
+const hasVO = !!(vo && vo.getAttribute('src') && vo.getAttribute('src').trim());
+const audioEl = hasVO ? vo : null;
+let audioPlaying = false;
+
+let curT = 0;
+let playing = false;
+let lastPerf = 0;
+let lastReport = 0;
+
+function notifyParent() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({
+      type: 'dpd-explainer-state',
+      time: curT,
+      duration: DUR,
+      paused: !playing,
+      muted: audioEl ? !!audioEl.muted : false,
+    }, '*');
+  }
+}
+
+function seek(t) {
+  curT = Math.max(0, Math.min(DUR, Number(t) || 0));
+  if (audioEl && !playing) {
+    try { audioEl.currentTime = curT; } catch (_) {}
+  }
+  renderAt(curT);
+  updateDebugUI();
+  notifyParent();
+}
+
+function play(fromT = null) {
+  if (fromT !== null) curT = Math.max(0, Math.min(DUR, fromT));
+  else if (curT >= DUR - 0.1) curT = 0;
+  playing = true;
+  lastPerf = performance.now();
+  if (audioEl && !q.has('clean') && !q.has('mute')) {
+    audioEl.volume = 1.0;
+    try {
+      audioEl.currentTime = curT;
+      audioEl.play().then(() => { audioPlaying = true; notifyParent(); }).catch(() => { audioPlaying = false; notifyParent(); });
+    } catch (_) {}
+  }
+  notifyParent();
+}
+
+function pause(atT = null) {
+  playing = false;
+  if (audioEl) { try { audioEl.pause(); } catch (_) {} audioPlaying = false; }
+  if (atT !== null) seek(atT);
+  updateDebugUI();
+  notifyParent();
+}
+
+function tick(now) {
+  if (playing) {
+    if (audioPlaying && audioEl && !audioEl.paused && !audioEl.ended && !isNaN(audioEl.currentTime)) {
+      curT = audioEl.currentTime;
+    } else {
+      const dt = Math.min(0.1, (now - lastPerf) / 1000);
+      curT += dt;
+    }
+    lastPerf = now;
+    if (curT >= DUR) {
+      if (isEmbed) {
+        curT = DUR;
+        playing = false;
+        if (audioEl) { try { audioEl.pause(); } catch (_) {} audioPlaying = false; }
+        renderAt(curT);
+        updateDebugUI();
+        notifyParent();
+      } else {
+        curT = 0;
+        if (audioPlaying && audioEl) { try { audioEl.currentTime = 0; audioEl.play().catch(() => {}); } catch (_) {} }
+      }
+    } else {
+      renderAt(curT);
+      updateDebugUI();
+      if (now - lastReport > 110) {
+        lastReport = now;
+        notifyParent();
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('message', (e) => {
+  const msg = e.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'play') play(typeof msg.time === 'number' ? msg.time : null);
+  else if (msg.type === 'pause') pause();
+  else if (msg.type === 'toggle') (playing ? pause() : play());
+  else if (msg.type === 'seek' && typeof msg.time === 'number') {
+    if (msg.play) play(msg.time);
+    else pause(msg.time);
+  }
+  else if (msg.type === 'mute') {
+    if (audioEl) {
+      audioEl.muted = !!msg.muted;
+      if (!audioEl.muted && playing && !audioPlaying) {
+        try {
+          audioEl.currentTime = curT;
+          audioEl.play().then(() => { audioPlaying = true; notifyParent(); }).catch(() => {});
+        } catch (_) {}
+      }
+    }
+    notifyParent();
+  }
+});
+
+/* Expose Both window.seek(t) and window.OPENER for Playwright / Export Scripts */
+window.seek = seek;
+window.OPENER = {
+  W, H, DURATION: DUR, BPM,
+  ready: false,
+  seek,
+  play: () => play(0),
+  pause,
+  seekFrame: t => { seek(t); return Promise.resolve(); },
+  clipsReady: () => true
+};
+
+/* Keyboard Controls: Space = Pause/Play, R = Restart */
+addEventListener('keydown', e => {
+  if (/^[rR]$/.test(e.key)) play(0);
+  if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
+});
+
+/* Debug Scrub Bar (?debug=1) */
+const dbg = $('#dbg'), sc = $('#dScrub'), ck = $('#dClock'), btn = $('#dPlay');
+let dragging = false;
+function updateDebugUI() {
+  if (!q.has('debug')) return;
+  if (!dragging) sc.value = String((curT / DUR) * 1000);
+  const beatNum = Math.floor(curT / BEAT);
+  ck.textContent = `${curT.toFixed(2)}s · B${String(beatNum).padStart(3, '0')}`;
+  btn.textContent = playing ? 'Pause' : 'Play';
+}
+if (q.has('debug')) {
+  dbg.style.display = 'flex';
+  sc.addEventListener('pointerdown', () => { dragging = true; pause(); });
+  addEventListener('pointerup', () => { dragging = false; });
+  sc.addEventListener('input', () => { pause((Number(sc.value) / 1000) * DUR); });
+  btn.onclick = () => playing ? pause() : play();
+}
+
+/* Unlock audio softly on first user click if browser blocked autoplay with sound */
+const unlockAudio = () => {
+  if (playing && !audioPlaying && audioEl && !q.has('clean') && !q.has('mute') && !audioEl.muted) {
+    audioEl.volume = hasVO ? 1.0 : 0.42;
+    try {
+      audioEl.currentTime = curT;
+      audioEl.play().then(() => { audioPlaying = true; notifyParent(); }).catch(() => {});
+    } catch (_) {}
+  }
+};
+addEventListener('pointerdown', unlockAudio, { passive: true });
+
+document.fonts.ready.then(() => {
+  measureAnchors();
+  window.OPENER.ready = true;
+  requestAnimationFrame(tick);
+  if (q.has('clean')) { seek(0); return; }
+  if (isEmbed) {
+    seek(mapT(8.9));
+    return;
+  }
+  seek(0);
+  if (q.has('t')) {
+    const startT = Math.max(0, Math.min(DUR, parseFloat(q.get('t')) || 0));
+    if (q.has('pause')) { seek(startT); return; }
+    play(startT);
+    return;
+  }
+  play(0);
+});
+})();
+</script>
+</body>
+</html>

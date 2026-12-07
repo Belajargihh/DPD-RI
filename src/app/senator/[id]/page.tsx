@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, Calendar } from 'lucide-react';
-import { getPosts, getSenatorById } from '@/lib/data/store';
+import { ArrowLeft, ArrowUpRight, Calendar, Film, Landmark } from 'lucide-react';
+import { getPosts, getSenatorById, getSenators } from '@/lib/data/store';
 import { formatIndonesianDate } from '@/lib/utils';
+import { SenatorExplainerPlayer } from '@/components/motion/SenatorExplainerPlayer';
 import {
   MotionHero,
   MotionReveal,
@@ -19,11 +20,12 @@ export default async function SenatorDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const senator = await getSenatorById(id);
+  const [senator, allSenators] = await Promise.all([getSenatorById(id), getSenators()]);
   if (!senator) {
     notFound();
   }
 
+  const previewSenator = allSenators.find((s) => Boolean(s.explainerHtmlUrl));
   const relatedPosts = await getPosts({ senatorId: senator.id });
 
   return (
@@ -50,14 +52,22 @@ export default async function SenatorDetailPage({
                 className="object-cover object-top"
                 priority
               />
+              <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-navy text-white font-mono text-xs font-bold shadow">
+                {senator.memberCode}
+              </span>
             </div>
           </MotionHero>
 
           <MotionHero delay={0.12} className="lg:col-span-8 space-y-6">
             <div>
-              <span className="inline-block px-3 py-1 text-xs font-bold uppercase tracking-wider rounded-full bg-gold-light text-gold-dark border border-gold/30">
-                {senator.committee} DPD RI
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-block px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider rounded-full bg-navy text-white">
+                  No. Anggota {senator.memberCode}
+                </span>
+                <span className="inline-block px-3 py-1 text-xs font-bold uppercase tracking-wider rounded-full bg-gold-light text-gold-dark border border-gold/30">
+                  {senator.committee} DPD RI
+                </span>
+              </div>
               <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold text-navy tracking-[-0.03em]">
                 {senator.name}
               </h1>
@@ -69,6 +79,23 @@ export default async function SenatorDetailPage({
                 Profil &amp; Mandat Perjuangan Daerah
               </h2>
               <p className="text-sm sm:text-base text-ink leading-relaxed">{senator.bio}</p>
+            </div>
+
+            <div>
+              <h2 className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-navy mb-3 flex items-center gap-2">
+                <Landmark className="w-3.5 h-3.5 text-gold-dark" strokeWidth={1.75} />
+                <span>Keanggotaan Alat Kelengkapan DPD RI (Tahun Sidang 2026–2027)</span>
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {senator.alatKelengkapan.map((alkel) => (
+                  <span
+                    key={alkel}
+                    className="px-3.5 py-2 rounded-xl bg-navy-subtle border border-navy/15 text-xs font-bold text-navy"
+                  >
+                    {alkel}
+                  </span>
+                ))}
+              </div>
             </div>
 
             <div>
@@ -97,6 +124,33 @@ export default async function SenatorDetailPage({
               </Link>
             </div>
           </MotionHero>
+        </div>
+
+        {/* Video Profil Senator */}
+        <div className="py-12 border-b border-surface-border space-y-5">
+          <MotionReveal>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-dark mb-1.5">
+                  <Film className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Video Profil Senator</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-navy tracking-tight">
+                  Profil Visual &amp; Mandat Daerah
+                </h2>
+              </div>
+              <span className="text-xs text-ink-muted">
+                Tayangan interaktif langsung di peramban
+              </span>
+            </div>
+          </MotionReveal>
+
+          <MotionReveal delay={0.06}>
+            <SenatorExplainerPlayer
+              senator={senator}
+              previewSenatorId={previewSenator?.id !== senator.id ? previewSenator?.id : undefined}
+            />
+          </MotionReveal>
         </div>
 
         <div className="pt-12">

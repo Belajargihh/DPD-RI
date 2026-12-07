@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Film } from 'lucide-react';
 import { getSenators } from '@/lib/data/store';
+import { AlatKelengkapanTable } from '@/components/senators/AlatKelengkapanTable';
 import {
   MotionHero,
   MotionStagger,
@@ -13,7 +14,7 @@ export const revalidate = 60;
 export const metadata = {
   title: 'Senator Dapil Papua Barat Daya',
   description:
-    'Profil lengkap 4 Anggota Dewan Perwakilan Daerah Republik Indonesia Daerah Pemilihan Provinsi Papua Barat Daya.',
+    'Profil lengkap 4 Anggota Dewan Perwakilan Daerah Republik Indonesia Daerah Pemilihan Provinsi Papua Barat Daya (B-149 s.d. B-152) beserta keanggotaan Alat Kelengkapan.',
 };
 
 export default async function SenatorsPage() {
@@ -32,14 +33,16 @@ export default async function SenatorsPage() {
               4 Anggota DPD RI Dapil Papua Barat Daya
             </h1>
             <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-              Mengenal profil singkat, pembagian komite alat kelengkapan, serta fokus isu strategis
-              yang dikawal oleh masing-masing Senator perwakilan Provinsi Papua Barat Daya.
+              Disusun sesuai urutan resmi Nomor Anggota <strong className="text-navy">B-149</strong>{' '}
+              s.d. <strong className="text-navy">B-152</strong> beserta susunan keanggotaan{' '}
+              <strong className="text-navy">Alat Kelengkapan DPD RI</strong> Tahun Sidang 2026–2027
+              dan video profil interaktif senator.
             </p>
           </MotionHero>
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
         <MotionStagger immediate className="grid grid-cols-1 lg:grid-cols-2 gap-7">
           {senators.map((senator) => (
             <MotionStaggerItem key={senator.id} className="flex">
@@ -52,22 +55,48 @@ export default async function SenatorsPage() {
                     sizes="(max-width: 640px) 100vw, 230px"
                     className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
                   />
-                  <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-white/95 text-navy text-[11px] font-bold shadow-sm">
+                  <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-navy text-white font-mono text-[11px] font-bold shadow-sm">
+                    {senator.memberCode}
+                  </span>
+                  <span className="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full bg-white/95 text-navy text-[11px] font-bold shadow-sm">
                     {senator.committee}
                   </span>
+                  {senator.explainerHtmlUrl && (
+                    <span className="absolute bottom-3 left-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold text-navy-dark text-[10.5px] font-extrabold shadow-sm">
+                      <Film className="w-3 h-3" strokeWidth={2} />
+                      <span>Video Profil</span>
+                    </span>
+                  )}
                 </div>
                 <div className="p-6 flex flex-col justify-between flex-1">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-gold-dark">
-                      {senator.roleTitle}
+                      {senator.memberCode} · {senator.roleTitle}
                     </p>
                     <h2 className="mt-1.5 text-xl font-extrabold text-navy tracking-tight">
                       {senator.name}
                     </h2>
-                    <p className="mt-3 text-sm text-ink-secondary leading-relaxed line-clamp-4">
+                    <p className="mt-3 text-sm text-ink-secondary leading-relaxed line-clamp-3">
                       {senator.bio}
                     </p>
-                    <div className="mt-4 flex flex-wrap gap-1.5">
+
+                    <div className="mt-4 space-y-1.5">
+                      <div className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-navy">
+                        Alat Kelengkapan (Alkel)
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {senator.alatKelengkapan.map((alkel) => (
+                          <span
+                            key={alkel}
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-navy-subtle border border-navy/15 text-navy"
+                          >
+                            {alkel}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
                       {senator.focusAreas.map((area) => (
                         <span
                           key={area}
@@ -84,7 +113,7 @@ export default async function SenatorsPage() {
                       href={`/senator/${senator.id}`}
                       className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-navy hover:text-gold-dark transition-colors"
                     >
-                      <span>Lihat Profil &amp; Kegiatan</span>
+                      <span>Lihat Profil, Alkel &amp; Video</span>
                       <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
                     </Link>
                   </div>
@@ -93,6 +122,8 @@ export default async function SenatorsPage() {
             </MotionStaggerItem>
           ))}
         </MotionStagger>
+
+        <AlatKelengkapanTable senators={senators} />
       </section>
     </div>
   );

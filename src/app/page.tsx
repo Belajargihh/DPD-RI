@@ -23,7 +23,7 @@ export default async function HomePage() {
                 icon: Users,
                 metric: '04',
                 label: 'Senator Dapil PBD',
-                sub: 'Aktif di Komite I – IV',
+                sub: 'Urutan B-149 s.d. B-152',
               },
               {
                 icon: MapPinned,

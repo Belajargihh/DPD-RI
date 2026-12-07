@@ -49,6 +49,17 @@ const ON_TOPIC_KEYWORDS = [
   'reses',
   'pengumuman',
   'komite',
+  'alkel',
+  'alat kelengkapan',
+  'buld',
+  'ppuu',
+  'purt',
+  'bksp',
+  'bap',
+  'b-149',
+  'b-150',
+  'b-151',
+  'b-152',
   'tugas',
   'fungsi',
   'wewenang',
@@ -144,7 +155,10 @@ export async function POST(request: NextRequest) {
     const geminiApiKey = process.env.GEMINI_API_KEY;
     if (geminiApiKey) {
       const senatorsSummary = senators
-        .map((s) => `- ${s.name} (${s.committee}): ${s.bio}`)
+        .map(
+          (s) =>
+            `- [${s.memberCode}] ${s.name} (Alat Kelengkapan: ${s.alatKelengkapan.join(', ')}): ${s.bio}`
+        )
         .join('\n');
       const latestNewsSummary = posts
         .slice(0, 4)
@@ -224,12 +238,19 @@ export async function POST(request: NextRequest) {
     }
 
     // Jawaban terstruktur per kategori topik DPD RI PBD (Markdown rapi)
-    if (/senator|anggota|wakil|komite|paul|finsen|agustinus|kambuaya|hartono|mamberob|rumakiek/i.test(lower)) {
+    if (
+      /senator|anggota|wakil|komite|alkel|kelengkapan|buld|ppuu|purt|bksp|bap|b-?149|b-?150|b-?151|b-?152|paul|finsen|agustinus|kambuaya|hartono|mamberob|rumakiek/i.test(
+        lower
+      )
+    ) {
       const list = senators
-        .map((s, idx) => `${idx + 1}. **${s.name}** — *${s.committee}* (${s.focusAreas.slice(0, 2).join(', ')})`)
+        .map(
+          (s) =>
+            `- **${s.memberCode} — ${s.name}**\n  - Alat Kelengkapan: *${s.alatKelengkapan.join(', ')}*\n  - Fokus: ${s.focusAreas.slice(0, 2).join(', ')}`
+        )
         .join('\n');
       return NextResponse.json({
-        reply: `### 4 Anggota DPD RI Dapil Papua Barat Daya\n\nPeriode 2024–2029 mewakili seluruh wilayah Provinsi Papua Barat Daya:\n\n${list}\n\nKlik kartu masing-masing Senator pada bagian **Senator PBD** untuk membaca profil lengkapnya.`,
+        reply: `### 4 Anggota DPD RI Dapil Papua Barat Daya (Urutan B-149 s.d. B-152)\n\nPeriode 2024–2029 beserta keanggotaan Alat Kelengkapan Tahun Sidang 2026–2027:\n\n${list}\n\nKlik kartu masing-masing Senator pada bagian **Senator PBD** untuk membaca profil lengkap, alat kelengkapan, dan video profilnya.`,
         action: { type: 'scroll', target: 'senator', label: 'Lihat Bagian Senator PBD' },
         mode: 'guided-service',
       });

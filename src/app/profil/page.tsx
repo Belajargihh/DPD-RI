@@ -54,7 +54,7 @@ const STRUKTUR_KANTOR = [
   {
     code: '04',
     jabatan: 'Tenaga Ahli & Staf Pendukung',
-    unit: 'Dukungan Substansi Komite I–IV',
+    unit: 'Dukungan Substansi Komite & Alat Kelengkapan',
     tugas: 'Penyusunan resume isu strategis daerah dan bahan rapat kerja senator di tingkat pusat.',
   },
 ];

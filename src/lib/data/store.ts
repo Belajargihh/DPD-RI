@@ -64,6 +64,54 @@ function saveLocalDb(db: LocalDb): void {
 // ============================================================================
 // SENATORS
 // ============================================================================
+const SEED_BY_ORDER = new Map(SEED_SENATORS.map((s) => [s.displayOrder, s]));
+
+function normalizeSenator(raw: Partial<Senator> & { id: string }): Senator {
+  const displayOrder = Number(raw.displayOrder ?? 1);
+  const fallback = SEED_BY_ORDER.get(displayOrder);
+  return {
+    id: raw.id,
+    memberCode: raw.memberCode || fallback?.memberCode || `B-${148 + displayOrder}`,
+    name: raw.name || fallback?.name || '',
+    committee: raw.committee || fallback?.committee || '',
+    alatKelengkapan:
+      raw.alatKelengkapan && raw.alatKelengkapan.length > 0
+        ? raw.alatKelengkapan
+        : fallback?.alatKelengkapan ?? [raw.committee || ''].filter(Boolean),
+    roleTitle: raw.roleTitle || fallback?.roleTitle || 'Anggota DPD RI Dapil Papua Barat Daya',
+    bio: raw.bio || fallback?.bio || '',
+    focusAreas: raw.focusAreas ?? fallback?.focusAreas ?? [],
+    photoUrl: raw.photoUrl || fallback?.photoUrl || '/images/senators/paul_finsen_mayor.jpg',
+    explainerHtmlUrl: raw.explainerHtmlUrl || fallback?.explainerHtmlUrl || null,
+    displayOrder,
+  };
+}
+
+function mapSupabaseSenatorRow(row: Record<string, unknown>): Senator {
+  const displayOrder = Number(row.display_order ?? 1);
+  const fallback = SEED_BY_ORDER.get(displayOrder);
+  const rawAlkel = row.alat_kelengkapan;
+  const alatKelengkapan =
+    Array.isArray(rawAlkel) && rawAlkel.length > 0
+      ? (rawAlkel as string[])
+      : fallback?.alatKelengkapan ?? [String(row.committee ?? '')].filter(Boolean);
+
+  return {
+    id: String(row.id),
+    memberCode: String(row.member_code || fallback?.memberCode || `B-${148 + displayOrder}`),
+    name: String(row.name),
+    committee: String(row.committee),
+    alatKelengkapan,
+    roleTitle: String(row.role_title ?? 'Anggota DPD RI Dapil Papua Barat Daya'),
+    bio: String(row.bio),
+    focusAreas: (row.focus_areas as string[]) ?? [],
+    photoUrl: String(row.photo_url),
+    explainerHtmlUrl:
+      (row.explainer_html_url as string | null) || fallback?.explainerHtmlUrl || null,
+    displayOrder,
+  };
+}
+
 const fetchPublicSenatorsCached = unstable_cache(
   async (): Promise<Senator[]> => {
     const supabase = createSupabasePublicClient();
@@ -76,18 +124,9 @@ const fetchPublicSenatorsCached = unstable_cache(
       console.error('Supabase getSenators error:', error.message);
       return [];
     }
-    return (data ?? []).map((row: Record<string, unknown>) => ({
-      id: String(row.id),
-      name: String(row.name),
-      committee: String(row.committee),
-      roleTitle: String(row.role_title),
-      bio: String(row.bio),
-      focusAreas: (row.focus_areas as string[]) ?? [],
-      photoUrl: String(row.photo_url),
-      displayOrder: Number(row.display_order),
-    }));
+    return (data ?? []).map((row) => mapSupabaseSenatorRow(row as Record<string, unknown>));
   },
-  ['public-senators'],
+  ['public-senators-v2'],
   { revalidate: 60, tags: ['senators'] }
 );
 
@@ -96,7 +135,9 @@ export async function getSenators(): Promise<Senator[]> {
     return fetchPublicSenatorsCached();
   }
   const db = ensureLocalDb();
-  return [...db.senators].sort((a, b) => a.displayOrder - b.displayOrder);
+  return [...db.senators]
+    .map((s) => normalizeSenator(s))
+    .sort((a, b) => a.displayOrder - b.displayOrder);
 }
 
 export async function getSenatorById(id: string): Promise<Senator | null> {
@@ -106,21 +147,28 @@ export async function getSenatorById(id: string): Promise<Senator | null> {
 
 export async function updateSenator(
   id: string,
-  payload: Partial<Pick<Senator, 'name' | 'committee' | 'roleTitle' | 'bio' | 'focusAreas'>>
+  payload: Partial<
+    Pick<Senator, 'name' | 'committee' | 'alatKelengkapan' | 'roleTitle' | 'bio' | 'focusAreas'>
+  >
 ): Promise<Senator | null> {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
+      const updatePayload: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (payload.name !== undefined) updatePayload.name = payload.name;
+      if (payload.committee !== undefined) updatePayload.committee = payload.committee;
+      if (payload.alatKelengkapan !== undefined) {
+        updatePayload.alat_kelengkapan = payload.alatKelengkapan;
+      }
+      if (payload.roleTitle !== undefined) updatePayload.role_title = payload.roleTitle;
+      if (payload.bio !== undefined) updatePayload.bio = payload.bio;
+      if (payload.focusAreas !== undefined) updatePayload.focus_areas = payload.focusAreas;
+
       const { data, error } = await supabase
         .from('senators')
-        .update({
-          name: payload.name,
-          committee: payload.committee,
-          role_title: payload.roleTitle,
-          bio: payload.bio,
-          focus_areas: payload.focusAreas,
-          updated_at: new Date().toISOString(),
-        })
+        .update(updatePayload)
         .eq('id', id)
         .select()
         .single();
@@ -132,23 +180,14 @@ export async function updateSenator(
       revalidatePath('/');
       revalidatePath('/senator');
       revalidatePath(`/senator/${id}`);
-      return {
-        id: data.id,
-        name: data.name,
-        committee: data.committee,
-        roleTitle: data.role_title,
-        bio: data.bio,
-        focusAreas: data.focus_areas ?? [],
-        photoUrl: data.photo_url,
-        displayOrder: data.display_order,
-      };
+      return mapSupabaseSenatorRow(data as Record<string, unknown>);
     }
   }
 
   const db = ensureLocalDb();
   const idx = db.senators.findIndex((s) => s.id === id);
   if (idx === -1) return null;
-  db.senators[idx] = { ...db.senators[idx], ...payload };
+  db.senators[idx] = normalizeSenator({ ...db.senators[idx], ...payload });
   saveLocalDb(db);
   return db.senators[idx];
 }

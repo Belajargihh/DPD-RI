@@ -36,6 +36,91 @@ export const POST_CATEGORIES: PostCategory[] = [
   'Pengumuman',
 ];
 
+export interface AlatKelengkapanEntry {
+  no: number;
+  alatKelengkapan: string;
+  memberCode: string | null;
+  memberName: string;
+  isPending?: boolean;
+}
+
+export const ALAT_KELENGKAPAN_META = {
+  documentLabel: 'Lampiran II · Nomor: B/PD.02.02/1630/DPDRI/VII/2026',
+  documentDate: '20 Juli 2026',
+  sessionYear: 'Tahun Sidang 2026–2027',
+};
+
+export const ALAT_KELENGKAPAN_PBD: AlatKelengkapanEntry[] = [
+  {
+    no: 1,
+    alatKelengkapan: 'Komite I',
+    memberCode: 'B-149',
+    memberName: 'Paul Finsen Mayor, S.I.P., CM.NNLP',
+  },
+  {
+    no: 2,
+    alatKelengkapan: 'Komite II',
+    memberCode: 'B-151',
+    memberName: 'Agustinus R. Kambuaya, S.I.P., S.H.',
+  },
+  {
+    no: 3,
+    alatKelengkapan: 'Komite III',
+    memberCode: 'B-152',
+    memberName: 'H. Hartono',
+  },
+  {
+    no: 4,
+    alatKelengkapan: 'Komite IV',
+    memberCode: 'B-150',
+    memberName: 'Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.',
+  },
+  {
+    no: 5,
+    alatKelengkapan: 'Panitia Perancang Undang-Undang (PPUU)',
+    memberCode: 'B-151',
+    memberName: 'Agustinus R. Kambuaya, S.I.P., S.H.',
+  },
+  {
+    no: 6,
+    alatKelengkapan: 'Panitia Urusan Rumah Tangga (PURT)',
+    memberCode: 'B-150',
+    memberName: 'Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.',
+  },
+  {
+    no: 7,
+    alatKelengkapan: 'Badan Kerja Sama Parlemen (BKSP)',
+    memberCode: 'B-151',
+    memberName: 'Agustinus R. Kambuaya, S.I.P., S.H.',
+  },
+  {
+    no: 8,
+    alatKelengkapan: 'Badan Urusan Legislasi Daerah (BULD)',
+    memberCode: 'B-149',
+    memberName: 'Paul Finsen Mayor, S.I.P., CM.NNLP',
+  },
+  {
+    no: 9,
+    alatKelengkapan: 'Badan Akuntabilitas Publik (BAP)',
+    memberCode: 'B-152',
+    memberName: 'H. Hartono',
+  },
+  {
+    no: 10,
+    alatKelengkapan: 'Badan Kehormatan (BK)',
+    memberCode: null,
+    memberName: '*) Menunggu hasil rapat sub wilayah pemilihan anggota BK',
+    isPending: true,
+  },
+  {
+    no: 11,
+    alatKelengkapan: 'Panitia Musyawarah (Panmus)',
+    memberCode: null,
+    memberName: '*) Menunggu hasil rapat pemilihan pimpinan alat kelengkapan',
+    isPending: true,
+  },
+];
+
 export const OFFICE_INFO = {
   name: 'Kantor Perwakilan DPD RI Provinsi Papua Barat Daya',
   shortName: 'DPD RI Papua Barat Daya',

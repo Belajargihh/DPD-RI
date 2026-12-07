@@ -75,6 +75,7 @@ export const postSchema = z.object({
 export const senatorUpdateSchema = z.object({
   name: z.string().trim().min(3).max(120),
   committee: z.string().trim().min(3).max(80),
+  alatKelengkapan: z.array(z.string().trim().min(2)).optional(),
   roleTitle: z.string().trim().min(3).max(120),
   bio: z.string().trim().min(15).max(1500),
   focusAreas: z.array(z.string().trim().min(2)).min(1),
