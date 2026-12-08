@@ -1172,6 +1172,68 @@ export async function createInventoryCheckReport(input: {
   return report;
 }
 
+export async function updateInventoryCheckReport(
+  id: string,
+  input: {
+    checkDate: string;
+    inspectorName: string;
+    generalNotes: string;
+    entries: InventoryCheckEntry[];
+  }
+): Promise<InventoryCheckReport | null> {
+  const totalItems = input.entries.length;
+  const checkedCount = input.entries.filter((e) => e.checked).length;
+  const issueCount = input.entries.filter((e) => !e.checked || e.condition !== 'BAIK').length;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('inventory_check_reports')
+        .update({
+          check_date: input.checkDate,
+          inspector_name: input.inspectorName,
+          total_items: totalItems,
+          checked_count: checkedCount,
+          issue_count: issueCount,
+          general_notes: input.generalNotes,
+          entries: input.entries,
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        console.error('Supabase updateInventoryCheckReport error:', error?.message);
+        return null;
+      }
+
+      return mapSupabaseCheckReportRow(data);
+    }
+  }
+
+  const db = ensureLocalDb();
+  const prev = db.inventoryCheckReports ?? [];
+  const idx = prev.findIndex((r) => r.id === id);
+  if (idx === -1) return null;
+
+  const updated: InventoryCheckReport = {
+    ...prev[idx],
+    checkDate: input.checkDate,
+    inspectorName: input.inspectorName,
+    totalItems,
+    checkedCount,
+    issueCount,
+    generalNotes: input.generalNotes,
+    entries: input.entries,
+  };
+  const next = [...prev];
+  next[idx] = updated;
+  db.inventoryCheckReports = next;
+  saveLocalDb(db);
+  return updated;
+}
+
 export async function deleteInventoryCheckReport(id: string): Promise<boolean> {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();

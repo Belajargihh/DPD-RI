@@ -116,3 +116,10 @@ export const inventoryCheckReportSchema = z.object({
   generalNotes: z.string().trim().max(1000).optional().default(''),
   entries: z.array(inventoryCheckEntrySchema).min(1, 'Minimal 1 item dicek'),
 });
+
+export const inventoryCheckReportUpdateSchema = z.object({
+  checkDate: z.string().trim().min(8, 'Tanggal cek wajib diisi').max(30),
+  inspectorName: z.string().trim().min(2, 'Nama petugas pemeriksa minimal 2 karakter').max(120),
+  generalNotes: z.string().trim().max(1000).optional().default(''),
+  entries: z.array(inventoryCheckEntrySchema).min(1, 'Minimal 1 item'),
+});
