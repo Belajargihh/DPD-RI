@@ -1,21 +1,18 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   LayoutDashboard,
-  Inbox,
   Newspaper,
   Users,
-  Download,
   LogOut,
   Plus,
   Trash2,
   CheckCircle2,
-  FileDown,
   Menu,
   X,
   ExternalLink,
@@ -31,30 +28,20 @@ import {
 } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
 import type {
-  Aspiration,
-  AspirationStatus,
   InventoryCheckReport,
   InventoryItem,
   Post,
   PostCategory,
   PostStatus,
-  Regency,
   Senator,
 } from '@/types/portal';
-import {
-  ASPIRATION_STATUS_STEPS,
-  PBD_REGENCIES,
-  POST_CATEGORIES,
-} from '@/lib/constants';
-import { formatIndonesianDate, formatIndonesianDateTime } from '@/lib/utils';
-import { StatusBadge } from '@/components/ui/StatusBadge';
-import { AdminCharts } from './AdminCharts';
+import { POST_CATEGORIES } from '@/lib/constants';
+import { formatIndonesianDate } from '@/lib/utils';
 import { InventoryTab } from './InventoryTab';
 
-type TabKey = 'ringkasan' | 'aspirasi' | 'berita' | 'senator' | 'inventaris';
+type TabKey = 'ringkasan' | 'berita' | 'senator' | 'inventaris';
 
 export function AdminDashboardClient({
-  initialAspirations,
   initialPosts,
   initialSenators,
   initialInventory,
@@ -62,7 +49,6 @@ export function AdminDashboardClient({
   inventoryNeedsSetup,
   adminEmail,
 }: {
-  initialAspirations: Aspiration[];
   initialPosts: Post[];
   initialSenators: Senator[];
   initialInventory: InventoryItem[];
@@ -75,22 +61,10 @@ export function AdminDashboardClient({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const [aspirations, setAspirations] = useState<Aspiration[]>(initialAspirations);
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [senators, setSenators] = useState<Senator[]>(initialSenators);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(initialInventory);
   const [checkReports, setCheckReports] = useState<InventoryCheckReport[]>(initialCheckReports);
-
-  const [filterRegency, setFilterRegency] = useState<Regency | 'Semua'>('Semua');
-  const [filterStatus, setFilterStatus] = useState<AspirationStatus | 'Semua'>('Semua');
-  const [selectedAsp, setSelectedAsp] = useState<Aspiration | null>(
-    initialAspirations[0] ?? null
-  );
-  const [newStatus, setNewStatus] = useState<AspirationStatus>(
-    initialAspirations[0]?.status ?? 'Diverifikasi Admin'
-  );
-  const [publicNote, setPublicNote] = useState('');
-  const [savingAsp, setSavingAsp] = useState(false);
 
   const [showNewPostForm, setShowNewPostForm] = useState(false);
   const [postTitle, setPostTitle] = useState('');
@@ -126,70 +100,10 @@ export function AdminDashboardClient({
     setTimeout(() => setFeedback(null), 3500);
   }
 
-  const filteredAspirations = useMemo(() => {
-    return aspirations.filter((a) => {
-      const mReg = filterRegency === 'Semua' || a.regency === filterRegency;
-      const mStat = filterStatus === 'Semua' || a.status === filterStatus;
-      return mReg && mStat;
-    });
-  }, [aspirations, filterRegency, filterStatus]);
-
   async function handleLogout() {
     await fetch('/api/admin/auth', { method: 'DELETE' });
     router.push('/admin/login');
     router.refresh();
-  }
-
-  async function handleUpdateAspiration(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selectedAsp) return;
-    setSavingAsp(true);
-    try {
-      const res = await fetch(`/api/aspirations/${selectedAsp.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus, publicNote }),
-      });
-      const json = await res.json();
-      if (res.ok && json.data) {
-        const updated = json.data as Aspiration;
-        setAspirations((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-        setSelectedAsp(updated);
-        setPublicNote('');
-        notify(`Status aspirasi "${updated.subject}" diperbarui menjadi "${updated.status}".`);
-      }
-    } finally {
-      setSavingAsp(false);
-    }
-  }
-
-  function handleExportCsv() {
-    const headers = [
-      'Tanggal Masuk',
-      'Pengirim',
-      'Kontak',
-      'Wilayah',
-      'Kategori',
-      'Judul',
-      'Status',
-    ];
-    const rows = filteredAspirations.map((a) => [
-      a.createdAt,
-      a.senderName,
-      a.senderContact ?? '-',
-      a.regency,
-      a.category,
-      `"${a.subject.replace(/"/g, '""')}"`,
-      a.status,
-    ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `rekap-aspirasi-dpd-pbd-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   function handleSelectPostPhotos(e: React.ChangeEvent<HTMLInputElement>) {
@@ -358,15 +272,8 @@ export function AdminDashboardClient({
     {
       key: 'ringkasan',
       label: 'Ringkasan',
-      subtitle: 'Statistik aspirasi, distribusi wilayah, dan kinerja tindak lanjut.',
+      subtitle: 'Ikhtisar publikasi berita, profil senator, dan status inventaris kantor.',
       icon: LayoutDashboard,
-    },
-    {
-      key: 'aspirasi',
-      label: 'Kotak Masuk Aspirasi',
-      subtitle: 'Tinjau aspirasi masyarakat masuk, perbarui status penanganan, dan ekspor CSV.',
-      icon: Inbox,
-      badge: aspirations.length,
     },
     {
       key: 'berita',
@@ -619,21 +526,25 @@ export function AdminDashboardClient({
           <div className="space-y-6">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { label: 'Total Aspirasi Masuk', value: aspirations.length, color: 'text-navy' },
-                {
-                  label: 'Menunggu Verifikasi',
-                  value: aspirations.filter((a) => a.status === 'Masuk').length,
-                  color: 'text-status-amber',
-                },
-                {
-                  label: 'Aspirasi Selesai',
-                  value: aspirations.filter((a) => a.status === 'Selesai').length,
-                  color: 'text-status-green',
-                },
                 {
                   label: 'Berita Terbit',
                   value: posts.filter((p) => p.status === 'published').length,
                   color: 'text-navy',
+                },
+                {
+                  label: 'Draf Berita',
+                  value: posts.filter((p) => p.status === 'draft').length,
+                  color: 'text-status-amber',
+                },
+                {
+                  label: 'Senator Dapil PBD',
+                  value: senators.length,
+                  color: 'text-navy',
+                },
+                {
+                  label: 'Item Inventaris (BMN)',
+                  value: inventoryItems.length,
+                  color: 'text-status-green',
                 },
               ].map((stat) => (
                 <div
@@ -650,196 +561,51 @@ export function AdminDashboardClient({
               ))}
             </div>
 
-            <AdminCharts aspirations={aspirations} />
-          </div>
-        )}
-
-        {/* TAB 2: MANAJEMEN ASPIRASI */}
-        {activeTab === 'aspirasi' && (
-          <div className="space-y-6">
-            <div className="p-4 bg-white border border-surface-border rounded-2xl shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex flex-wrap gap-3">
-                <select
-                  value={filterRegency}
-                  onChange={(e) => setFilterRegency(e.target.value as Regency | 'Semua')}
-                  aria-label="Filter wilayah"
-                  className="px-3.5 py-2.5 text-xs font-semibold border border-surface-border rounded-xl bg-surface-muted/50"
-                >
-                  <option value="Semua">Semua Wilayah (6 Kab/Kota)</option>
-                  {PBD_REGENCIES.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value as AspirationStatus | 'Semua')}
-                  aria-label="Filter status"
-                  className="px-3.5 py-2.5 text-xs font-semibold border border-surface-border rounded-xl bg-surface-muted/50"
-                >
-                  <option value="Semua">Semua Status</option>
-                  {ASPIRATION_STATUS_STEPS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <button
+                type="button"
+                onClick={() => selectTab('berita')}
+                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
+              >
+                <div className="flex items-center justify-between">
+                  <Newspaper className="w-5 h-5 text-gold-dark" />
+                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
+                </div>
+                <div className="mt-3 text-sm font-extrabold text-navy">Kelola CMS Berita</div>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Tambah, terbitkan, atau perbarui publikasi kegiatan dan galeri foto.
+                </p>
+              </button>
 
               <button
                 type="button"
-                onClick={handleExportCsv}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-xl shadow-sm w-fit"
+                onClick={() => selectTab('senator')}
+                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
               >
-                <Download className="w-4 h-4 text-gold" strokeWidth={1.5} />
-                <span>Export CSV</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-7 bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-surface-muted border-b border-surface-border text-ink-secondary uppercase text-[11px]">
-                      <tr>
-                        <th className="px-5 py-3.5 font-bold">Perihal &amp; Pengirim</th>
-                        <th className="px-4 py-3.5 font-bold">Wilayah</th>
-                        <th className="px-4 py-3.5 font-bold">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-border">
-                      {filteredAspirations.map((item) => {
-                        const active = selectedAsp?.id === item.id;
-                        return (
-                          <tr
-                            key={item.id}
-                            onClick={() => {
-                              setSelectedAsp(item);
-                              setNewStatus(item.status);
-                            }}
-                            className={`cursor-pointer transition-colors ${
-                              active ? 'bg-navy-subtle' : 'hover:bg-surface-muted/80'
-                            }`}
-                          >
-                            <td className="px-5 py-3.5">
-                              <div className="font-bold text-ink line-clamp-1">{item.subject}</div>
-                              <div className="text-[11px] text-ink-muted mt-0.5">
-                                {item.senderName} &bull; {item.category} &bull;{' '}
-                                {formatIndonesianDate(item.createdAt)}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 whitespace-nowrap text-ink-secondary font-medium">
-                              {item.regency}
-                            </td>
-                            <td className="px-4 py-3.5 whitespace-nowrap">
-                              <StatusBadge status={item.status} />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className="flex items-center justify-between">
+                  <Users className="w-5 h-5 text-gold-dark" />
+                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
                 </div>
-              </div>
+                <div className="mt-3 text-sm font-extrabold text-navy">Profil 4 Senator</div>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Perbarui biodata, komite, dan alat kelengkapan Anggota DPD RI Dapil PBD.
+                </p>
+              </button>
 
-              <div className="lg:col-span-5 bg-white border border-surface-border rounded-2xl shadow-card p-6 space-y-5">
-                {selectedAsp ? (
-                  <>
-                    <div className="pb-4 border-b border-surface-border">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-gold-dark">
-                          {selectedAsp.category}
-                        </span>
-                        <StatusBadge status={selectedAsp.status} />
-                      </div>
-                      <h3 className="mt-2 text-base font-extrabold text-ink">
-                        {selectedAsp.subject}
-                      </h3>
-                      <div className="mt-2 text-xs text-ink-secondary space-y-0.5">
-                        <div>
-                          Pengirim: <strong>{selectedAsp.senderName}</strong> (
-                          {selectedAsp.senderContact || 'Tanpa kontak'})
-                        </div>
-                        <div>
-                          Wilayah: {selectedAsp.regency} &bull; Masuk:{' '}
-                          {formatIndonesianDate(selectedAsp.createdAt)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-xs sm:text-sm text-ink leading-relaxed bg-surface-muted p-4 rounded-xl border border-surface-border">
-                      {selectedAsp.description}
-                    </div>
-
-                    {selectedAsp.attachmentUrl && (
-                      <a
-                        href={selectedAsp.attachmentUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 text-xs font-bold text-navy underline"
-                      >
-                        <FileDown className="w-4 h-4" strokeWidth={1.5} />
-                        <span>Unduh Lampiran ({selectedAsp.attachmentName || 'Berkas'})</span>
-                      </a>
-                    )}
-
-                    <form
-                      onSubmit={handleUpdateAspiration}
-                      className="pt-4 border-t border-surface-border space-y-3"
-                    >
-                      <h4 className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-navy">
-                        Perbarui Status Penanganan
-                      </h4>
-                      <select
-                        value={newStatus}
-                        onChange={(e) => setNewStatus(e.target.value as AspirationStatus)}
-                        className="w-full px-3.5 py-2.5 text-xs font-semibold border border-surface-border rounded-xl bg-white"
-                      >
-                        {ASPIRATION_STATUS_STEPS.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                      <textarea
-                        rows={3}
-                        value={publicNote}
-                        onChange={(e) => setPublicNote(e.target.value)}
-                        placeholder="Catatan internal tindak lanjut (opsional)..."
-                        className="w-full px-3.5 py-2.5 text-xs border border-surface-border rounded-xl"
-                      />
-                      <button
-                        type="submit"
-                        disabled={savingAsp}
-                        className="w-full py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
-                      >
-                        {savingAsp ? 'Menyimpan...' : 'Simpan Status'}
-                      </button>
-                    </form>
-
-                    <div className="pt-3 border-t border-surface-border">
-                      <div className="text-[11px] font-bold uppercase text-ink-muted mb-2.5">
-                        Log Riwayat ({selectedAsp.logs.length})
-                      </div>
-                      <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
-                        {selectedAsp.logs.map((l) => (
-                          <div
-                            key={l.id}
-                            className="p-2.5 rounded-lg bg-surface-muted text-[11px] text-ink-secondary"
-                          >
-                            <span className="font-bold text-navy">{l.status}</span> (
-                            {formatIndonesianDateTime(l.createdAt)}): {l.publicNote}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-sm text-ink-muted">Pilih salah satu aspirasi di tabel.</p>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => selectTab('inventaris')}
+                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
+              >
+                <div className="flex items-center justify-between">
+                  <ClipboardCheck className="w-5 h-5 text-gold-dark" />
+                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
+                </div>
+                <div className="mt-3 text-sm font-extrabold text-navy">Inventaris Kantor (BMN)</div>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Pantau kondisi aset kantor, laporan cek mingguan, dan ekspor PDF/CSV.
+                </p>
+              </button>
             </div>
           </div>
         )}

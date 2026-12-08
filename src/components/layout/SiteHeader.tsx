@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { Menu, X, ShieldCheck } from 'lucide-react';
 import { SocialLinks } from '@/components/ui/SocialLinks';
 import { scrollToSection } from '@/lib/scroll';
-import { useAspirationModal } from '@/components/aspirations/AspirationModalProvider';
 
 const NAV_LINKS = [
   { id: 'beranda', href: '/#beranda', label: 'Beranda' },
@@ -20,17 +19,17 @@ const TRACKED_SECTIONS = ['beranda', 'profil', 'senator', 'berita'] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { openAspirationModal } = useAspirationModal();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('beranda');
   const scrollLockUntilRef = useRef(0);
 
   const isHome = pathname === '/';
-  const isAdminRoute = pathname.startsWith('/admin');
+  const isStandaloneRoute =
+    pathname.startsWith('/admin') || pathname.startsWith('/cek-inventaris');
 
   useEffect(() => {
-    if (isAdminRoute) return;
+    if (isStandaloneRoute) return;
 
     let rafId = 0;
 
@@ -74,11 +73,11 @@ export function SiteHeader() {
       window.removeEventListener('scroll', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [isHome, isAdminRoute]);
+  }, [isHome, isStandaloneRoute]);
 
   // Smooth scroll if user arrived on `/` with a hash like `/#profil`
   useEffect(() => {
-    if (!isHome || isAdminRoute) return;
+    if (!isHome || isStandaloneRoute) return;
     const hash = window.location.hash.replace('#', '');
     if (hash && TRACKED_SECTIONS.includes(hash as (typeof TRACKED_SECTIONS)[number])) {
       scrollLockUntilRef.current = performance.now() + 750;
@@ -88,9 +87,9 @@ export function SiteHeader() {
       }, 120);
       return () => window.clearTimeout(timer);
     }
-  }, [isHome, isAdminRoute]);
+  }, [isHome, isStandaloneRoute]);
 
-  if (isAdminRoute) return null;
+  if (isStandaloneRoute) return null;
 
   function handleSectionClick(e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) {
     if (isHome) {
@@ -139,7 +138,7 @@ export function SiteHeader() {
               className="inline-flex items-center gap-1.5 text-white/90 hover:text-white transition-colors font-medium"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#E6CAA8]" strokeWidth={1.6} />
-              <span>Portal Staf</span>
+              <span>Portal Dashboard</span>
             </Link>
           </div>
         </div>
@@ -181,7 +180,7 @@ export function SiteHeader() {
                     : 'text-ink-muted'
                 }`}
               >
-                Informasi Kelembagaan &amp; Layanan Aspirasi
+                Kantor Perwakilan Provinsi Papua Barat Daya
               </div>
             </div>
           </Link>
@@ -219,19 +218,15 @@ export function SiteHeader() {
             })}
           </nav>
 
-          {/* Actions — Only Primary CTA Button Has Solid Color */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={openAspirationModal}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-navy hover:bg-navy-light text-white text-[12.5px] font-semibold rounded-lg shadow-sm transition-colors duration-200 group"
+          {/* Actions — Portal Dashboard visible on both mobile and desktop */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-navy hover:bg-navy-light text-white text-[11.5px] sm:text-[12.5px] font-semibold rounded-lg shadow-sm transition-colors duration-200 whitespace-nowrap"
             >
-              <span>Sampaikan Aspirasi</span>
-              <ArrowUpRight
-                className="w-3.5 h-3.5 text-[#E6CAA8] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-                strokeWidth={1.75}
-              />
-            </button>
+              <ShieldCheck className="w-3.5 h-3.5 text-[#E6CAA8] shrink-0" strokeWidth={1.75} />
+              <span>Portal Dashboard</span>
+            </Link>
 
             <button
               type="button"
@@ -279,24 +274,13 @@ export function SiteHeader() {
               );
             })}
             <div className="pt-3 mt-3 border-t border-surface-border flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  openAspirationModal();
-                }}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-navy text-white text-sm font-semibold rounded-xl"
-              >
-                <span>Sampaikan Aspirasi</span>
-                <ArrowUpRight className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
-              </button>
               <Link
                 href="/admin"
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-ink-muted hover:text-navy"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-navy text-white text-sm font-semibold rounded-xl"
               >
-                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>Masuk Portal Staf / Admin</span>
+                <ShieldCheck className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
+                <span>Masuk Portal Dashboard</span>
               </Link>
             </div>
           </div>

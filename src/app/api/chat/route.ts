@@ -9,7 +9,7 @@ interface ChatMessageInput {
 }
 
 const OUT_OF_TOPIC_REPLY =
-  'Mohon maaf, layanan informasi ini dikhususkan untuk pembahasan mengenai **Dewan Perwakilan Daerah Republik Indonesia (DPD RI)**, profil **4 Senator Daerah Pemilihan Papua Barat Daya**, informasi & lokasi kantor perwakilan di Kota Sorong, publikasi kegiatan resmi, serta penyampaian aspirasi masyarakat.\n\nSilakan ajukan pertanyaan yang berkaitan dengan layanan tersebut.';
+  'Mohon maaf, layanan informasi ini dikhususkan untuk pembahasan mengenai **Dewan Perwakilan Daerah Republik Indonesia (DPD RI)**, profil **4 Senator Daerah Pemilihan Papua Barat Daya**, informasi & lokasi kantor perwakilan di Kota Sorong, serta publikasi kegiatan resmi.\n\nSilakan ajukan pertanyaan yang berkaitan dengan layanan tersebut.';
 
 const GREETING_PATTERN =
   /^(halo|hallo|hai|hi|hey|selamat\s*(pagi|siang|sore|malam)|assalamualaikum|salam|shalom|permisi|tes|test|p)\b/i;
@@ -108,8 +108,8 @@ ATURAN KETAT (WAJIB DIPATUHI):
    - Kantor Perwakilan DPD RI Provinsi Papua Barat Daya di Kota Sorong (profil, struktur, alamat, jam layanan, kontak, media sosial).
    - 4 Anggota DPD RI (Senator) Daerah Pemilihan Provinsi Papua Barat Daya.
    - Cakupan 6 wilayah administrasi Provinsi Papua Barat Daya (${PBD_REGENCIES.join(', ')}).
-   - Cara penyampaian aspirasi masyarakat, permohonan audiensi, dan pelacakan status tiket aspirasi.
    - Berita, pengumuman, dan dokumentasi kegiatan resmi kantor/senator.
+   - Catatan: Layanan penyampaian aspirasi online tersedia melalui portal resmi DPD RI pusat.
 2. TOLAK DENGAN SOPAN segala pertanyaan di luar topik tersebut (seperti coding, resep, matematika/PR umum, gosip, politik partisan/kampanye, nasihat medis/hukum pribadi, atau obrolan umum tak terkait) dan arahkan kembali ke layanan DPD RI Papua Barat Daya.
 3. Gunakan bahasa Indonesia baku yang sopan, ramah, ringkas, dan berwibawa sesuai standar pelayanan lembaga negara.
 4. Format jawaban secara rapi menggunakan Markdown (subjudul ### bila perlu, daftar bernomor 1. 2. 3., bullet -, **tebal** untuk poin penting, \`kode\` untuk nomor tiket, dan > kutipan untuk catatan penting).
@@ -199,9 +199,6 @@ export async function POST(request: NextRequest) {
           if (aiReply) {
             return NextResponse.json({
               reply: aiReply,
-              action: /aspirasi|audiensi|aduan|lapor/i.test(userMessage)
-                ? { type: 'open-aspiration', label: 'Buka Formulir Aspirasi' }
-                : undefined,
               mode: 'gemini-ai',
             });
           }
@@ -215,7 +212,7 @@ export async function POST(request: NextRequest) {
     if (GREETING_PATTERN.test(lower) && userMessage.split(/\s+/).length <= 5) {
       return NextResponse.json({
         reply:
-          'Selamat datang di **Layanan Informasi Publik Kantor Perwakilan DPD RI Provinsi Papua Barat Daya**.\n\nApakah ada yang dapat kami bantu hari ini? Anda dapat menanyakan mengenai **4 Senator Dapil Papua Barat Daya**, **tugas dan fungsi DPD RI**, **prosedur penyampaian aspirasi atau audiensi**, maupun **alamat dan jam layanan kantor**.',
+          'Selamat datang di **Layanan Informasi Publik Kantor Perwakilan DPD RI Provinsi Papua Barat Daya**.\n\nApakah ada yang dapat kami bantu hari ini? Anda dapat menanyakan mengenai **4 Senator Dapil Papua Barat Daya**, **tugas dan fungsi DPD RI**, **berita & agenda kegiatan**, maupun **alamat dan jam layanan kantor**.',
         mode: 'guided-service',
       });
     }
@@ -259,8 +256,8 @@ export async function POST(request: NextRequest) {
     if (/aspirasi|aduan|pengaduan|lapor|audiensi|usulan|kirim/i.test(lower)) {
       return NextResponse.json({
         reply:
-          '### Prosedur Penyampaian Aspirasi\n\n1. Klik tombol **Sampaikan Aspirasi** untuk membuka formulir layanan digital 24/7.\n2. Lengkapi identitas pelapor, nomor kontak yang dapat dihubungi, pilih salah satu dari **6 kabupaten/kota** di Papua Barat Daya, kategori isu, uraian lengkap, serta lampiran dokumen (opsional).\n3. Setelah terkirim, staf Sekretariat Kantor Perwakilan akan meninjau dan menindaklanjuti aspirasi Anda.\n\n> **Kerahasiaan Terjaga:** Identitas dan kontak pribadi pelapor dijaga kerahasiaannya oleh Sekretariat DPD RI Papua Barat Daya.',
-        action: { type: 'open-aspiration', label: 'Buka Formulir Aspirasi' },
+          '### Layanan Aspirasi DPD RI\n\nLayanan penyampaian aspirasi masyarakat secara daring dikelola langsung melalui **portal resmi DPD RI pusat** (`dpd.go.id`).\n\nUntuk keperluan audiensi tatap muka atau informasi kelembagaan di wilayah Papua Barat Daya, Anda dapat menghubungi atau mengunjungi **Kantor Perwakilan DPD RI Provinsi Papua Barat Daya** di Kota Sorong pada jam operasional.',
+        action: { type: 'scroll', target: 'kontak', label: 'Lihat Kontak & Lokasi Kantor' },
         mode: 'guided-service',
       });
     }

@@ -23,7 +23,6 @@ import {
   POST_CATEGORIES,
 } from '@/lib/constants';
 import { formatIndonesianDate } from '@/lib/utils';
-import { useAspirationModal } from '@/components/aspirations/AspirationModalProvider';
 import { GalleryLightbox } from '@/components/news/GalleryLightbox';
 import { NewsCarousel } from '@/components/news/NewsCarousel';
 import { DpdVideoShowcase } from '@/components/motion/DpdVideoShowcase';
@@ -50,8 +49,6 @@ export function HomeOnePageSections({
   posts: Post[];
   senators: Senator[];
 }) {
-  const { openAspirationModal } = useAspirationModal();
-
   // Senator detail modal state
   const [selectedSenator, setSelectedSenator] = useState<Senator | null>(null);
   const [senatorModalTab, setSenatorModalTab] = useState<'profil' | 'video'>('profil');
@@ -614,23 +611,13 @@ export function HomeOnePageSections({
                     </div>
 
                     <div className="pt-4 border-t border-surface-border flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedSenator(null);
-                          openAspirationModal();
-                        }}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg transition-colors"
-                      >
-                        <span>Sampaikan Aspirasi</span>
-                        <ArrowUpRight className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
-                      </button>
                       <Link
                         href={`/senator/${selectedSenator.id}`}
                         onClick={() => setSelectedSenator(null)}
-                        className="px-3.5 py-2.5 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-lg transition-colors"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg transition-colors"
                       >
-                        Halaman Profil
+                        <span>Buka Halaman Profil Lengkap</span>
+                        <ArrowUpRight className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
                       </Link>
                     </div>
                   </div>

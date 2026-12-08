@@ -1,4 +1,4 @@
-import { Users, MapPinned, Clock, ShieldCheck } from 'lucide-react';
+import { Users, MapPinned, Landmark, ShieldCheck } from 'lucide-react';
 import { getPosts, getSenators } from '@/lib/data/store';
 import { OfficeHeroBanner } from '@/components/motion/OfficeHeroBanner';
 import { MotionReveal } from '@/components/motion/MotionPrimitives';
@@ -17,7 +17,7 @@ export default async function HomePage() {
       {/* 2. ARCHITECTURAL STATS STRIP */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 relative z-20">
         <MotionReveal y={18}>
-          <div className="bg-white rounded-2xl border border-surface-border shadow-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-surface-border">
+          <div className="bg-white rounded-2xl border border-surface-border shadow-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-surface-border">
             {[
               {
                 icon: Users,
@@ -32,9 +32,9 @@ export default async function HomePage() {
                 sub: 'Sorong s.d. Maybrat',
               },
               {
-                icon: Clock,
+                icon: Landmark,
                 metric: '24/7',
-                label: 'Kanal Aspirasi Digital',
+                label: 'Informasi Kelembagaan',
                 sub: 'Akses daring dari daerah',
               },
               {

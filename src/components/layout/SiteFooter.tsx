@@ -3,18 +3,16 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { MapPin, Mail, Phone, Clock, ArrowUpRight } from 'lucide-react';
+import { MapPin, Mail, Phone, Clock, ShieldCheck } from 'lucide-react';
 import { OFFICE_INFO, PBD_REGENCIES } from '@/lib/constants';
 import { SocialLinks } from '@/components/ui/SocialLinks';
 import { scrollToSection } from '@/lib/scroll';
-import { useAspirationModal } from '@/components/aspirations/AspirationModalProvider';
 
 export function SiteFooter() {
   const pathname = usePathname();
   const isHome = pathname === '/';
-  const { openAspirationModal } = useAspirationModal();
 
-  if (pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/admin') || pathname.startsWith('/cek-inventaris')) return null;
 
   function handleSectionClick(e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) {
     if (isHome) {
@@ -48,9 +46,9 @@ export function SiteFooter() {
               </div>
             </div>
             <p className="text-sm text-stone-300 leading-relaxed max-w-md">
-              Jembatan layanan publik digital bagi seluruh masyarakat di 6 wilayah administrasi
-              Provinsi Papua Barat Daya untuk mengakses informasi resmi dan menyampaikan aspirasi
-              secara transparan.
+              Jembatan informasi publik digital bagi seluruh masyarakat di 6 wilayah administrasi
+              Provinsi Papua Barat Daya untuk mengakses profil senator, agenda kelembagaan, dan
+              publikasi resmi secara transparan.
             </p>
             <div className="space-y-2.5 text-xs text-stone-300 pt-1">
               <div className="flex items-start gap-2.5">
@@ -112,20 +110,11 @@ export function SiteFooter() {
                 </li>
               ))}
               <li>
-                <button
-                  type="button"
-                  onClick={openAspirationModal}
-                  className="inline-flex items-center gap-1 hover:text-white transition-colors"
-                >
-                  <span>Kirim Aspirasi Online</span>
-                </button>
-              </li>
-              <li>
                 <Link
                   href="/admin"
                   className="inline-flex items-center gap-1 text-stone-400 hover:text-white transition-colors"
                 >
-                  <span>Portal Admin / Humas</span>
+                  <span>Portal Dashboard Staf</span>
                 </Link>
               </li>
             </ul>
@@ -146,17 +135,16 @@ export function SiteFooter() {
               ))}
             </div>
             <div className="pt-2">
-              <button
-                type="button"
-                onClick={openAspirationModal}
+              <Link
+                href="/admin"
                 className="w-full inline-flex items-center justify-between px-4 py-3 rounded-lg bg-gold hover:bg-gold-dark text-xs font-bold text-white transition-colors"
               >
-                <span>Punya usulan untuk daerah Anda?</span>
+                <span>Akses Internal Staf &amp; Admin</span>
                 <span className="inline-flex items-center gap-1">
-                  Kirim Sekarang
-                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  Portal Dashboard
+                  <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </span>
-              </button>
+              </Link>
             </div>
           </div>
         </div>

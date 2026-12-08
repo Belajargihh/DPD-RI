@@ -3,7 +3,6 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
-import { AspirationModalProvider } from '@/components/aspirations/AspirationModalProvider';
 import { CsChatWidget } from '@/components/ui/CsChatWidget';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -19,7 +18,12 @@ export const metadata: Metadata = {
     template: '%s | DPD RI Papua Barat Daya',
   },
   description:
-    'Portal informasi kelembagaan dan layanan aspirasi digital resmi Kantor Perwakilan Dewan Perwakilan Daerah Republik Indonesia Provinsi Papua Barat Daya.',
+    'Portal informasi kelembagaan resmi Kantor Perwakilan Dewan Perwakilan Daerah Republik Indonesia Provinsi Papua Barat Daya.',
+  icons: {
+    icon: '/images/logo-dpd.png',
+    shortcut: '/images/logo-dpd.png',
+    apple: '/images/logo-dpd.png',
+  },
 };
 
 export default function RootLayout({
@@ -30,12 +34,10 @@ export default function RootLayout({
   return (
     <html lang="id" className={plusJakarta.variable}>
       <body className="min-h-screen flex flex-col bg-white text-ink">
-        <AspirationModalProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
-          <CsChatWidget />
-        </AspirationModalProvider>
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
+        <CsChatWidget />
       </body>
     </html>
   );

@@ -47,9 +47,9 @@ const STRUKTUR_KANTOR = [
   },
   {
     code: '03',
-    jabatan: 'Subbagian Humas & Layanan Aspirasi',
-    unit: 'Publikasi & Pengaduan Masyarakat',
-    tugas: 'Pengelolaan portal informasi, dokumentasi kegiatan senator, verifikasi tiket aspirasi, dan jadwal audiensi.',
+    jabatan: 'Subbagian Humas & Protokol',
+    unit: 'Publikasi & Pelayanan Publik',
+    tugas: 'Pengelolaan portal informasi, dokumentasi kegiatan senator, publikasi kelembagaan, dan jadwal audiensi.',
   },
   {
     code: '04',
@@ -226,24 +226,17 @@ export default function ProfilPage() {
 
               <div className="pt-5 border-t border-surface-border space-y-2.5">
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  Mahasiswa, organisasi masyarakat, maupun instansi dapat mengajukan permohonan
-                  audiensi atau aspirasi secara daring.
+                  Kunjungi kantor perwakilan pada jam operasional untuk keperluan audiensi atau
+                  informasi kelembagaan.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2.5">
-                  <Link
-                    href="/aspirasi"
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-xl transition-colors"
-                  >
-                    <span>Ajukan Aspirasi</span>
-                    <ArrowUpRight className="w-4 h-4 text-gold" strokeWidth={1.75} />
-                  </Link>
                   <a
                     href={OFFICE_INFO.mapsDirectUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-3 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-xl transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-xl transition-colors"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-gold-dark" strokeWidth={1.75} />
+                    <MapPin className="w-3.5 h-3.5 text-gold" strokeWidth={1.75} />
                     <span>Buka Google Maps</span>
                   </a>
                 </div>

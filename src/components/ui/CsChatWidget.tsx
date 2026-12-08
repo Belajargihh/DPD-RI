@@ -16,13 +16,11 @@ import {
   GripHorizontal,
 } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
-import { useAspirationModal } from '@/components/aspirations/AspirationModalProvider';
 import { scrollToSection } from '@/lib/scroll';
 
 interface ChatAction {
-  type: 'open-aspiration' | 'scroll' | 'track-ticket';
+  type: 'scroll';
   target?: string;
-  code?: string;
   label: string;
 }
 
@@ -44,7 +42,7 @@ const MARGIN = 16;
 const QUICK_PROMPTS = [
   'Profil 4 Senator Papua Barat Daya',
   'Tugas dan fungsi DPD RI',
-  'Prosedur penyampaian aspirasi',
+  'Berita & kegiatan terbaru',
   'Alamat dan jam layanan kantor',
 ];
 
@@ -52,7 +50,7 @@ const INITIAL_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
   content:
-    'Selamat datang di **Layanan Informasi Publik Kantor Perwakilan DPD RI Provinsi Papua Barat Daya**.\n\nKami siap membantu informasi mengenai kelembagaan **DPD RI**, profil **4 Senator Dapil Papua Barat Daya**, jadwal dan lokasi kantor di Kota Sorong, serta panduan penyampaian aspirasi masyarakat. Silakan sampaikan pertanyaan Anda.',
+    'Selamat datang di **Layanan Informasi Publik Kantor Perwakilan DPD RI Provinsi Papua Barat Daya**.\n\nKami siap membantu informasi mengenai kelembagaan **DPD RI**, profil **4 Senator Dapil Papua Barat Daya**, publikasi kegiatan resmi, serta jadwal dan lokasi kantor di Kota Sorong. Silakan sampaikan pertanyaan Anda.',
 };
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
@@ -253,7 +251,6 @@ type ResizeDir = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
 
 export function CsChatWidget() {
   const pathname = usePathname();
-  const { openAspirationModal } = useAspirationModal();
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
@@ -314,7 +311,7 @@ export function CsChatWidget() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  if (pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/admin') || pathname.startsWith('/cek-inventaris')) return null;
 
   function handleStartDrag(e: React.PointerEvent<HTMLDivElement>) {
     if (!rect) return;
@@ -471,20 +468,9 @@ export function CsChatWidget() {
   }
 
   function handleAction(action: ChatAction) {
-    if (action.type === 'open-aspiration') {
-      setOpen(false);
-      openAspirationModal();
-      return;
-    }
     if (action.type === 'scroll' && action.target) {
       setOpen(false);
       scrollToSection(action.target);
-      return;
-    }
-    if (action.type === 'track-ticket' && action.code) {
-      setOpen(false);
-      window.dispatchEvent(new CustomEvent('dpd:track-ticket', { detail: { code: action.code } }));
-      window.setTimeout(() => scrollToSection('lacak'), 120);
     }
   }
 
@@ -632,7 +618,7 @@ export function CsChatWidget() {
             <div className="px-4 py-2 bg-surface-muted border-b border-surface-border flex items-center gap-2 text-[11px] text-ink-secondary shrink-0">
               <Lock className="w-3.5 h-3.5 text-gold-dark shrink-0" strokeWidth={1.75} />
               <span className="truncate">
-                Khusus informasi kelembagaan DPD RI &amp; layanan aspirasi
+                Khusus informasi kelembagaan DPD RI Papua Barat Daya
               </span>
             </div>
 

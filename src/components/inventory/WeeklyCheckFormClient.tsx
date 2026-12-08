@@ -258,7 +258,7 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
                 className="inline-flex items-center gap-2 px-4 py-2.5 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-xl"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Buka Dashboard Admin</span>
+                <span>Back to Dashboard</span>
               </Link>
             </div>
           </div>
@@ -274,7 +274,7 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
         <div className="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
           <div className="h-2.5 bg-gradient-to-r from-navy via-navy-light to-gold" />
           <div className="p-5 sm:p-7 space-y-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-surface-muted border border-surface-border p-1.5 flex items-center justify-center shrink-0">
                   <Image
@@ -297,9 +297,10 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
               </div>
               <Link
                 href="/admin"
-                className="text-xs font-semibold text-ink-secondary hover:text-navy underline shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-surface-border bg-surface-muted hover:bg-navy hover:text-white hover:border-navy text-xs font-bold text-navy transition-colors shrink-0"
               >
-                Dashboard
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} />
+                <span>Back to Dashboard</span>
               </Link>
             </div>
             <p className="text-xs text-ink-secondary">

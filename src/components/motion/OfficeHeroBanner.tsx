@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { FileText, ArrowUpRight, MapPin, Building2 } from 'lucide-react';
+import { Users, ArrowUpRight, MapPin, Building2 } from 'lucide-react';
 import { OFFICE_INFO } from '@/lib/constants';
 import { scrollToSection } from '@/lib/scroll';
-import { useAspirationModal } from '@/components/aspirations/AspirationModalProvider';
 
 const EASE_EXECUTIVE = [0.22, 1, 0.36, 1] as const;
 const HERO_PREFIX = 'Kantor DPD RI Provinsi ';
@@ -15,7 +14,6 @@ const HERO_ACCENT = 'Papua Barat Daya';
 const HERO_FULL_TEXT = HERO_PREFIX + HERO_ACCENT;
 
 export function OfficeHeroBanner() {
-  const { openAspirationModal } = useAspirationModal();
   const [typedCount, setTypedCount] = useState(0);
 
   useEffect(() => {
@@ -164,40 +162,43 @@ export function OfficeHeroBanner() {
             transition={{ duration: 0.65, delay: 0.16, ease: EASE_EXECUTIVE }}
             className="text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-2xl [text-shadow:0_1px_10px_rgba(0,0,0,0.45)]"
           >
-            Rumah aspirasi rakyat di Kota Sorong yang menghubungkan suara masyarakat dari 6
-            kabupaten dan kota secara langsung dan terbuka kepada Anggota DPD RI Daerah Pemilihan
-            Papua Barat Daya.
+            Kantor Perwakilan DPD RI di Kota Sorong yang menghubungkan informasi kelembagaan
+            dan pelayanan daerah dari 6 kabupaten dan kota secara langsung dan terbuka bersama
+            Anggota DPD RI Daerah Pemilihan Papua Barat Daya.
           </motion.p>
 
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.24, ease: EASE_EXECUTIVE }}
-            className="flex flex-wrap items-center gap-5 pt-2"
+            className="flex flex-wrap items-center gap-4 sm:gap-5 pt-2"
           >
-            <button
-              type="button"
-              onClick={openAspirationModal}
-              className="inline-flex items-center gap-2 px-6 py-3.5 bg-white hover:bg-navy-subtle text-navy text-sm font-bold rounded-lg shadow-elevated transition-all duration-200 group"
-            >
-              <FileText className="w-4 h-4 text-gold-dark" strokeWidth={1.75} />
-              <span>Sampaikan Aspirasi</span>
-              <ArrowUpRight
-                className="w-4 h-4 text-navy group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-                strokeWidth={1.75}
-              />
-            </button>
-
             <Link
               href="/#profil"
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('profil');
               }}
+              className="inline-flex items-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 bg-white hover:bg-navy-subtle text-navy text-sm font-bold rounded-lg shadow-elevated transition-all duration-200 group"
+            >
+              <Building2 className="w-4 h-4 text-gold-dark" strokeWidth={1.75} />
+              <span>Profil Kantor &amp; Peta</span>
+              <ArrowUpRight
+                className="w-4 h-4 text-navy group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                strokeWidth={1.75}
+              />
+            </Link>
+
+            <Link
+              href="/#senator"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('senator');
+              }}
               className="inline-flex items-center gap-2 py-2 text-white hover:text-[#F3D7B4] text-sm font-semibold underline-offset-4 hover:underline transition-colors [text-shadow:0_1px_8px_rgba(0,0,0,0.5)] group"
             >
-              <Building2 className="w-4 h-4 text-[#F3D7B4]" strokeWidth={1.6} />
-              <span>Profil Kantor &amp; Peta</span>
+              <Users className="w-4 h-4 text-[#F3D7B4]" strokeWidth={1.6} />
+              <span>4 Senator PBD</span>
               <ArrowUpRight
                 className="w-4 h-4 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
                 strokeWidth={1.6}
