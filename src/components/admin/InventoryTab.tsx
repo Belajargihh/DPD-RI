@@ -372,7 +372,6 @@ export function InventoryTab({
       'Kondisi',
       'Penempatan',
       'Keterangan',
-      'Periode',
       'Tanggal Cek',
       'Petugas Pemeriksa',
     ];
@@ -390,7 +389,6 @@ export function InventoryTab({
       esc(entry.condition),
       esc(entry.location || '-'),
       esc(entry.notes),
-      esc(report.weekLabel),
       esc(report.checkDate),
       esc(report.inspectorName),
     ]);
@@ -422,11 +420,12 @@ export function InventoryTab({
   }
 
   async function handleDeleteReport(report: InventoryCheckReport) {
-    if (!confirm(`Hapus riwayat cek "${report.weekLabel}" oleh ${report.inspectorName}?`)) return;
+    const dateLabel = formatIndonesianDate(report.checkDate);
+    if (!confirm(`Hapus riwayat cek tanggal ${dateLabel} oleh ${report.inspectorName}?`)) return;
     const res = await fetch(`/api/inventory/check-reports/${report.id}`, { method: 'DELETE' });
     if (res.ok) {
       setCheckReports((prev) => prev.filter((r) => r.id !== report.id));
-      onNotify(`Riwayat cek "${report.weekLabel}" dihapus.`);
+      onNotify(`Riwayat cek tanggal ${dateLabel} dihapus.`);
     } else {
       onNotify('Gagal menghapus riwayat cek.');
     }
@@ -538,7 +537,6 @@ export function InventoryTab({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-surface-muted/70 border-b border-surface-border text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    <th className="py-3.5 px-4">Periode / Minggu</th>
                     <th className="py-3.5 px-4">Tanggal Cek</th>
                     <th className="py-3.5 px-4">Petugas Pemeriksa</th>
                     <th className="py-3.5 px-4">Ruangan</th>
@@ -550,8 +548,7 @@ export function InventoryTab({
                 <tbody className="divide-y divide-surface-border text-xs">
                   {checkReports.map((report) => (
                     <tr key={report.id} className="hover:bg-surface-muted/40">
-                      <td className="py-3.5 px-4 font-bold text-navy">{report.weekLabel}</td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-ink-secondary">
+                      <td className="py-3.5 px-4 whitespace-nowrap font-bold text-navy">
                         {formatIndonesianDate(report.checkDate)}
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-ink">

@@ -66,7 +66,7 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedSummary, setSubmittedSummary] = useState<{
-    weekLabel: string;
+    checkDate: string;
     inspectorName: string;
     totalItems: number;
     checkedCount: number;
@@ -180,7 +180,7 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
       const checkedCount = entriesToSubmit.filter((x) => x.checked).length;
       const issueCount = entriesToSubmit.filter((x) => x.condition !== 'BAIK').length;
       setSubmittedSummary({
-        weekLabel: computedWeekLabel,
+        checkDate,
         inspectorName: inspectorName.trim(),
         totalItems: entriesToSubmit.length,
         checkedCount,
@@ -229,8 +229,8 @@ export function WeeklyCheckFormClient({ initialItems }: { initialItems: Inventor
                 <strong className="text-navy">{submittedSummary.inspectorName}</strong>
               </div>
               <div>
-                <span className="text-ink-muted">Periode:</span>{' '}
-                <strong className="text-navy">{submittedSummary.weekLabel}</strong>
+                <span className="text-ink-muted">Tanggal:</span>{' '}
+                <strong className="text-navy">{submittedSummary.checkDate}</strong>
               </div>
               <div>
                 <span className="text-ink-muted">Total Item Dicek:</span>{' '}

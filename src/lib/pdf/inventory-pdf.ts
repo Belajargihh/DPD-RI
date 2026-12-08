@@ -170,7 +170,7 @@ export function exportWeeklyReportToPdf(report: InventoryCheckReport): void {
   ]);
 
   const metaLines = [
-    `Periode: ${report.weekLabel}   |   Tanggal Cek: ${report.checkDate}   |   Petugas: ${report.inspectorName}`,
+    `Tanggal Cek: ${report.checkDate}   |   Petugas: ${report.inspectorName}`,
     `Dicek: ${report.checkedCount} / ${report.totalItems} item   |   Kondisi Selain BAIK: ${report.issueCount} item`,
   ];
   if (report.generalNotes) {
