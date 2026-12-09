@@ -31,6 +31,7 @@ import {
   exportInventoryItemsToPdf,
   exportWeeklyReportToPdf,
 } from '@/lib/pdf/inventory-pdf';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 const SETUP_SQL_SNIPPET = `CREATE TABLE IF NOT EXISTS public.inventory_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -96,6 +97,12 @@ export function InventoryTab({
   const [filterLocation, setFilterLocation] = useState<string>('Semua');
   const [filterCondition, setFilterCondition] = useState<string>('Semua');
   const [copiedSql, setCopiedSql] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<
+    | { type: 'item'; item: InventoryItem }
+    | { type: 'report'; report: InventoryCheckReport }
+    | null
+  >(null);
+  const [deletingTarget, setDeletingTarget] = useState(false);
 
   // View / Edit Check Report modal state
   const [viewingReport, setViewingReport] = useState<InventoryCheckReport | null>(null);
@@ -319,15 +326,8 @@ export function InventoryTab({
     }
   }
 
-  async function handleDelete(item: InventoryItem) {
-    if (!confirm(`Hapus item "${item.name}" (${item.itemCode}) dari inventaris?`)) return;
-    const res = await fetch(`/api/inventory/${item.id}`, { method: 'DELETE' });
-    if (res.ok) {
-      setItems((prev) => prev.filter((row) => row.id !== item.id));
-      onNotify(`Item "${item.name}" dihapus.`);
-    } else {
-      onNotify('Gagal menghapus item.');
-    }
+  function handleDelete(item: InventoryItem) {
+    setConfirmDelete({ type: 'item', item });
   }
 
   function handleExportCsv() {
@@ -426,15 +426,41 @@ export function InventoryTab({
     setTimeout(() => setCopiedFormLink(false), 2500);
   }
 
-  async function handleDeleteReport(report: InventoryCheckReport) {
-    const dateLabel = formatIndonesianDate(report.checkDate);
-    if (!confirm(`Hapus riwayat cek tanggal ${dateLabel} oleh ${report.inspectorName}?`)) return;
-    const res = await fetch(`/api/inventory/check-reports/${report.id}`, { method: 'DELETE' });
-    if (res.ok) {
-      setCheckReports((prev) => prev.filter((r) => r.id !== report.id));
-      onNotify(`Riwayat cek tanggal ${dateLabel} dihapus.`);
-    } else {
-      onNotify('Gagal menghapus riwayat cek.');
+  function handleDeleteReport(report: InventoryCheckReport) {
+    setConfirmDelete({ type: 'report', report });
+  }
+
+  async function executeConfirmedDelete() {
+    if (!confirmDelete) return;
+    setDeletingTarget(true);
+    try {
+      if (confirmDelete.type === 'item') {
+        const { item } = confirmDelete;
+        const res = await fetch(`/api/inventory/${item.id}`, { method: 'DELETE' });
+        if (res.ok) {
+          setItems((prev) => prev.filter((row) => row.id !== item.id));
+          onNotify(`Item "${item.name}" dihapus.`);
+        } else {
+          onNotify('Gagal menghapus item.');
+        }
+      } else {
+        const { report } = confirmDelete;
+        const dateLabel = formatIndonesianDate(report.checkDate);
+        const res = await fetch(`/api/inventory/check-reports/${report.id}`, {
+          method: 'DELETE',
+        });
+        if (res.ok) {
+          setCheckReports((prev) => prev.filter((r) => r.id !== report.id));
+          onNotify(`Riwayat cek tanggal ${dateLabel} dihapus.`);
+        } else {
+          onNotify('Gagal menghapus riwayat cek.');
+        }
+      }
+      setConfirmDelete(null);
+    } catch {
+      onNotify('Gagal menghubungi server.');
+    } finally {
+      setDeletingTarget(false);
     }
   }
 
@@ -1250,6 +1276,33 @@ export function InventoryTab({
           </form>
         </div>
       )}
+      {/* Confirm Delete Dialog (Themed) */}
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        title={
+          confirmDelete?.type === 'item'
+            ? 'Hapus Barang Inventaris?'
+            : 'Hapus Riwayat Cek Mingguan?'
+        }
+        description={
+          confirmDelete?.type === 'item'
+            ? 'Data barang ini akan dihapus dari daftar inventaris kantor.'
+            : 'Laporan hasil pengecekan fisik inventaris ini akan dihapus dari riwayat.'
+        }
+        detail={
+          confirmDelete?.type === 'item'
+            ? `${confirmDelete.item.name} (${confirmDelete.item.itemCode})`
+            : confirmDelete?.type === 'report'
+              ? `Tanggal ${formatIndonesianDate(confirmDelete.report.checkDate)} • Petugas: ${confirmDelete.report.inspectorName}`
+              : undefined
+        }
+        confirmLabel="Ya, Hapus"
+        cancelLabel="Batal"
+        variant="danger"
+        loading={deletingTarget}
+        onConfirm={executeConfirmedDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }

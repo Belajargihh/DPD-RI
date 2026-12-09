@@ -514,12 +514,49 @@ export function AdminDashboardClient({
         </header>
 
         <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {feedback && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-status-green">
-            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            <span>{feedback}</span>
-          </div>
-        )}
+        <AnimatePresence>
+          {feedback && (
+            <motion.div
+              key={feedback}
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: EASE_EXECUTIVE }}
+              role="status"
+              aria-live="polite"
+              className={`fixed bottom-5 right-5 z-[80] max-w-sm w-[calc(100vw-2.5rem)] sm:w-auto rounded-2xl border shadow-elevated px-4 py-3.5 flex items-center gap-3 ${
+                feedback.toLowerCase().startsWith('gagal')
+                  ? 'bg-red-950 border-red-700/80 text-white'
+                  : 'bg-navy-dark border-gold/50 text-white'
+              }`}
+            >
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  feedback.toLowerCase().startsWith('gagal')
+                    ? 'bg-red-500/20 text-red-300'
+                    : 'bg-gold/20 text-gold'
+                }`}
+              >
+                {feedback.toLowerCase().startsWith('gagal') ? (
+                  <AlertCircle className="w-4 h-4" strokeWidth={2} />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" strokeWidth={2} />
+                )}
+              </div>
+              <span className="text-xs sm:text-sm font-semibold leading-snug flex-1">
+                {feedback}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                aria-label="Tutup notifikasi"
+                className="p-1 rounded-lg hover:bg-white/10 text-stone-300 hover:text-white transition-colors shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* TAB 1: RINGKASAN */}
         {activeTab === 'ringkasan' && (
