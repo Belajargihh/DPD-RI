@@ -233,3 +233,28 @@ export interface SignagePublicPayload {
   latestPosts: SignageNewsSummary[];
   serverDate: string;
 }
+
+export type IssueRadarSourceType = 'berita_rss' | 'sosmed_clip' | 'youtube' | 'laporan_staf';
+export type IssueRadarCommittee = 'Komite I' | 'Komite II' | 'Komite III' | 'Komite IV';
+export type IssueRadarUrgency = 'Tinggi' | 'Sedang' | 'Rendah';
+export type IssueRadarStatus = 'baru' | 'aspirasi' | 'ditindaklanjuti' | 'diabaikan';
+export type IssueRadarRegency = Regency | 'Tingkat Provinsi PBD';
+
+export interface IssueRadarItem {
+  id: string;
+  title: string;
+  summary: string;
+  sourceName: string;
+  sourceUrl: string;
+  sourceType: IssueRadarSourceType;
+  regency: IssueRadarRegency;
+  committee: IssueRadarCommittee;
+  senatorName: string;
+  topicTag: string;
+  urgency: IssueRadarUrgency;
+  status: IssueRadarStatus;
+  staffNotes: string;
+  publishedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}

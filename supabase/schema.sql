@@ -298,3 +298,47 @@ CREATE POLICY "Admin dapat melihat dan menghapus laporan cek mingguan"
   TO authenticated
   USING (true)
   WITH CHECK (true);
+
+
+-- -----------------------------------------------------------------------------
+-- 10. Tabel: issue_radar_items (Radar Isu & Aspirasi Publik PBD)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.issue_radar_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL DEFAULT '',
+  source_name TEXT NOT NULL DEFAULT 'Media Online',
+  source_url TEXT NOT NULL DEFAULT '',
+  source_type TEXT NOT NULL DEFAULT 'berita_rss'
+    CHECK (source_type IN ('berita_rss', 'sosmed_clip', 'youtube', 'laporan_staf')),
+  regency TEXT NOT NULL DEFAULT 'Tingkat Provinsi PBD',
+  committee TEXT NOT NULL DEFAULT 'Komite I'
+    CHECK (committee IN ('Komite I', 'Komite II', 'Komite III', 'Komite IV')),
+  senator_name TEXT NOT NULL DEFAULT '',
+  topic_tag TEXT NOT NULL DEFAULT 'Pemerintahan',
+  urgency TEXT NOT NULL DEFAULT 'Sedang'
+    CHECK (urgency IN ('Tinggi', 'Sedang', 'Rendah')),
+  status TEXT NOT NULL DEFAULT 'baru'
+    CHECK (status IN ('baru', 'aspirasi', 'ditindaklanjuti', 'diabaikan')),
+  staff_notes TEXT NOT NULL DEFAULT '',
+  published_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_issue_radar_published
+  ON public.issue_radar_items(published_at DESC, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_issue_radar_status
+  ON public.issue_radar_items(status);
+
+CREATE INDEX IF NOT EXISTS idx_issue_radar_committee
+  ON public.issue_radar_items(committee);
+
+ALTER TABLE public.issue_radar_items ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Admin dapat mengelola radar isu"
+  ON public.issue_radar_items FOR ALL
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);

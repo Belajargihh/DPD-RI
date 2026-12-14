@@ -15,6 +15,12 @@ import type {
   InventoryCheckReport,
   InventoryCondition,
   InventoryItem,
+  IssueRadarCommittee,
+  IssueRadarItem,
+  IssueRadarRegency,
+  IssueRadarSourceType,
+  IssueRadarStatus,
+  IssueRadarUrgency,
   Post,
   PostCategory,
   PostStatus,
@@ -48,6 +54,7 @@ interface LocalDb {
   cleaningCheckReports?: CleaningCheckReport[];
   signageItems?: SignageItem[];
   signageSettings?: SignageSettings;
+  issueRadarItems?: IssueRadarItem[];
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'local-db.json');
@@ -2123,4 +2130,221 @@ export async function sendSignageRemoteCommand(input: {
   db.signageSettings = updated;
   saveLocalDb(db);
   return updated;
+}
+
+
+// ============================================================================
+// RADAR ISU & ASPIRASI PUBLIK PBD (MEDIA MONITORING & QUICK CLIPPER)
+// ============================================================================
+
+function mapSupabaseIssueRadarRow(row: Record<string, unknown>): IssueRadarItem {
+  return {
+    id: String(row.id),
+    title: String(row.title ?? ''),
+    summary: String(row.summary ?? ''),
+    sourceName: String(row.source_name ?? 'Media Online'),
+    sourceUrl: String(row.source_url ?? ''),
+    sourceType: (row.source_type as IssueRadarSourceType) ?? 'berita_rss',
+    regency: (row.regency as IssueRadarRegency) ?? 'Tingkat Provinsi PBD',
+    committee: (row.committee as IssueRadarCommittee) ?? 'Komite I',
+    senatorName: String(row.senator_name ?? ''),
+    topicTag: String(row.topic_tag ?? 'Pemerintahan'),
+    urgency: (row.urgency as IssueRadarUrgency) ?? 'Sedang',
+    status: (row.status as IssueRadarStatus) ?? 'baru',
+    staffNotes: String(row.staff_notes ?? ''),
+    publishedAt: String(row.published_at ?? row.created_at ?? new Date().toISOString()),
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+    updatedAt: String(row.updated_at ?? new Date().toISOString()),
+  };
+}
+
+export async function getIssueRadarItems(): Promise<{
+  items: IssueRadarItem[];
+  needsTableSetup: boolean;
+}> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('issue_radar_items')
+        .select('*')
+        .order('published_at', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+      if (!error && data) {
+        return {
+          items: data.map((r) => mapSupabaseIssueRadarRow(r as Record<string, unknown>)),
+          needsTableSetup: false,
+        };
+      }
+      if (error?.message?.toLowerCase().includes('issue_radar_items')) {
+        return { items: [], needsTableSetup: true };
+      }
+      console.error('Supabase getIssueRadarItems error:', error?.message);
+    }
+  }
+
+  const db = ensureLocalDb();
+  const list = [...(db.issueRadarItems ?? [])].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
+  return { items: list, needsTableSetup: false };
+}
+
+export async function createIssueRadarItemsBulk(
+  inputs: Array<{
+    title: string;
+    summary: string;
+    sourceName: string;
+    sourceUrl: string;
+    sourceType: IssueRadarSourceType;
+    regency: IssueRadarRegency;
+    committee: IssueRadarCommittee;
+    senatorName: string;
+    topicTag: string;
+    urgency: IssueRadarUrgency;
+    status?: IssueRadarStatus;
+    staffNotes?: string;
+    publishedAt?: string;
+  }>
+): Promise<IssueRadarItem[]> {
+  if (inputs.length === 0) return [];
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const rows = inputs.map((item) => ({
+        title: item.title,
+        summary: item.summary,
+        source_name: item.sourceName,
+        source_url: item.sourceUrl,
+        source_type: item.sourceType,
+        regency: item.regency,
+        committee: item.committee,
+        senator_name: item.senatorName,
+        topic_tag: item.topicTag,
+        urgency: item.urgency,
+        status: item.status ?? 'baru',
+        staff_notes: item.staffNotes ?? '',
+        published_at: item.publishedAt ?? now,
+        created_at: now,
+        updated_at: now,
+      }));
+
+      const { data, error } = await supabase
+        .from('issue_radar_items')
+        .insert(rows)
+        .select('*');
+
+      if (!error && data) {
+        return data.map((r) => mapSupabaseIssueRadarRow(r as Record<string, unknown>));
+      }
+      console.error('Supabase createIssueRadarItemsBulk error:', error?.message);
+      return [];
+    }
+  }
+
+  const db = ensureLocalDb();
+  const created: IssueRadarItem[] = inputs.map((item, idx) => ({
+    id: `rad-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+    title: item.title,
+    summary: item.summary,
+    sourceName: item.sourceName,
+    sourceUrl: item.sourceUrl,
+    sourceType: item.sourceType,
+    regency: item.regency,
+    committee: item.committee,
+    senatorName: item.senatorName,
+    topicTag: item.topicTag,
+    urgency: item.urgency,
+    status: item.status ?? 'baru',
+    staffNotes: item.staffNotes ?? '',
+    publishedAt: item.publishedAt ?? now,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  db.issueRadarItems = [...created, ...(db.issueRadarItems ?? [])];
+  saveLocalDb(db);
+  return created;
+}
+
+export async function updateIssueRadarItem(
+  id: string,
+  patch: Partial<{
+    status: IssueRadarStatus;
+    regency: IssueRadarRegency;
+    committee: IssueRadarCommittee;
+    senatorName: string;
+    urgency: IssueRadarUrgency;
+    topicTag: string;
+    summary: string;
+    staffNotes: string;
+  }>
+): Promise<IssueRadarItem | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const payload: Record<string, unknown> = { updated_at: now };
+      if (patch.status !== undefined) payload.status = patch.status;
+      if (patch.regency !== undefined) payload.regency = patch.regency;
+      if (patch.committee !== undefined) payload.committee = patch.committee;
+      if (patch.senatorName !== undefined) payload.senator_name = patch.senatorName;
+      if (patch.urgency !== undefined) payload.urgency = patch.urgency;
+      if (patch.topicTag !== undefined) payload.topic_tag = patch.topicTag;
+      if (patch.summary !== undefined) payload.summary = patch.summary;
+      if (patch.staffNotes !== undefined) payload.staff_notes = patch.staffNotes;
+
+      const { data, error } = await supabase
+        .from('issue_radar_items')
+        .update(payload)
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseIssueRadarRow(data as Record<string, unknown>);
+      }
+      console.error('Supabase updateIssueRadarItem error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const list = db.issueRadarItems ?? [];
+  const idx = list.findIndex((item) => item.id === id);
+  if (idx === -1) return null;
+
+  const updated: IssueRadarItem = {
+    ...list[idx],
+    ...patch,
+    updatedAt: now,
+  };
+  list[idx] = updated;
+  db.issueRadarItems = list;
+  saveLocalDb(db);
+  return updated;
+}
+
+export async function deleteIssueRadarItem(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase.from('issue_radar_items').delete().eq('id', id);
+      if (!error) return true;
+      console.error('Supabase deleteIssueRadarItem error:', error?.message);
+      return false;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const list = db.issueRadarItems ?? [];
+  const next = list.filter((item) => item.id !== id);
+  if (next.length === list.length) return false;
+  db.issueRadarItems = next;
+  saveLocalDb(db);
+  return true;
 }

@@ -26,6 +26,7 @@ import {
   ClipboardCheck,
   CheckSquare,
   Tv,
+  Radio,
 } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
 import type {
@@ -33,6 +34,7 @@ import type {
   CleaningTask,
   InventoryCheckReport,
   InventoryItem,
+  IssueRadarItem,
   Post,
   PostCategory,
   PostStatus,
@@ -45,8 +47,16 @@ import { formatIndonesianDate } from '@/lib/utils';
 import { InventoryTab } from './InventoryTab';
 import { CleaningTab } from './CleaningTab';
 import { SignageTab } from './SignageTab';
+import { RadarIsuTab } from './RadarIsuTab';
 
-type TabKey = 'ringkasan' | 'berita' | 'senator' | 'inventaris' | 'kebersihan' | 'signage';
+type TabKey =
+  | 'ringkasan'
+  | 'radar'
+  | 'berita'
+  | 'senator'
+  | 'inventaris'
+  | 'kebersihan'
+  | 'signage';
 
 interface NavItem {
   key: TabKey;
@@ -68,6 +78,8 @@ export function AdminDashboardClient({
   cleaningNeedsSetup,
   initialSignageItems,
   initialSignageSettings,
+  initialRadarItems,
+  radarNeedsSetup,
   adminEmail,
 }: {
   initialPosts: Post[];
@@ -80,6 +92,8 @@ export function AdminDashboardClient({
   cleaningNeedsSetup: boolean;
   initialSignageItems: SignageItem[];
   initialSignageSettings: SignageSettings;
+  initialRadarItems: IssueRadarItem[];
+  radarNeedsSetup: boolean;
   adminEmail: string;
 }) {
   const router = useRouter();
@@ -97,6 +111,7 @@ export function AdminDashboardClient({
     useState<CleaningCheckReport[]>(initialCleaningReports);
   const [signageItems, setSignageItems] = useState<SignageItem[]>(initialSignageItems);
   const [signageSettings, setSignageSettings] = useState<SignageSettings>(initialSignageSettings);
+  const [radarItems, setRadarItems] = useState<IssueRadarItem[]>(initialRadarItems);
 
   const [showNewPostForm, setShowNewPostForm] = useState(false);
   const [postTitle, setPostTitle] = useState('');
@@ -314,6 +329,14 @@ export function AdminDashboardClient({
     () => signageItems.filter((i) => i.isActive).length,
     [signageItems]
   );
+  const radarNewCount = useMemo(
+    () => radarItems.filter((i) => i.status === 'baru').length,
+    [radarItems]
+  );
+  const radarCuratedCount = useMemo(
+    () => radarItems.filter((i) => i.status === 'aspirasi' || i.status === 'ditindaklanjuti').length,
+    [radarItems]
+  );
   const latestInventoryReport = checkReports[0] ?? null;
   const latestCleaningReport = cleaningReports[0] ?? null;
 
@@ -322,8 +345,16 @@ export function AdminDashboardClient({
       key: 'ringkasan',
       group: 'publikasi',
       label: 'Ringkasan',
-      subtitle: 'Ikhtisar publikasi Humas dan status operasional kantor hari ini.',
+      subtitle: 'Ikhtisar publikasi Humas, radar isu daerah, dan operasional kantor hari ini.',
       icon: LayoutDashboard,
+    },
+    {
+      key: 'radar',
+      group: 'publikasi',
+      label: 'Radar Isu PBD',
+      subtitle: 'Pemantauan berita daerah (Google News RSS), klip sosmed, dan pemetaan aspirasi ke Komite I s.d. IV.',
+      icon: Radio,
+      badge: radarNewCount > 0 ? radarNewCount : radarItems.length,
     },
     {
       key: 'berita',
@@ -787,6 +818,24 @@ export function AdminDashboardClient({
                   <div className="divide-y divide-surface-border">
                     <div className="p-5 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-navy">Radar Isu &amp; Aspirasi PBD</span>
+                        <button
+                          type="button"
+                          onClick={() => selectTab('radar')}
+                          className="text-xs font-semibold text-gold-dark hover:text-navy underline-offset-4 hover:underline"
+                        >
+                          Buka Radar Isu
+                        </button>
+                      </div>
+                      <p className="text-xs text-ink-secondary leading-relaxed">
+                        {radarItems.length > 0
+                          ? `${radarItems.length} isu tersimpan (${radarNewCount} perlu ditinjau, ${radarCuratedCount} sudah menjadi bahan aspirasi / diteruskan).`
+                          : 'Belum ada tarikan berita daerah. Buka Radar Isu untuk menarik berita PBD terbaru.'}
+                      </p>
+                    </div>
+
+                    <div className="p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-navy">Inventaris BMN</span>
                         <button
                           type="button"
@@ -867,6 +916,16 @@ export function AdminDashboardClient({
                 </section>
               </div>
             </div>
+          )}
+
+          {/* TAB: RADAR ISU & ASPIRASI PUBLIK PBD */}
+          {activeTab === 'radar' && (
+            <RadarIsuTab
+              items={radarItems}
+              setItems={setRadarItems}
+              needsTableSetup={radarNeedsSetup}
+              onNotify={notify}
+            />
           )}
 
           {/* TAB 2: CMS BERITA */}

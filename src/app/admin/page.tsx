@@ -7,6 +7,7 @@ import {
   getCleaningTasks,
   getInventoryCheckReports,
   getInventoryItems,
+  getIssueRadarItems,
   getPosts,
   getSenators,
   getSignageItems,
@@ -49,6 +50,7 @@ export default async function AdminPage() {
     cleaningReports,
     signageItems,
     signageSettings,
+    radarRes,
   ] = await Promise.all([
     getPosts({ includeDrafts: true }),
     getSenators(),
@@ -58,6 +60,7 @@ export default async function AdminPage() {
     getCleaningCheckReports(),
     getSignageItems(),
     getSignageSettings(),
+    getIssueRadarItems(),
   ]);
 
   return (
@@ -72,6 +75,8 @@ export default async function AdminPage() {
       cleaningNeedsSetup={cleaningRes.needsTableSetup}
       initialSignageItems={signageItems}
       initialSignageSettings={signageSettings}
+      initialRadarItems={radarRes.items}
+      radarNeedsSetup={radarRes.needsTableSetup}
       adminEmail={adminEmail}
     />
   );
