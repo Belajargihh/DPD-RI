@@ -131,21 +131,21 @@ export function DpdVideoShowcase() {
             type="button"
             onClick={handleFirstPlay}
             aria-label="Putar Motion Explainer DPD RI Provinsi Papua Barat Daya"
-            className="group absolute inset-0 z-10 flex flex-col items-center justify-center bg-navy-dark/55 hover:bg-navy-dark/45 transition-colors px-6 text-center"
+            className="group absolute inset-0 z-10 flex flex-col items-center justify-center bg-navy-dark/70 hover:bg-navy-dark/60 transition-colors px-6 text-center"
           >
-            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#F3D7B4] mb-3">
-              <span className="w-6 h-[1.5px] bg-[#D9B182]" />
+            <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-warm mb-3">
+              <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
               <span>Motion Explainer Resmi</span>
-              <span className="w-6 h-[1.5px] bg-[#D9B182]" />
+              <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
             </div>
-            <h3 className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight max-w-2xl leading-tight drop-shadow">
+            <h3 className="font-serif text-xl sm:text-3xl lg:text-4xl font-semibold text-white max-w-2xl leading-tight">
               Suara Setara dari Ujung Timur: DPD RI &amp; 4 Senator Papua Barat Daya
             </h3>
-            <div className="mt-6 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white text-navy shadow-elevated flex items-center justify-center group-hover:scale-105 transition-transform">
-              <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-navy ml-1" strokeWidth={1.5} />
+            <div className="mt-6 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gold-warm text-navy-dark shadow-elevated flex items-center justify-center group-hover:bg-gold transition-colors">
+              <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-navy-dark ml-1" strokeWidth={1.5} aria-hidden="true" />
             </div>
-            <span className="mt-4 text-xs sm:text-sm font-semibold text-white/90">
-              Klik untuk memutar tayangan beserta narasi suara (01:36)
+            <span className="mt-4 text-xs sm:text-sm font-medium text-stone-100">
+              Putar tayangan beserta narasi suara (01:36)
             </span>
           </button>
         )}
@@ -158,12 +158,12 @@ export function DpdVideoShowcase() {
             type="button"
             onClick={handleTogglePlay}
             aria-label={paused ? 'Putar' : 'Jeda'}
-            className="w-9 h-9 rounded-lg bg-gold hover:bg-gold-dark text-white flex items-center justify-center transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-lg bg-gold-warm hover:bg-gold text-navy-dark flex items-center justify-center transition-colors"
           >
             {paused ? (
-              <Play className="w-4 h-4 fill-white ml-0.5" strokeWidth={1.75} />
+              <Play className="w-4 h-4 fill-navy-dark ml-0.5" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Pause className="w-4 h-4 fill-white" strokeWidth={1.75} />
+              <Pause className="w-4 h-4 fill-navy-dark" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
           <button
@@ -171,9 +171,9 @@ export function DpdVideoShowcase() {
             onClick={handleRestart}
             aria-label="Ulangi dari awal"
             title="Ulangi dari awal"
-            className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-lg bg-white/10 hover:bg-white/20 text-stone-100 flex items-center justify-center transition-colors"
           >
-            <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
+            <RotateCcw className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
@@ -211,12 +211,12 @@ export function DpdVideoShowcase() {
             onClick={handleToggleMute}
             aria-label={muted ? 'Nyalakan suara' : 'Bisukan suara'}
             title={muted ? 'Nyalakan suara' : 'Bisukan suara'}
-            className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-lg bg-white/10 hover:bg-white/20 text-stone-100 flex items-center justify-center transition-colors"
           >
             {muted ? (
-              <VolumeX className="w-4 h-4 text-red-300" strokeWidth={1.75} />
+              <VolumeX className="w-4 h-4 text-red-300" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Volume2 className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
+              <Volume2 className="w-4 h-4 text-gold-warm" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
           <button
@@ -224,12 +224,12 @@ export function DpdVideoShowcase() {
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
             title={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
-            className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-lg bg-white/10 hover:bg-white/20 text-stone-100 flex items-center justify-center transition-colors"
           >
             {isFullscreen ? (
-              <Minimize2 className="w-4 h-4" strokeWidth={1.75} />
+              <Minimize2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Maximize2 className="w-4 h-4" strokeWidth={1.75} />
+              <Maximize2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
         </div>

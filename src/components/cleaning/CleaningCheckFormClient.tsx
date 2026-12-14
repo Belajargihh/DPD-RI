@@ -8,7 +8,6 @@ import {
   Square,
   MinusSquare,
   CheckCircle2,
-  Sparkles,
   Search,
   Send,
   AlertCircle,
@@ -261,7 +260,7 @@ export function CleaningCheckFormClient({ initialTasks }: { initialTasks: Cleani
                 className="inline-flex items-center gap-2 px-4 py-2.5 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-xl"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to Dashboard</span>
+                <span>Kembali ke Dashboard</span>
               </Link>
             </div>
           </div>
@@ -289,11 +288,11 @@ export function CleaningCheckFormClient({ initialTasks }: { initialTasks: Cleani
                   />
                 </div>
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gold-dark">
-                    <Sparkles className="w-3.5 h-3.5" />
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-dark">
+                    <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Formulir Piket &amp; Kebersihan Kantor</span>
                   </div>
-                  <h1 className="text-lg sm:text-xl font-extrabold text-navy leading-tight">
+                  <h1 className="font-serif text-lg sm:text-xl font-semibold text-navy leading-tight">
                     Ceklis Kebersihan Kantor DPD RI PBD
                   </h1>
                 </div>
@@ -303,7 +302,7 @@ export function CleaningCheckFormClient({ initialTasks }: { initialTasks: Cleani
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-surface-border bg-surface-muted hover:bg-navy hover:text-white hover:border-navy text-xs font-bold text-navy transition-colors shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} />
-                <span>Back to Dashboard</span>
+                <span>Kembali ke Dashboard</span>
               </Link>
             </div>
             <p className="text-xs text-ink-secondary">

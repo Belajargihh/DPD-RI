@@ -367,7 +367,7 @@ export async function exportMonthlyCleaningReportsToExcel(
   addTitleHeader(
     summarySheet,
     'I',
-    `REKAP BULANAN KEBERSIHAN & PIKET KANTOR — ${monthLabel.toUpperCase()}`
+    `REKAP BULANAN KEBERSIHAN & PIKET KANTOR: ${monthLabel.toUpperCase()}`
   );
 
   summarySheet.mergeCells('A5:I5');

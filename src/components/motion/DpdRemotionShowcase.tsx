@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Player, type PlayerRef } from '@remotion/player';
-import { Play, Pause, Sparkles } from 'lucide-react';
+import { Play, Pause, Film } from 'lucide-react';
 import { DpdMotionComposition } from './DpdMotionComposition';
 import type { Senator } from '@/types/portal';
 
@@ -40,14 +40,14 @@ export function DpdRemotionShowcase({ senators }: { senators: Senator[] }) {
       {/* Header Bar */}
       <div className="px-6 py-4 bg-surface-muted border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4" strokeWidth={1.75} />
+          <span className="w-8 h-8 rounded-lg bg-navy text-gold-warm flex items-center justify-center shrink-0">
+            <Film className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-gold-dark">
-              Remotion Interactive Motion
+            <div className="text-xs font-semibold text-gold-dark">
+              Tayangan Interaktif Kelembagaan
             </div>
-            <div className="text-sm font-extrabold text-navy">
+            <div className="font-serif text-base font-semibold text-navy">
               Profil Visual DPD RI Provinsi Papua Barat Daya
             </div>
           </div>

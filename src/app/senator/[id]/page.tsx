@@ -68,7 +68,7 @@ export default async function SenatorDetailPage({
                   {senator.committee} DPD RI
                 </span>
               </div>
-              <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold text-navy tracking-[-0.03em]">
+              <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-navy leading-tight">
                 {senator.name}
               </h1>
               <p className="text-sm text-ink-muted mt-1">{senator.roleTitle}</p>
@@ -135,7 +135,7 @@ export default async function SenatorDetailPage({
                   <Film className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>Video Profil Senator</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-navy tracking-tight">
+                <h2 className="font-serif text-xl sm:text-2xl font-semibold text-navy">
                   Profil Visual &amp; Mandat Daerah
                 </h2>
               </div>
@@ -155,7 +155,7 @@ export default async function SenatorDetailPage({
 
         <div className="pt-12">
           <MotionReveal>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-navy tracking-tight mb-6">
+            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-navy mb-6">
               Berita &amp; Kegiatan Terkait
             </h2>
           </MotionReveal>

@@ -553,7 +553,7 @@ export function InventoryTab({
                   Export Rekap Bulanan (Multi Tab Sheet)
                 </div>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Gabungkan semua pengecekan mingguan dalam 1 bulan ke 1 file Excel (.xlsx) —{' '}
+                  Gabungkan semua pengecekan mingguan dalam 1 bulan ke 1 file Excel (.xlsx):{' '}
                   <strong className="text-navy">1 form = 1 tab sheet terpisah</strong> ditambah 1 tab{' '}
                   <span className="font-semibold">Rekap Bulanan</span>.
                 </p>
@@ -900,7 +900,7 @@ export function InventoryTab({
       {modalOpen && (
         <div
           onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-navy-dark/70 flex items-center justify-center p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1070,7 +1070,7 @@ export function InventoryTab({
 
       {/* Modal View & Edit Laporan Cek (Riwayat) */}
       {viewingReport && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 bg-navy-dark/65 flex items-center justify-center p-3 sm:p-5">
           <form
             onSubmit={handleSaveReport}
             className="bg-white border border-surface-border rounded-2xl shadow-elevated max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden"

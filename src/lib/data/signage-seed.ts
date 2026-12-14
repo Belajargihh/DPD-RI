@@ -18,7 +18,7 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   },
   {
     id: 'sig-2',
-    title: 'Profil Senator — Paul Finsen Mayor, S.I.P., CM.NNLP',
+    title: 'Profil Senator: Paul Finsen Mayor, S.I.P., CM.NNLP',
     subtitle: '',
     badgeText: '',
     type: 'embed',
@@ -31,7 +31,7 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   },
   {
     id: 'sig-3',
-    title: 'Profil Senator — Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.',
+    title: 'Profil Senator: Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.',
     subtitle: '',
     badgeText: '',
     type: 'embed',
@@ -44,7 +44,7 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   },
   {
     id: 'sig-4',
-    title: 'Profil Senator — Agustinus R. Kambuaya, S.I.P., S.H.',
+    title: 'Profil Senator: Agustinus R. Kambuaya, S.I.P., S.H.',
     subtitle: '',
     badgeText: '',
     type: 'embed',
@@ -57,7 +57,7 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   },
   {
     id: 'sig-5',
-    title: 'Profil Senator — H. Hartono',
+    title: 'Profil Senator: H. Hartono',
     subtitle: '',
     badgeText: '',
     type: 'embed',

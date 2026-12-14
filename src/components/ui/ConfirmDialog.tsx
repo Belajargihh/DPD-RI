@@ -62,7 +62,7 @@ export function ConfirmDialog({
       onClick={() => {
         if (!loading) onCancel();
       }}
-      className="fixed inset-0 z-[70] bg-navy-dark/65 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[70] bg-navy-dark/70 flex items-center justify-center p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"

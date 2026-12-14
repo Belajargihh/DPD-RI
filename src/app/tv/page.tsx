@@ -4,7 +4,7 @@ import { TvDisplayPlayer } from '@/components/signage/TvDisplayPlayer';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Display TV Lobi — DPD RI Papua Barat Daya',
+  title: 'Display TV Lobi | DPD RI Papua Barat Daya',
   description:
     'Layar Digital Signage Ruang Tamu Kantor Perwakilan DPD RI Provinsi Papua Barat Daya.',
 };

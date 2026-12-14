@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import {
   Maximize2,
   Minimize2,
-  Sparkles,
+  CheckSquare,
   Clock,
   Newspaper,
   QrCode,
@@ -835,7 +835,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                     {settings.showPiketWidget && (
                       <div className="rounded-2xl bg-[#0B1528]/92 border border-[#C8A46B]/35 p-4 shrink-0">
                         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#E6CAA8]">
-                          <Sparkles className="w-4 h-4" />
+                          <CheckSquare className="w-4 h-4" aria-hidden="true" />
                           <span>Petugas Piket Hari Ini</span>
                         </div>
                         {todayPiket.length > 0 ? (
@@ -951,7 +951,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
               </div>
             )}
             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E6CAA8]">
-              <Sparkles className="w-3.5 h-3.5" />
+              <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Petugas Piket Hari Ini</span>
             </div>
             {todayPiket.length > 0 ? (

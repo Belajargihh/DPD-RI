@@ -251,7 +251,7 @@ export function exportMonthlyReportsToPdf(
   doc.setFontSize(9.5);
   doc.setTextColor(60, 60, 60);
   doc.text(
-    `REKAP BULANAN PENGECEKAN INVENTARIS KANTOR — ${monthLabel.toUpperCase()}`,
+    `REKAP BULANAN PENGECEKAN INVENTARIS KANTOR: ${monthLabel.toUpperCase()}`,
     pageWidth / 2,
     18.5,
     { align: 'center' }
@@ -364,7 +364,7 @@ export function exportMonthlyReportsToPdf(
     drawReportSection(
       doc,
       {
-        title: `LAPORAN PENGECEKAN MINGGUAN — ${report.weekLabel || report.checkDate}`,
+        title: `LAPORAN PENGECEKAN MINGGUAN: ${report.weekLabel || report.checkDate}`,
         subtitle: 'Jl. Basuki Rahmat Km. 8, Kota Sorong, Provinsi Papua Barat Daya',
         metaLines,
         inspectorLabel: `Pemeriksa: ${report.inspectorName}`,

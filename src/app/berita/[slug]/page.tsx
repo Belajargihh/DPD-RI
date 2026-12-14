@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Calendar, Tag } from 'lucide-react';
 import { getPostBySlug, getPosts, getSenatorById } from '@/lib/data/store';
@@ -47,17 +46,17 @@ export default async function BeritaDetailPage({
         <MotionHero delay={0.05}>
           <header className="space-y-4 pb-8 border-b border-surface-border">
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-light text-gold-dark font-bold border border-gold/30">
-                <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-navy-subtle text-navy font-semibold">
+                <Tag className="w-3.5 h-3.5 text-gold-dark" strokeWidth={1.5} aria-hidden="true" />
                 {post.category}
               </span>
               <span className="inline-flex items-center gap-1.5 text-ink-muted font-medium">
-                <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                 {formatIndonesianDate(post.publishedAt)}
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-navy tracking-[-0.03em] leading-[1.16]">
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-navy leading-[1.16]">
               {post.title}
             </h1>
 
@@ -99,7 +98,7 @@ export default async function BeritaDetailPage({
         {morePosts.length > 0 && (
           <div className="mt-14 pt-10 border-t border-surface-border">
             <MotionReveal>
-              <h2 className="text-lg font-extrabold text-navy mb-5">Publikasi Lainnya</h2>
+              <h2 className="font-serif text-xl font-semibold text-navy mb-5">Publikasi Lainnya</h2>
             </MotionReveal>
             <MotionStagger className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {morePosts.map((item) => (

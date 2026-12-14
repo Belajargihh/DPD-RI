@@ -9,7 +9,7 @@ import {
   FileSpreadsheet,
   FileText,
   ExternalLink,
-  Sparkles,
+  CheckSquare,
   Search,
   AlertTriangle,
   X,
@@ -451,7 +451,7 @@ export function CleaningTab({
       <div className="bg-white border border-surface-border rounded-2xl p-4 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" strokeWidth={1.75} />
+            <CheckSquare className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div>
             <div className="text-sm font-extrabold text-navy">
@@ -553,7 +553,7 @@ export function CleaningTab({
                   Export Rekap Bulanan Kebersihan (Multi Tab Sheet)
                 </div>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Gabungkan semua laporan piket dalam 1 bulan ke 1 file Excel (.xlsx) —{' '}
+                  Gabungkan semua laporan piket dalam 1 bulan ke 1 file Excel (.xlsx):{' '}
                   <strong className="text-navy">1 form piket = 1 tab sheet terpisah</strong> ditambah 1 tab{' '}
                   <span className="font-semibold">Rekap Bulanan</span>.
                 </p>
@@ -599,7 +599,7 @@ export function CleaningTab({
           <div className="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
             {checkReports.length === 0 ? (
               <div className="p-10 text-center space-y-3">
-                <Sparkles className="w-10 h-10 text-ink-muted mx-auto" strokeWidth={1.5} />
+                <CheckSquare className="w-10 h-10 text-ink-muted mx-auto" strokeWidth={1.5} aria-hidden="true" />
                 <div className="text-sm font-bold text-navy">
                   Belum Ada Laporan Cek Kebersihan
                 </div>
@@ -869,7 +869,7 @@ export function CleaningTab({
       {modalOpen && (
         <div
           onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-navy-dark/70 flex items-center justify-center p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -987,7 +987,7 @@ export function CleaningTab({
       {viewingReport && (
         <div
           onClick={() => setViewingReport(null)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-navy-dark/70 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
         >
           <form
             onClick={(e) => e.stopPropagation()}
@@ -1236,7 +1236,7 @@ export function CleaningTab({
         }
         detail={
           confirmDelete?.type === 'task'
-            ? `${confirmDelete.task.area} — ${confirmDelete.task.taskName}`
+            ? `${confirmDelete.task.area}: ${confirmDelete.task.taskName}`
             : confirmDelete?.type === 'report'
               ? `Tanggal ${formatIndonesianDate(confirmDelete.report.checkDate)} (${confirmDelete.report.shift}) • Petugas: ${confirmDelete.report.officerName}`
               : undefined

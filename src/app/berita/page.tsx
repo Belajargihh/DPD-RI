@@ -19,14 +19,14 @@ export default async function BeritaPage() {
 
   return (
     <div className="bg-white">
-      <section className="bg-surface-muted/80 bg-civic-grid border-b border-surface-border">
+      <section className="bg-surface-muted border-b border-surface-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <MotionHero className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-dark">
-              <span className="w-6 h-[2px] bg-gold" />
+            <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
+              <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
               <span>Publikasi Resmi Humas</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-navy tracking-[-0.03em]">
+            <h1 className="font-serif text-[clamp(1.85rem,3.6vw,2.75rem)] font-semibold text-navy leading-tight">
               Berita, Pengumuman &amp; Galeri Kegiatan
             </h1>
             <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
@@ -44,10 +44,10 @@ export default async function BeritaPage() {
       <section className="bg-surface-muted border-t border-surface-border py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <MotionReveal className="mb-6">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-dark mb-1.5">
-              <span>Arsip Visual</span>
+            <div className="text-xs font-semibold text-gold-dark mb-1">
+              Arsip Visual
             </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-navy tracking-tight">
+            <h2 className="font-serif text-2xl font-semibold text-navy">
               Galeri Dokumentasi Terbaru
             </h2>
             <p className="text-sm text-ink-secondary mt-1">

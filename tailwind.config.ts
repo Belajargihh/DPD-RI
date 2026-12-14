@@ -9,28 +9,29 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Tema Deep Ocean Teal, Soft Lagoon Aqua & Warm Senator Gold (selaras dengan lanskap Papua Barat Daya)
+        // Deep Ocean Teal & Senator Gold (Papua Barat Daya parliamentary identity)
         navy: {
-          DEFAULT: '#0F3D4C', // Biru Laut Dalam Utama (Deep Ocean Teal)
-          dark: '#092630',    // Laut Dalam Gelap (Deep Abyssal Teal)
-          light: '#175569',   // Ocean Teal Hover
-          subtle: '#EAF4F6',  // Tint Aqua Laguna Lembut
+          DEFAULT: '#0F3D4C', // 11.72:1 on white
+          dark: '#092630',    // 15.77:1 white-on-dark
+          light: '#175569',   // hover surface
+          subtle: '#EAF4F6',  // 10.47:1 navy-on-subtle
         },
         gold: {
-          DEFAULT: '#C49245', // Emas Hangat Senator & Cenderawasih
-          light: '#FBF6EC',   // Krem Senja Lembut
-          dark: '#8E6321',    // Emas Gelap (WCAG AA di atas putih)
+          DEFAULT: '#C49245', // Decorative accent & dark-ink chip fill (5.67:1 with navy-dark)
+          warm: '#E6CAA8',    // 10.05:1 with navy-dark
+          light: '#FBF6EC',   // Soft warm highlight surface
+          dark: '#8E6321',    // 5.31:1 on white (WCAG AA normal text)
         },
         surface: {
-          DEFAULT: '#FFFFFF', // Putih Bersih
-          muted: '#F5F9FA',   // Putih Laguna Sangat Halus
-          soft: '#E9F1F3',    // Permukaan Aqua-Slate Lembut
-          border: '#D9E5E8',  // Garis Pemisah Halus
+          DEFAULT: '#FFFFFF',
+          muted: '#F5F8F9',
+          soft: '#E8F0F2',
+          border: '#D4E1E5',
         },
         ink: {
-          DEFAULT: '#0E2229',   // Teks Utama Biru-Arang Gelap
-          secondary: '#415A63', // Teks Sekunder
-          muted: '#647D86',     // Teks Keterangan
+          DEFAULT: '#0E2229',   // 16.41:1 on white
+          secondary: '#415A63', // 7.32:1 on white
+          muted: '#526B74',     // 5.65:1 on white (WCAG AA compliant)
         },
         status: {
           green: '#15803D',
@@ -40,13 +41,12 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['var(--font-plus-jakarta)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-newsreader)', 'Georgia', 'serif'],
       },
       boxShadow: {
-        card: '0 1px 2px rgba(15, 61, 76, 0.04), 0 4px 16px -4px rgba(15, 61, 76, 0.08)',
-        'card-hover':
-          '0 4px 12px rgba(15, 61, 76, 0.08), 0 16px 32px -8px rgba(15, 61, 76, 0.14)',
-        elevated:
-          '0 2px 6px rgba(15, 61, 76, 0.06), 0 18px 40px -12px rgba(15, 61, 76, 0.16)',
+        card: '0 1px 2px rgba(9, 38, 48, 0.05)',
+        'card-hover': '0 6px 20px -6px rgba(9, 38, 48, 0.14)',
+        elevated: '0 14px 36px -12px rgba(9, 38, 48, 0.22)',
       },
     },
   },

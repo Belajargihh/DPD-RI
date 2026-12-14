@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -16,7 +16,6 @@ import {
   Menu,
   X,
   ExternalLink,
-  ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
   Upload,
@@ -25,7 +24,7 @@ import {
   ChevronRight,
   AlertCircle,
   ClipboardCheck,
-  Sparkles,
+  CheckSquare,
   Tv,
 } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
@@ -48,6 +47,15 @@ import { CleaningTab } from './CleaningTab';
 import { SignageTab } from './SignageTab';
 
 type TabKey = 'ringkasan' | 'berita' | 'senator' | 'inventaris' | 'kebersihan' | 'signage';
+
+interface NavItem {
+  key: TabKey;
+  group: 'publikasi' | 'operasional';
+  label: string;
+  subtitle: string;
+  icon: typeof LayoutDashboard;
+  badge?: number;
+}
 
 export function AdminDashboardClient({
   initialPosts,
@@ -78,6 +86,7 @@ export function AdminDashboardClient({
   const [activeTab, setActiveTab] = useState<TabKey>('ringkasan');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [senators, setSenators] = useState<Senator[]>(initialSenators);
@@ -110,13 +119,20 @@ export function AdminDashboardClient({
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!showNewPostForm) return;
+    if (!showNewPostForm && !sidebarOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowNewPostForm(false);
+      if (e.key === 'Escape') {
+        if (showNewPostForm) {
+          setShowNewPostForm(false);
+        } else if (sidebarOpen) {
+          setSidebarOpen(false);
+          mobileMenuBtnRef.current?.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showNewPostForm]);
+  }, [showNewPostForm, sidebarOpen]);
 
   function notify(msg: string) {
     setFeedback(msg);
@@ -238,7 +254,7 @@ export function AdminDashboardClient({
     const json = await res.json();
     if (res.ok && json.data) {
       setPosts((prev) => prev.map((p) => (p.id === post.id ? (json.data as Post) : p)));
-      notify(`Status berita diubah menjadi ${nextStatus}.`);
+      notify(`Status berita diubah menjadi ${nextStatus === 'published' ? 'Terbit' : 'Draft'}.`);
     }
   }
 
@@ -285,55 +301,73 @@ export function AdminDashboardClient({
     }
   }
 
-  const navItems: {
-    key: TabKey;
-    label: string;
-    subtitle: string;
-    icon: typeof LayoutDashboard;
-    badge?: number;
-  }[] = [
+  const publishedCount = useMemo(
+    () => posts.filter((p) => p.status === 'published').length,
+    [posts]
+  );
+  const draftCount = posts.length - publishedCount;
+  const inventoryIssueCount = useMemo(
+    () => inventoryItems.filter((item) => item.condition !== 'BAIK').length,
+    [inventoryItems]
+  );
+  const activeSignageCount = useMemo(
+    () => signageItems.filter((i) => i.isActive).length,
+    [signageItems]
+  );
+  const latestInventoryReport = checkReports[0] ?? null;
+  const latestCleaningReport = cleaningReports[0] ?? null;
+
+  const navItems: NavItem[] = [
     {
       key: 'ringkasan',
+      group: 'publikasi',
       label: 'Ringkasan',
-      subtitle: 'Ikhtisar publikasi berita, profil senator, dan status inventaris kantor.',
+      subtitle: 'Ikhtisar publikasi Humas dan status operasional kantor hari ini.',
       icon: LayoutDashboard,
     },
     {
       key: 'berita',
+      group: 'publikasi',
       label: 'CMS Berita',
-      subtitle: 'Kelola publikasi berita resmi, agenda reses, dan pengumuman.',
+      subtitle: 'Kelola publikasi berita resmi, agenda reses, dan galeri foto.',
       icon: Newspaper,
       badge: posts.length,
     },
     {
       key: 'senator',
+      group: 'publikasi',
       label: 'Profil 4 Senator',
-      subtitle: 'Perbarui informasi komite dan profil Anggota DPD RI Dapil PBD.',
+      subtitle: 'Perbarui komite, alat kelengkapan, dan profil Anggota DPD RI Dapil PBD.',
       icon: Users,
     },
     {
       key: 'inventaris',
-      label: 'Inventaris Kantor',
-      subtitle: 'Cek fisik barang inventaris (BMN), laporan cek mingguan/bulanan, dan ekspor Excel & PDF.',
+      group: 'operasional',
+      label: 'Inventaris BMN',
+      subtitle: 'Cek fisik barang inventaris kantor, laporan berkala, dan ekspor Excel/PDF.',
       icon: ClipboardCheck,
       badge: inventoryItems.length,
     },
     {
       key: 'kebersihan',
+      group: 'operasional',
       label: 'Kebersihan Kantor',
-      subtitle: 'Daftar tugas piket kebersihan, laporan cek harian/bulanan, dan ekspor Excel & PDF.',
-      icon: Sparkles,
+      subtitle: 'Daftar tugas piket ruangan, laporan cek harian, dan rekap bulanan.',
+      icon: CheckSquare,
       badge: cleaningTasks.length,
     },
     {
       key: 'signage',
-      label: 'Display TV',
-      subtitle: 'Kelola playlist video/gambar, running text, dan widget piket untuk layar Smart TV lobi (/tv).',
+      group: 'operasional',
+      label: 'Display TV Lobi',
+      subtitle: 'Kelola playlist tayangan, teks berjalan, dan tampilan Smart TV lobi (/tv).',
       icon: Tv,
-      badge: signageItems.filter((i) => i.isActive).length,
+      badge: activeSignageCount,
     },
   ];
 
+  const publicationNav = navItems.filter((n) => n.group === 'publikasi');
+  const operationalNav = navItems.filter((n) => n.group === 'operasional');
   const currentTabMeta = navItems.find((n) => n.key === activeTab) ?? navItems[0];
 
   function selectTab(key: TabKey) {
@@ -341,163 +375,178 @@ export function AdminDashboardClient({
     setSidebarOpen(false);
   }
 
+  function renderNavGroup(title: string, items: NavItem[]) {
+    return (
+      <div className="space-y-1">
+        <div
+          className={`px-3 pt-2 pb-1 text-[11px] font-semibold text-stone-300 ${
+            sidebarCollapsed ? 'lg:sr-only' : ''
+          }`}
+        >
+          {title}
+        </div>
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => selectTab(item.key)}
+              title={item.label}
+              aria-label={item.label}
+              aria-current={active ? 'page' : undefined}
+              className={`relative w-full min-h-[44px] flex items-center rounded-lg text-[13px] font-semibold transition-colors ${
+                sidebarCollapsed
+                  ? 'lg:justify-center lg:px-0 justify-between gap-3 px-3.5 py-2.5'
+                  : 'justify-between gap-3 px-3.5 py-2.5'
+              } ${
+                active
+                  ? 'bg-gold-warm text-navy-dark font-bold'
+                  : 'text-stone-200 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-navy-dark"
+                />
+              )}
+              <span className="inline-flex items-center gap-3 min-w-0">
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${active ? 'text-navy-dark' : 'text-gold-warm'}`}
+                  strokeWidth={active ? 2 : 1.75}
+                  aria-hidden="true"
+                />
+                <span className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                  {item.label}
+                </span>
+              </span>
+              {typeof item.badge === 'number' && (
+                <span
+                  className={`px-2 py-0.5 rounded text-[11px] font-bold tabular-nums shrink-0 ${
+                    sidebarCollapsed ? 'lg:hidden' : ''
+                  } ${
+                    active ? 'bg-navy-dark/15 text-navy-dark' : 'bg-white/10 text-stone-100'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-surface-muted/70 flex">
+    <div className="min-h-screen bg-surface-muted flex">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-navy-dark/60 lg:hidden"
+          aria-hidden="true"
         />
       )}
 
-      {/* Left Executive Sidebar (Collapsible to Logo + Icons Rail) */}
+      {/* Left Institutional Navigation Shell */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-navy-dark text-white flex flex-col justify-between transition-[width,transform] duration-200 lg:static lg:translate-x-0 lg:h-screen lg:sticky lg:top-0 shrink-0 ${
+        aria-label="Sidebar Dashboard"
+        className={`fixed inset-y-0 left-0 z-50 bg-navy-dark text-white flex flex-col justify-between transition-[width,transform] duration-200 lg:static lg:translate-x-0 lg:h-screen lg:sticky lg:top-0 shrink-0 border-r border-white/10 ${
           sidebarCollapsed ? 'w-64 lg:w-[76px]' : 'w-64 xl:w-72'
         } ${sidebarOpen ? 'translate-x-0 shadow-elevated' : '-translate-x-full'}`}
       >
-        <div>
+        <div className="flex flex-col min-h-0 flex-1 overflow-y-auto">
           {/* Sidebar Brand Header */}
           <div
-            className={`border-b border-white/10 flex items-center gap-3 ${
-              sidebarCollapsed ? 'lg:justify-center lg:px-0 px-5 py-5' : 'justify-between px-5 py-5'
+            className={`border-b border-white/15 flex items-center gap-3 ${
+              sidebarCollapsed ? 'lg:justify-center lg:px-0 px-5 py-4' : 'justify-between px-5 py-4'
             }`}
           >
-            <button
-              type="button"
-              onClick={() => sidebarCollapsed && setSidebarCollapsed(false)}
-              title={sidebarCollapsed ? 'Perluas sidebar' : 'DPD RI Papua Barat Daya'}
-              className={`flex items-center gap-3 min-w-0 text-left ${
-                sidebarCollapsed ? 'lg:justify-center cursor-pointer' : 'cursor-default'
-              }`}
-            >
-              <div className="w-9 h-9 shrink-0 flex items-center justify-center">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-md bg-white p-1 shrink-0 flex items-center justify-center">
                 <Image
                   src="/images/logo-dpd.png"
                   alt="Logo DPD RI"
-                  width={36}
-                  height={36}
+                  width={32}
+                  height={32}
                   className="w-full h-full object-contain"
                 />
               </div>
               <div className={`leading-tight min-w-0 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
-                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#E6CAA8]">
-                  Portal Staf &amp; Admin
-                </div>
-                <div className="text-sm font-extrabold text-white truncate">
-                  DPD RI Papua Barat Daya
+                <div className="text-[11px] font-semibold text-gold-warm">Portal Staf</div>
+                <div className="font-serif text-sm font-semibold text-white truncate">
+                  DPD RI PBD
                 </div>
               </div>
-            </button>
+            </div>
 
             <button
               type="button"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Tutup sidebar"
-              className="lg:hidden p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10"
+              onClick={() => {
+                setSidebarOpen(false);
+                mobileMenuBtnRef.current?.focus();
+              }}
+              aria-label="Tutup menu navigasi"
+              className="lg:hidden min-w-[40px] min-h-[40px] rounded-lg text-stone-200 hover:text-white hover:bg-white/10 flex items-center justify-center"
             >
-              <X className="w-4 h-4" strokeWidth={1.75} />
+              <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
 
-          {/* Sidebar Menu Navigation */}
+          {/* Grouped Navigation */}
           <nav
-            className={`space-y-1 ${sidebarCollapsed ? 'lg:p-2.5 p-3.5' : 'p-3.5'}`}
+            className={`space-y-4 ${sidebarCollapsed ? 'lg:p-2.5 p-3.5' : 'p-3.5'}`}
             aria-label="Navigasi Dashboard Admin"
           >
-            <div
-              className={`px-3 pt-2 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-400 ${
-                sidebarCollapsed ? 'lg:hidden' : ''
-              }`}
-            >
-              Menu Utama
+            {renderNavGroup('Publikasi & Profil', publicationNav)}
+            <div className="border-t border-white/10 pt-2">
+              {renderNavGroup('Operasional Kantor', operationalNav)}
             </div>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => selectTab(item.key)}
-                  title={item.label}
-                  className={`w-full flex items-center rounded-xl text-[13px] font-semibold transition-colors ${
-                    sidebarCollapsed
-                      ? 'lg:justify-center lg:px-0 lg:py-3 justify-between gap-3 px-3.5 py-2.5'
-                      : 'justify-between gap-3 px-3.5 py-2.5'
-                  } ${
-                    active
-                      ? 'bg-gold text-white shadow-sm'
-                      : 'text-stone-300 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-3 min-w-0">
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#E6CAA8]'}`}
-                      strokeWidth={1.75}
-                    />
-                    <span className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
-                      {item.label}
-                    </span>
-                  </span>
-                  {typeof item.badge === 'number' && (
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums shrink-0 ${
-                        sidebarCollapsed ? 'lg:hidden' : ''
-                      } ${
-                        active ? 'bg-navy-dark/30 text-white' : 'bg-white/10 text-stone-200'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
           </nav>
         </div>
 
         {/* Sidebar Bottom User & Actions */}
         <div
-          className={`border-t border-white/10 space-y-2.5 ${
-            sidebarCollapsed ? 'lg:p-2.5 p-4' : 'p-4'
+          className={`border-t border-white/15 space-y-2 ${
+            sidebarCollapsed ? 'lg:p-2.5 p-3.5' : 'p-3.5'
           }`}
         >
           <div
-            className={`px-3 py-2.5 rounded-xl bg-navy text-xs space-y-0.5 ${
+            className={`px-3 py-2 rounded-lg bg-navy border border-white/10 text-xs ${
               sidebarCollapsed ? 'lg:hidden' : ''
             }`}
           >
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#E6CAA8]">
-              <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Akun Aktif</span>
-            </div>
-            <div className="text-stone-200 font-medium truncate">{adminEmail}</div>
+            <div className="text-[11px] font-semibold text-gold-warm">Akun Staf</div>
+            <div className="text-stone-100 font-medium truncate mt-0.5">{adminEmail}</div>
           </div>
 
           <Link
             href="/"
             title="Lihat Website Publik"
-            className={`w-full inline-flex items-center rounded-xl text-xs font-semibold text-stone-300 hover:text-white hover:bg-white/10 transition-colors ${
+            aria-label="Lihat Website Publik"
+            className={`w-full min-h-[44px] inline-flex items-center rounded-lg text-xs font-semibold text-stone-200 hover:text-white hover:bg-white/10 transition-colors ${
               sidebarCollapsed
-                ? 'lg:justify-center lg:px-0 lg:py-3 justify-between px-3.5 py-2.5'
-                : 'justify-between px-3.5 py-2.5'
+                ? 'lg:justify-center lg:px-0 justify-between px-3 py-2.5'
+                : 'justify-between px-3 py-2.5'
             }`}
           >
-            <span className={sidebarCollapsed ? 'lg:hidden' : ''}>Lihat Website Publik</span>
-            <ExternalLink className="w-4 h-4 text-[#E6CAA8] shrink-0" strokeWidth={1.75} />
+            <span className={sidebarCollapsed ? 'lg:hidden' : ''}>Portal Publik</span>
+            <ExternalLink className="w-4 h-4 text-gold-warm shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </Link>
 
           <button
             type="button"
             onClick={handleLogout}
             title="Keluar Sesi"
-            className={`w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-red-600/80 text-xs font-bold text-white transition-colors ${
-              sidebarCollapsed ? 'lg:px-0 lg:py-3 px-3.5 py-2.5' : 'px-3.5 py-2.5'
+            aria-label="Keluar Sesi"
+            className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-red-700 text-xs font-semibold text-white transition-colors ${
+              sidebarCollapsed ? 'lg:px-0 px-3 py-2.5' : 'px-3 py-2.5'
             }`}
           >
-            <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className={sidebarCollapsed ? 'lg:hidden' : ''}>Keluar Sesi</span>
           </button>
         </div>
@@ -505,32 +554,38 @@ export function AdminDashboardClient({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Compact Admin Top Bar (No Public Site Navbar) */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-surface-border px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+        {/* Clean Institutional Top Bar */}
+        <header className="sticky top-0 z-30 bg-white border-b border-surface-border px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
+              ref={mobileMenuBtnRef}
               type="button"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Buka menu sidebar"
-              className="lg:hidden p-2 rounded-lg border border-surface-border text-navy hover:bg-surface-muted transition-colors shrink-0"
+              aria-label="Buka menu navigasi"
+              aria-expanded={sidebarOpen}
+              className="lg:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-surface-border text-navy hover:bg-surface-muted text-xs font-semibold transition-colors shrink-0"
             >
-              <Menu className="w-5 h-5" strokeWidth={1.75} />
+              <Menu className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Menu</span>
             </button>
+
             <button
               type="button"
               onClick={() => setSidebarCollapsed((v) => !v)}
               aria-label={sidebarCollapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
+              aria-expanded={!sidebarCollapsed}
               title={sidebarCollapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
-              className="hidden lg:inline-flex p-2 rounded-lg border border-surface-border text-navy hover:bg-surface-muted transition-colors shrink-0"
+              className="hidden lg:inline-flex min-w-[40px] min-h-[40px] items-center justify-center rounded-lg border border-surface-border text-navy hover:bg-surface-muted transition-colors shrink-0"
             >
               {sidebarCollapsed ? (
-                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               ) : (
-                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               )}
             </button>
+
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-extrabold text-navy tracking-tight truncate">
+              <h1 className="font-serif text-lg sm:text-2xl font-semibold text-navy truncate">
                 {currentTabMeta.label}
               </h1>
               <p className="text-xs text-ink-muted truncate hidden sm:block">
@@ -539,417 +594,551 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              href="/"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-surface-border hover:bg-surface-muted text-xs font-semibold text-navy transition-colors"
-            >
-              <span>Portal Publik</span>
-              <ExternalLink className="w-3.5 h-3.5 text-gold-dark" strokeWidth={1.75} />
-            </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            {(activeTab === 'ringkasan' || activeTab === 'berita') && (
+              <button
+                type="button"
+                onClick={() => setShowNewPostForm(true)}
+                aria-label="Tambah Berita Baru"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 text-gold-warm shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="sm:hidden">Berita</span>
+                <span className="hidden sm:inline">Tambah Berita</span>
+              </button>
+            )}
           </div>
         </header>
 
         <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        <AnimatePresence>
-          {feedback && (
-            <motion.div
-              key={feedback}
-              initial={{ opacity: 0, y: 16, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.96 }}
-              transition={{ duration: 0.22, ease: EASE_EXECUTIVE }}
-              role="status"
-              aria-live="polite"
-              className={`fixed bottom-5 right-5 z-[80] max-w-sm w-[calc(100vw-2.5rem)] sm:w-auto rounded-2xl border shadow-elevated px-4 py-3.5 flex items-center gap-3 ${
-                feedback.toLowerCase().startsWith('gagal')
-                  ? 'bg-red-950 border-red-700/80 text-white'
-                  : 'bg-navy-dark border-gold/50 text-white'
-              }`}
-            >
-              <div
-                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+          <AnimatePresence>
+            {feedback && (
+              <motion.div
+                key={feedback}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                transition={{ duration: 0.18, ease: EASE_EXECUTIVE }}
+                role="status"
+                aria-live="polite"
+                className={`fixed bottom-5 right-5 z-[80] max-w-sm w-[calc(100vw-2.5rem)] sm:w-auto rounded-xl border shadow-elevated px-4 py-3 flex items-center gap-3 ${
                   feedback.toLowerCase().startsWith('gagal')
-                    ? 'bg-red-500/20 text-red-300'
-                    : 'bg-gold/20 text-gold'
+                    ? 'bg-red-950 border-red-700 text-white'
+                    : 'bg-navy-dark border-gold text-white'
                 }`}
               >
                 {feedback.toLowerCase().startsWith('gagal') ? (
-                  <AlertCircle className="w-4 h-4" strokeWidth={2} />
+                  <AlertCircle className="w-4 h-4 text-red-300 shrink-0" strokeWidth={2} aria-hidden="true" />
                 ) : (
-                  <CheckCircle2 className="w-4 h-4" strokeWidth={2} />
+                  <CheckCircle2 className="w-4 h-4 text-gold-warm shrink-0" strokeWidth={2} aria-hidden="true" />
                 )}
+                <span className="text-xs sm:text-sm font-medium leading-snug flex-1">
+                  {feedback}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFeedback(null)}
+                  aria-label="Tutup notifikasi"
+                  className="p-1.5 rounded-md hover:bg-white/10 text-stone-200 hover:text-white transition-colors shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* TAB 1: RINGKASAN (Decision-Driven Operational Overview) */}
+          {activeTab === 'ringkasan' && (
+            <div className="space-y-6">
+              {/* Grounded Horizontal Operational Telemetry Strip */}
+              <div className="bg-white border border-surface-border rounded-xl overflow-hidden">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-surface-border">
+                  <div className="p-5">
+                    <dt className="text-xs font-semibold text-ink-muted">Publikasi Berita</dt>
+                    <dd className="mt-1 font-serif text-2xl font-semibold text-navy tabular-nums">
+                      {publishedCount} Terbit
+                    </dd>
+                    <p className="mt-1 text-xs text-ink-secondary">
+                      {draftCount > 0 ? `${draftCount} draf menunggu publikasi` : 'Semua berita sudah terbit'}
+                    </p>
+                  </div>
+
+                  <div className="p-5">
+                    <dt className="text-xs font-semibold text-ink-muted">Inventaris Kantor (BMN)</dt>
+                    <dd className="mt-1 font-serif text-2xl font-semibold text-navy tabular-nums">
+                      {inventoryItems.length} Aset
+                    </dd>
+                    <p className="mt-1 text-xs text-ink-secondary">
+                      {inventoryIssueCount > 0
+                        ? `${inventoryIssueCount} aset perlu perhatian kondisi`
+                        : 'Seluruh aset tercatat kondisi baik'}
+                    </p>
+                  </div>
+
+                  <div className="p-5">
+                    <dt className="text-xs font-semibold text-ink-muted">Piket Kebersihan</dt>
+                    <dd className="mt-1 font-serif text-2xl font-semibold text-navy tabular-nums">
+                      {cleaningTasks.length} Tugas
+                    </dd>
+                    <p className="mt-1 text-xs text-ink-secondary">
+                      {cleaningReports.length} laporan pengecekan tersimpan
+                    </p>
+                  </div>
+
+                  <div className="p-5">
+                    <dt className="text-xs font-semibold text-ink-muted">Display TV Lobi</dt>
+                    <dd className="mt-1 font-serif text-2xl font-semibold text-navy tabular-nums">
+                      {activeSignageCount} / {signageItems.length} Aktif
+                    </dd>
+                    <p className="mt-1 text-xs text-ink-secondary">
+                      {signageSettings.runningText.trim().length > 0
+                        ? 'Teks berjalan aktif di /tv'
+                        : 'Teks berjalan belum diisi'}
+                    </p>
+                  </div>
+                </dl>
               </div>
-              <span className="text-xs sm:text-sm font-semibold leading-snug flex-1">
-                {feedback}
-              </span>
-              <button
-                type="button"
-                onClick={() => setFeedback(null)}
-                aria-label="Tutup notifikasi"
-                className="p-1 rounded-lg hover:bg-white/10 text-stone-300 hover:text-white transition-colors shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
-        {/* TAB 1: RINGKASAN */}
-        {activeTab === 'ringkasan' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  label: 'Berita Terbit',
-                  value: posts.filter((p) => p.status === 'published').length,
-                  color: 'text-navy',
-                },
-                {
-                  label: 'Draf Berita',
-                  value: posts.filter((p) => p.status === 'draft').length,
-                  color: 'text-status-amber',
-                },
-                {
-                  label: 'Senator Dapil PBD',
-                  value: senators.length,
-                  color: 'text-navy',
-                },
-                {
-                  label: 'Item Inventaris (BMN)',
-                  value: inventoryItems.length,
-                  color: 'text-status-green',
-                },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="p-6 bg-white border border-surface-border rounded-2xl shadow-card"
-                >
-                  <div className="text-xs font-semibold text-ink-muted">{stat.label}</div>
-                  <div
-                    className={`mt-2 text-3xl font-extrabold tracking-tight tabular-nums ${stat.color}`}
-                  >
-                    {stat.value}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <button
-                type="button"
-                onClick={() => selectTab('berita')}
-                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
-              >
-                <div className="flex items-center justify-between">
-                  <Newspaper className="w-5 h-5 text-gold-dark" />
-                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
-                </div>
-                <div className="mt-3 text-sm font-extrabold text-navy">Kelola CMS Berita</div>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Tambah, terbitkan, atau perbarui publikasi kegiatan dan galeri foto.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectTab('senator')}
-                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
-              >
-                <div className="flex items-center justify-between">
-                  <Users className="w-5 h-5 text-gold-dark" />
-                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
-                </div>
-                <div className="mt-3 text-sm font-extrabold text-navy">Profil 4 Senator</div>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Perbarui biodata, komite, dan alat kelengkapan Anggota DPD RI Dapil PBD.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectTab('inventaris')}
-                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
-              >
-                <div className="flex items-center justify-between">
-                  <ClipboardCheck className="w-5 h-5 text-gold-dark" />
-                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
-                </div>
-                <div className="mt-3 text-sm font-extrabold text-navy">Inventaris Kantor (BMN)</div>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Pantau kondisi aset kantor, laporan cek mingguan/bulanan, dan ekspor PDF/Excel.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectTab('kebersihan')}
-                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
-              >
-                <div className="flex items-center justify-between">
-                  <Sparkles className="w-5 h-5 text-gold-dark" />
-                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
-                </div>
-                <div className="mt-3 text-sm font-extrabold text-navy">Kebersihan Kantor (Piket)</div>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Kelola tugas piket kebersihan ruangan, laporan piket harian, dan rekap bulanan.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectTab('signage')}
-                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
-              >
-                <div className="flex items-center justify-between">
-                  <Tv className="w-5 h-5 text-gold-dark" />
-                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
-                </div>
-                <div className="mt-3 text-sm font-extrabold text-navy">Display TV Lobi (Signage)</div>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Kontrol playlist video/poster, running text, dan tampilan layar Smart TV ruang tamu.
-                </p>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: CMS BERITA */}
-        {activeTab === 'berita' && (
-          <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-base font-extrabold text-navy">Daftar Publikasi Berita</h2>
-              <button
-                type="button"
-                onClick={() => setShowNewPostForm(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-xl shadow-sm transition-colors"
-              >
-                <Plus className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
-                <span>Tambah Berita</span>
-              </button>
-            </div>
-
-            <div className="bg-white border border-surface-border rounded-2xl shadow-card divide-y divide-surface-border">
-              {posts.map((post) => (
-                <div
-                  key={post.id}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-center gap-2 text-xs mb-1.5">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] ${
-                          post.status === 'published'
-                            ? 'bg-emerald-50 text-status-green border border-emerald-200'
-                            : 'bg-slate-100 text-ink-muted border border-slate-200'
-                        }`}
-                      >
-                        {post.status === 'published' ? 'Terbit' : 'Draft'}
-                      </span>
-                      <span className="text-gold-dark font-bold">{post.category}</span>
-                      {post.galleryUrls.length > 1 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-navy-subtle text-navy font-bold text-[11px]">
-                          <Images className="w-3 h-3 text-gold-dark" strokeWidth={1.75} />
-                          {post.galleryUrls.length} Foto
-                        </span>
-                      )}
-                      <span className="text-ink-muted">
-                        {formatIndonesianDate(post.publishedAt)}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-bold text-ink">{post.title}</h3>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePostStatus(post)}
-                      className="px-3.5 py-2 text-xs font-semibold border border-surface-border rounded-xl hover:bg-surface-muted transition-colors"
-                    >
-                      {post.status === 'published' ? 'Jadikan Draft' : 'Terbitkan'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePost(post.id)}
-                      className="p-2 text-status-red border border-red-200 rounded-xl hover:bg-red-50 transition-colors"
-                      aria-label="Hapus berita"
-                    >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: PROFIL SENATOR */}
-        {activeTab === 'senator' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {senators.map((senator) => {
-              const isEditing = editingSenator?.id === senator.id;
-              return (
-                <div
-                  key={senator.id}
-                  className="p-6 bg-white border border-surface-border rounded-2xl shadow-card space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
+              {/* Actionable 2-Column Workspace */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left: Recent Publications Queue */}
+                <section className="lg:col-span-7 bg-white border border-surface-border rounded-xl overflow-hidden">
+                  <div className="px-5 py-4 border-b border-surface-border flex items-center justify-between gap-3">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-navy text-white font-mono text-[10.5px] font-bold">
-                          {senator.memberCode}
-                        </span>
-                        <span className="text-xs font-bold text-gold-dark">{senator.committee}</span>
-                      </div>
-                      <h3 className="mt-1 text-base font-extrabold text-navy">{senator.name}</h3>
+                      <h2 className="font-serif text-lg font-semibold text-navy">
+                        Publikasi Terbaru
+                      </h2>
+                      <p className="text-xs text-ink-muted">
+                        Tinjau status terbit atau sunting langsung dari daftar ini.
+                      </p>
                     </div>
-                    {!isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => selectTab('berita')}
+                      className="text-xs font-semibold text-navy hover:text-gold-dark underline-offset-4 hover:underline shrink-0"
+                    >
+                      Kelola Semua
+                    </button>
+                  </div>
+
+                  {posts.length === 0 ? (
+                    <div className="p-8 text-center space-y-3">
+                      <p className="text-sm font-semibold text-ink">Belum ada publikasi berita.</p>
+                      <p className="text-xs text-ink-muted">
+                        Tambahkan berita atau pengumuman pertama agar tampil di halaman publik.
+                      </p>
                       <button
                         type="button"
-                        onClick={() => {
-                          setEditingSenator(senator);
-                          setSenCommittee(senator.committee);
-                          setSenAlkelText(senator.alatKelengkapan.join(', '));
-                          setSenBio(senator.bio);
-                        }}
-                        className="px-3.5 py-1.5 text-xs font-semibold border border-surface-border rounded-xl hover:bg-surface-muted"
+                        onClick={() => setShowNewPostForm(true)}
+                        className="min-h-[44px] px-4 py-2 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg"
                       >
-                        Edit Profil
+                        Tambah Berita Pertama
                       </button>
-                    )}
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-surface-border">
+                      {posts.slice(0, 5).map((post) => (
+                        <li
+                          key={post.id}
+                          className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span
+                                className={`px-2 py-0.5 rounded font-semibold text-[11px] ${
+                                  post.status === 'published'
+                                    ? 'bg-emerald-50 text-status-green border border-emerald-200'
+                                    : 'bg-amber-50 text-status-amber border border-amber-200'
+                                }`}
+                              >
+                                {post.status === 'published' ? 'Terbit' : 'Draft'}
+                              </span>
+                              <span className="font-semibold text-gold-dark">{post.category}</span>
+                              <span className="text-ink-muted">
+                                {formatIndonesianDate(post.publishedAt)}
+                              </span>
+                            </div>
+                            <p className="text-sm font-semibold text-ink truncate">{post.title}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePostStatus(post)}
+                            className="min-h-[38px] px-3 py-1.5 text-xs font-semibold border border-surface-border rounded-lg text-navy hover:bg-surface-muted transition-colors shrink-0 w-fit"
+                          >
+                            {post.status === 'published' ? 'Jadikan Draft' : 'Terbitkan'}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                {/* Right: Operational Checks & Quick Controls */}
+                <section className="lg:col-span-5 bg-white border border-surface-border rounded-xl overflow-hidden">
+                  <div className="px-5 py-4 border-b border-surface-border">
+                    <h2 className="font-serif text-lg font-semibold text-navy">
+                      Status Operasional Kantor
+                    </h2>
+                    <p className="text-xs text-ink-muted">
+                      Laporan pengecekan terkini dari setiap unit kerja.
+                    </p>
                   </div>
 
-                  {isEditing ? (
-                    <form onSubmit={handleSaveSenator} className="space-y-3 pt-2">
-                      <input
-                        type="text"
-                        value={senCommittee}
-                        onChange={(e) => setSenCommittee(e.target.value)}
-                        placeholder="Komite utama (mis. Komite I)"
-                        className="w-full px-3.5 py-2.5 text-xs border border-surface-border rounded-xl"
-                      />
-                      <input
-                        type="text"
-                        value={senAlkelText}
-                        onChange={(e) => setSenAlkelText(e.target.value)}
-                        placeholder="Alat Kelengkapan dipisah koma"
-                        className="w-full px-3.5 py-2.5 text-xs border border-surface-border rounded-xl"
-                      />
-                      <textarea
-                        rows={4}
-                        value={senBio}
-                        onChange={(e) => setSenBio(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-xs border border-surface-border rounded-xl"
-                      />
-                      <div className="flex gap-2">
+                  <div className="divide-y divide-surface-border">
+                    <div className="p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-navy">Inventaris BMN</span>
                         <button
-                          type="submit"
-                          disabled={savingSen}
-                          className="px-4 py-2 bg-navy text-white text-xs font-bold rounded-xl"
+                          type="button"
+                          onClick={() => selectTab('inventaris')}
+                          className="text-xs font-semibold text-gold-dark hover:text-navy underline-offset-4 hover:underline"
                         >
-                          {savingSen ? 'Menyimpan...' : 'Simpan'}
+                          Buka Modul
+                        </button>
+                      </div>
+                      <p className="text-xs text-ink-secondary leading-relaxed">
+                        {latestInventoryReport
+                          ? `Laporan terakhir oleh ${latestInventoryReport.inspectorName} pada ${formatIndonesianDate(latestInventoryReport.checkDate)} (${latestInventoryReport.checkedCount}/${latestInventoryReport.totalItems} item diperiksa).`
+                          : 'Belum ada laporan pengecekan inventaris berkala. Buka modul untuk memulai cek fisik.'}
+                      </p>
+                    </div>
+
+                    <div className="p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-navy">Kebersihan Kantor</span>
+                        <button
+                          type="button"
+                          onClick={() => selectTab('kebersihan')}
+                          className="text-xs font-semibold text-gold-dark hover:text-navy underline-offset-4 hover:underline"
+                        >
+                          Buka Modul
+                        </button>
+                      </div>
+                      <p className="text-xs text-ink-secondary leading-relaxed">
+                        {latestCleaningReport
+                          ? `Piket ${latestCleaningReport.shift} terakhir oleh ${latestCleaningReport.officerName} pada ${formatIndonesianDate(latestCleaningReport.checkDate)} (${latestCleaningReport.completedCount}/${latestCleaningReport.totalTasks} tugas selesai).`
+                          : 'Belum ada laporan piket kebersihan yang tercatat.'}
+                      </p>
+                    </div>
+
+                    <div className="p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-navy">Display TV Lobi</span>
+                        <div className="flex items-center gap-3">
+                          <Link
+                            href="/tv"
+                            target="_blank"
+                            className="text-xs font-semibold text-ink-secondary hover:text-navy underline-offset-4 hover:underline"
+                          >
+                            Buka /tv
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => selectTab('signage')}
+                            className="text-xs font-semibold text-gold-dark hover:text-navy underline-offset-4 hover:underline"
+                          >
+                            Atur Playlist
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-ink-secondary leading-relaxed">
+                        {activeSignageCount} tayangan aktif dari total {signageItems.length} item
+                        playlist yang terdaftar untuk layar lobi.
+                      </p>
+                    </div>
+
+                    <div className="p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-navy">Profil 4 Senator PBD</span>
+                        <button
+                          type="button"
+                          onClick={() => selectTab('senator')}
+                          className="text-xs font-semibold text-gold-dark hover:text-navy underline-offset-4 hover:underline"
+                        >
+                          Edit Profil
+                        </button>
+                      </div>
+                      <p className="text-xs text-ink-secondary leading-relaxed">
+                        {senators.length} profil Anggota DPD RI (B-149 s.d. B-152) aktif di portal
+                        publik.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: CMS BERITA */}
+          {activeTab === 'berita' && (
+            <div className="space-y-4">
+              {posts.length === 0 ? (
+                <div className="p-10 bg-white border border-surface-border rounded-xl text-center space-y-3">
+                  <h2 className="font-serif text-lg font-semibold text-navy">
+                    Belum Ada Publikasi Berita
+                  </h2>
+                  <p className="text-xs text-ink-muted max-w-md mx-auto">
+                    Tambahkan laporan kegiatan, pengumuman, atau dokumentasi reses agar tampil di
+                    halaman publik portal DPD RI Papua Barat Daya.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPostForm(true)}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg"
+                  >
+                    <Plus className="w-4 h-4 text-gold-warm" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Tambah Berita Baru</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="bg-white border border-surface-border rounded-xl divide-y divide-surface-border">
+                  {posts.map((post) => (
+                    <div
+                      key={post.id}
+                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs mb-1.5">
+                          <span
+                            className={`px-2 py-0.5 rounded font-semibold text-[11px] ${
+                              post.status === 'published'
+                                ? 'bg-emerald-50 text-status-green border border-emerald-200'
+                                : 'bg-amber-50 text-status-amber border border-amber-200'
+                            }`}
+                          >
+                            {post.status === 'published' ? 'Terbit' : 'Draft'}
+                          </span>
+                          <span className="text-gold-dark font-semibold">{post.category}</span>
+                          {post.galleryUrls.length > 1 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-navy-subtle text-navy font-semibold text-[11px]">
+                              <Images className="w-3 h-3 text-gold-dark" strokeWidth={1.75} aria-hidden="true" />
+                              {post.galleryUrls.length} Foto
+                            </span>
+                          )}
+                          <span className="text-ink-muted">
+                            {formatIndonesianDate(post.publishedAt)}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-bold text-ink">{post.title}</h3>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePostStatus(post)}
+                          className="min-h-[40px] px-3.5 py-2 text-xs font-semibold border border-surface-border rounded-lg text-navy hover:bg-surface-muted transition-colors"
+                        >
+                          {post.status === 'published' ? 'Jadikan Draft' : 'Terbitkan'}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setEditingSenator(null)}
-                          className="px-4 py-2 border border-surface-border text-xs font-semibold rounded-xl"
+                          onClick={() => handleDeletePost(post.id)}
+                          className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-status-red border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+                          aria-label={`Hapus berita ${post.title}`}
                         >
-                          Batal
+                          <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       </div>
-                    </form>
-                  ) : (
-                    <>
-                      <div className="flex flex-wrap gap-1.5">
-                        {senator.alatKelengkapan.map((alkel) => (
-                          <span
-                            key={alkel}
-                            className="px-2 py-0.5 rounded bg-navy-subtle border border-navy/15 text-[11px] font-bold text-navy"
-                          >
-                            {alkel}
-                          </span>
-                        ))}
-                      </div>
-                      <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                        {senator.bio}
-                      </p>
-                    </>
-                  )}
+                    </div>
+                  ))}
                 </div>
-              );
-            })}
-          </div>
-        )}
+              )}
+            </div>
+          )}
 
-        {/* TAB: INVENTARIS KANTOR */}
-        {activeTab === 'inventaris' && (
-          <InventoryTab
-            items={inventoryItems}
-            setItems={setInventoryItems}
-            checkReports={checkReports}
-            setCheckReports={setCheckReports}
-            needsTableSetup={inventoryNeedsSetup}
-            onNotify={notify}
-          />
-        )}
+          {/* TAB 3: PROFIL SENATOR */}
+          {activeTab === 'senator' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {senators.map((senator) => {
+                const isEditing = editingSenator?.id === senator.id;
+                return (
+                  <div
+                    key={senator.id}
+                    className="p-6 bg-white border border-surface-border rounded-xl space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-navy text-white font-mono text-[11px] font-bold">
+                            {senator.memberCode}
+                          </span>
+                          <span className="text-xs font-semibold text-gold-dark">
+                            {senator.committee}
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 font-serif text-lg font-semibold text-navy">
+                          {senator.name}
+                        </h3>
+                      </div>
+                      {!isEditing && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingSenator(senator);
+                            setSenCommittee(senator.committee);
+                            setSenAlkelText(senator.alatKelengkapan.join(', '));
+                            setSenBio(senator.bio);
+                          }}
+                          className="min-h-[40px] px-3.5 py-1.5 text-xs font-semibold border border-surface-border rounded-lg text-navy hover:bg-surface-muted transition-colors"
+                        >
+                          Edit Profil
+                        </button>
+                      )}
+                    </div>
 
-        {/* TAB: KEBERSIHAN KANTOR */}
-        {activeTab === 'kebersihan' && (
-          <CleaningTab
-            tasks={cleaningTasks}
-            setTasks={setCleaningTasks}
-            checkReports={cleaningReports}
-            setCheckReports={setCleaningReports}
-            needsTableSetup={cleaningNeedsSetup}
-            onNotify={notify}
-          />
-        )}
+                    {isEditing ? (
+                      <form onSubmit={handleSaveSenator} className="space-y-3 pt-2 border-t border-surface-border">
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`sen-committee-${senator.id}`}
+                            className="block text-xs font-semibold text-navy"
+                          >
+                            Komite Utama
+                          </label>
+                          <input
+                            id={`sen-committee-${senator.id}`}
+                            type="text"
+                            value={senCommittee}
+                            onChange={(e) => setSenCommittee(e.target.value)}
+                            placeholder="Contoh: Komite I"
+                            className="w-full min-h-[40px] px-3 py-2 text-xs border border-surface-border rounded-lg"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`sen-alkel-${senator.id}`}
+                            className="block text-xs font-semibold text-navy"
+                          >
+                            Alat Kelengkapan (pisahkan dengan koma)
+                          </label>
+                          <input
+                            id={`sen-alkel-${senator.id}`}
+                            type="text"
+                            value={senAlkelText}
+                            onChange={(e) => setSenAlkelText(e.target.value)}
+                            className="w-full min-h-[40px] px-3 py-2 text-xs border border-surface-border rounded-lg"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`sen-bio-${senator.id}`}
+                            className="block text-xs font-semibold text-navy"
+                          >
+                            Biografi &amp; Mandat Daerah
+                          </label>
+                          <textarea
+                            id={`sen-bio-${senator.id}`}
+                            rows={4}
+                            value={senBio}
+                            onChange={(e) => setSenBio(e.target.value)}
+                            className="w-full px-3 py-2 text-xs border border-surface-border rounded-lg"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            disabled={savingSen}
+                            className="min-h-[40px] px-4 py-2 bg-navy hover:bg-navy-light text-white text-xs font-semibold rounded-lg"
+                          >
+                            {savingSen ? 'Menyimpan...' : 'Simpan'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingSenator(null)}
+                            className="min-h-[40px] px-4 py-2 border border-surface-border hover:bg-surface-muted text-xs font-semibold rounded-lg"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap gap-1.5">
+                          {senator.alatKelengkapan.map((alkel) => (
+                            <span
+                              key={alkel}
+                              className="px-2 py-0.5 rounded bg-navy-subtle text-[11px] font-semibold text-navy"
+                            >
+                              {alkel}
+                            </span>
+                          ))}
+                        </div>
+                        <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                          {senator.bio}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-        {/* TAB: DISPLAY TV (DIGITAL SIGNAGE) */}
-        {activeTab === 'signage' && (
-          <SignageTab
-            items={signageItems}
-            setItems={setSignageItems}
-            settings={signageSettings}
-            setSettings={setSignageSettings}
-            onNotify={notify}
-          />
-        )}
+          {/* TAB 4: INVENTARIS KANTOR */}
+          {activeTab === 'inventaris' && (
+            <InventoryTab
+              items={inventoryItems}
+              setItems={setInventoryItems}
+              checkReports={checkReports}
+              setCheckReports={setCheckReports}
+              needsTableSetup={inventoryNeedsSetup}
+              onNotify={notify}
+            />
+          )}
+
+          {/* TAB 5: KEBERSIHAN KANTOR */}
+          {activeTab === 'kebersihan' && (
+            <CleaningTab
+              tasks={cleaningTasks}
+              setTasks={setCleaningTasks}
+              checkReports={cleaningReports}
+              setCheckReports={setCleaningReports}
+              needsTableSetup={cleaningNeedsSetup}
+              onNotify={notify}
+            />
+          )}
+
+          {/* TAB 6: DISPLAY TV */}
+          {activeTab === 'signage' && (
+            <SignageTab
+              items={signageItems}
+              setItems={setSignageItems}
+              settings={signageSettings}
+              setSettings={setSignageSettings}
+              onNotify={notify}
+            />
+          )}
         </div>
       </div>
 
-      {/* Popup Modal: Tambah Berita / Pengumuman Baru */}
+      {/* Modal: Tambah Berita / Pengumuman Baru */}
       <AnimatePresence>
         {showNewPostForm && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.18 }}
             onClick={closeNewPostModal}
-            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-navy-dark/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-post-modal-title"
           >
             <motion.div
-              initial={{ opacity: 0, y: 18, scale: 0.97 }}
+              initial={{ opacity: 0, y: 14, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.97 }}
-              transition={{ duration: 0.24, ease: EASE_EXECUTIVE }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: EASE_EXECUTIVE }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-2xl max-h-[92svh] bg-white rounded-2xl shadow-elevated flex flex-col overflow-hidden"
+              className="relative w-full max-w-2xl max-h-[92svh] bg-white rounded-xl shadow-elevated flex flex-col overflow-hidden"
             >
-              {/* Modal Header */}
-              <div className="bg-navy text-white px-6 py-5 flex items-start justify-between gap-4 shrink-0">
+              <div className="bg-navy-dark text-white px-6 py-4 flex items-start justify-between gap-4 shrink-0 border-b-2 border-gold">
                 <div>
-                  <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#E6CAA8]">
-                    <span className="w-4 h-[1.5px] bg-[#D9B182]" />
-                    <span>CMS Publikasi Humas</span>
-                  </div>
+                  <div className="text-xs font-semibold text-gold-warm">CMS Publikasi Humas</div>
                   <h3
                     id="new-post-modal-title"
-                    className="mt-1 text-lg font-extrabold tracking-tight text-white"
+                    className="mt-0.5 font-serif text-lg font-semibold text-white"
                   >
                     Tambah Berita / Pengumuman Baru
                   </h3>
@@ -958,46 +1147,47 @@ export function AdminDashboardClient({
                   type="button"
                   onClick={closeNewPostModal}
                   aria-label="Tutup form tambah berita"
-                  className="p-2 rounded-lg bg-navy-dark hover:bg-navy-light text-stone-200 hover:text-white transition-colors shrink-0"
+                  className="min-w-[40px] min-h-[40px] rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0"
                 >
-                  <X className="w-4 h-4" strokeWidth={1.75} />
+                  <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Modal Body Form */}
-              <form
-                onSubmit={handleCreatePost}
-                className="p-6 overflow-y-auto flex-1 space-y-4"
-              >
+              <form onSubmit={handleCreatePost} className="p-6 overflow-y-auto flex-1 space-y-4">
                 {postFormError && (
-                  <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs font-medium text-status-red">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-lg bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs font-medium text-status-red"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{postFormError}</span>
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
+                    <label htmlFor="post-title" className="block text-xs font-semibold text-navy">
                       Judul Berita
                     </label>
                     <input
+                      id="post-title"
                       type="text"
                       required
                       placeholder="Masukkan judul berita..."
                       value={postTitle}
                       onChange={(e) => setPostTitle(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy"
+                      className="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-surface-border rounded-lg focus:border-navy"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
+                    <label htmlFor="post-category" className="block text-xs font-semibold text-navy">
                       Kategori
                     </label>
                     <select
+                      id="post-category"
                       value={postCategory}
                       onChange={(e) => setPostCategory(e.target.value as PostCategory)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy"
+                      className="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-surface-border rounded-lg focus:border-navy"
                     >
                       {POST_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -1008,29 +1198,26 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
-                {/* Multi-Photo Uploader (Cocok untuk 4-5 Foto Slide IG) */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
-                      Upload Foto Berita (Bisa 4–5 Foto Sekaligus · Maks 10)
-                    </label>
+                    <span className="block text-xs font-semibold text-navy">
+                      Upload Foto Berita (Maksimal 10 Foto)
+                    </span>
                     {postPhotoFiles.length > 0 && (
-                      <span className="text-[11px] font-bold text-gold-dark tabular-nums">
+                      <span className="text-xs font-semibold text-gold-dark tabular-nums">
                         {postPhotoFiles.length} / 10 foto dipilih
                       </span>
                     )}
                   </div>
 
-                  <label className="flex flex-col items-center justify-center gap-2 px-4 py-5 border-2 border-dashed border-surface-border hover:border-navy/40 bg-surface-muted/40 hover:bg-surface-muted rounded-xl cursor-pointer transition-colors text-center">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-surface-border flex items-center justify-center text-navy shadow-sm">
-                      <Upload className="w-5 h-5 text-gold-dark" strokeWidth={1.75} />
-                    </div>
+                  <label className="flex flex-col items-center justify-center gap-2 px-4 py-5 border border-dashed border-navy/30 hover:border-navy bg-surface-muted/50 hover:bg-surface-muted rounded-lg cursor-pointer transition-colors text-center">
+                    <Upload className="w-5 h-5 text-gold-dark" strokeWidth={1.75} aria-hidden="true" />
                     <div className="space-y-0.5">
-                      <div className="text-xs font-bold text-navy">
-                        Klik untuk pilih 1 atau banyak foto sekaligus
+                      <div className="text-xs font-semibold text-navy">
+                        Pilih satu atau beberapa foto sekaligus
                       </div>
                       <div className="text-[11px] text-ink-muted">
-                        JPG, PNG, WEBP · Maks 8 MB/foto · Foto pertama otomatis jadi Cover (slide 1)
+                        JPG, PNG, WEBP (maks. 8 MB/foto). Foto pertama otomatis menjadi sampul.
                       </div>
                     </div>
                     <input
@@ -1047,7 +1234,7 @@ export function AdminDashboardClient({
                       {postPhotoFiles.map((item, idx) => (
                         <div
                           key={item.previewUrl}
-                          className="relative group rounded-xl overflow-hidden border border-surface-border bg-navy-dark aspect-[4/5]"
+                          className="relative group rounded-lg overflow-hidden border border-surface-border bg-navy-dark aspect-[4/5]"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
@@ -1062,9 +1249,9 @@ export function AdminDashboardClient({
                             type="button"
                             onClick={() => handleRemovePostPhoto(idx)}
                             aria-label={`Hapus foto ${idx + 1}`}
-                            className="absolute top-1.5 right-1.5 p-1 rounded bg-red-600 hover:bg-red-700 text-white shadow"
+                            className="absolute top-1.5 right-1.5 p-1 rounded bg-red-600 hover:bg-red-700 text-white"
                           >
-                            <X className="w-3 h-3" strokeWidth={2.25} />
+                            <X className="w-3 h-3" strokeWidth={2.25} aria-hidden="true" />
                           </button>
                           {postPhotoFiles.length > 1 && (
                             <div className="absolute bottom-1.5 inset-x-1.5 flex items-center justify-between gap-1">
@@ -1073,18 +1260,18 @@ export function AdminDashboardClient({
                                 disabled={idx === 0}
                                 onClick={() => handleMovePostPhoto(idx, -1)}
                                 aria-label="Geser ke kiri"
-                                className="p-1 rounded bg-white/90 hover:bg-white disabled:opacity-35 text-navy shadow"
+                                className="p-1 rounded bg-white/95 hover:bg-white disabled:opacity-35 text-navy"
                               >
-                                <ChevronLeft className="w-3 h-3" strokeWidth={2.25} />
+                                <ChevronLeft className="w-3 h-3" strokeWidth={2.25} aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
                                 disabled={idx === postPhotoFiles.length - 1}
                                 onClick={() => handleMovePostPhoto(idx, 1)}
                                 aria-label="Geser ke kanan"
-                                className="p-1 rounded bg-white/90 hover:bg-white disabled:opacity-35 text-navy shadow"
+                                className="p-1 rounded bg-white/95 hover:bg-white disabled:opacity-35 text-navy"
                               >
-                                <ChevronRight className="w-3 h-3" strokeWidth={2.25} />
+                                <ChevronRight className="w-3 h-3" strokeWidth={2.25} aria-hidden="true" />
                               </button>
                             </div>
                           )}
@@ -1093,11 +1280,14 @@ export function AdminDashboardClient({
                     </div>
                   ) : (
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-ink-muted">
-                      <span className="shrink-0">Atau pakai foto bawaan:</span>
+                      <label htmlFor="post-default-thumb" className="shrink-0">
+                        Atau pakai foto bawaan:
+                      </label>
                       <select
+                        id="post-default-thumb"
                         value={postThumb}
                         onChange={(e) => setPostThumb(e.target.value)}
-                        className="flex-1 px-3 py-2 text-xs bg-white border border-surface-border rounded-lg text-ink"
+                        className="flex-1 min-h-[38px] px-3 py-1.5 text-xs bg-white border border-surface-border rounded-lg text-ink"
                       >
                         <option value="/images/news/sosialisasi-1.jpg">Sosialisasi Kantor</option>
                         <option value="/images/news/kota_sorong.jpg">Kota Sorong</option>
@@ -1111,13 +1301,14 @@ export function AdminDashboardClient({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
+                    <label htmlFor="post-senator" className="block text-xs font-semibold text-navy">
                       Tautan Senator
                     </label>
                     <select
+                      id="post-senator"
                       value={postSenatorId}
                       onChange={(e) => setPostSenatorId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy"
+                      className="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-surface-border rounded-lg focus:border-navy"
                     >
                       <option value="">Tidak ditautkan</option>
                       {senators.map((s) => (
@@ -1128,45 +1319,48 @@ export function AdminDashboardClient({
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
+                    <label htmlFor="post-status" className="block text-xs font-semibold text-navy">
                       Status Publikasi
                     </label>
                     <select
+                      id="post-status"
                       value={postStatus}
                       onChange={(e) => setPostStatus(e.target.value as PostStatus)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy"
+                      className="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-surface-border rounded-lg focus:border-navy"
                     >
-                      <option value="published">Published</option>
+                      <option value="published">Terbit (Published)</option>
                       <option value="draft">Draft</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
-                    Ringkasan Singkat (Excerpt)
+                  <label htmlFor="post-excerpt" className="block text-xs font-semibold text-navy">
+                    Ringkasan Singkat
                   </label>
                   <input
+                    id="post-excerpt"
                     type="text"
                     required
-                    placeholder="Tulis ringkasan singkat 1–2 kalimat..."
+                    placeholder="Tulis ringkasan singkat 1 sampai 2 kalimat..."
                     value={postExcerpt}
                     onChange={(e) => setPostExcerpt(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy"
+                    className="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-surface-border rounded-lg focus:border-navy"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
+                  <label htmlFor="post-content" className="block text-xs font-semibold text-navy">
                     Isi Berita Lengkap
                   </label>
                   <textarea
+                    id="post-content"
                     rows={5}
                     required
-                    placeholder="Tulis isi berita lengkap (bisa copy-paste caption Instagram)..."
+                    placeholder="Tulis isi berita lengkap..."
                     value={postContent}
                     onChange={(e) => setPostContent(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-surface-border rounded-lg focus:border-navy"
                   />
                 </div>
 
@@ -1174,14 +1368,14 @@ export function AdminDashboardClient({
                   <button
                     type="button"
                     onClick={closeNewPostModal}
-                    className="px-4 py-2.5 border border-surface-border hover:bg-surface-muted text-ink text-xs font-semibold rounded-xl transition-colors"
+                    className="min-h-[42px] px-4 py-2 border border-surface-border hover:bg-surface-muted text-ink text-xs font-semibold rounded-lg transition-colors"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={savingPost}
-                    className="px-5 py-2.5 bg-navy hover:bg-navy-light disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+                    className="min-h-[42px] px-5 py-2 bg-navy hover:bg-navy-light disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
                   >
                     {savingPost ? 'Mengunggah & Menyimpan...' : 'Simpan Berita'}
                   </button>

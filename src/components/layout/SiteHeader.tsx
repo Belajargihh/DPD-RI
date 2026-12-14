@@ -23,6 +23,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('beranda');
   const scrollLockUntilRef = useRef(0);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const isHome = pathname === '/';
   const isStandaloneRoute =
@@ -42,8 +43,6 @@ export function SiteHeader() {
       setScrolled(y > 60);
 
       if (!isHome) return;
-
-      // Avoid flickering active underlines across intermediate sections during click-scroll
       if (performance.now() < scrollLockUntilRef.current) return;
 
       if (y < 140) {
@@ -78,7 +77,6 @@ export function SiteHeader() {
     };
   }, [isHome, isStandaloneRoute]);
 
-  // Smooth scroll if user arrived on `/` with a hash like `/#profil`
   useEffect(() => {
     if (!isHome || isStandaloneRoute) return;
     const hash = window.location.hash.replace('#', '');
@@ -91,6 +89,18 @@ export function SiteHeader() {
       return () => window.clearTimeout(timer);
     }
   }, [isHome, isStandaloneRoute]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   if (isStandaloneRoute) return null;
 
@@ -114,47 +124,39 @@ export function SiteHeader() {
         isHome ? 'fixed top-0 inset-x-0' : 'sticky top-0'
       } z-40 transition-[background-color,border-color,box-shadow] duration-200 ${
         isTransparent
-          ? 'bg-transparent border-b border-transparent'
-          : 'bg-white/95 backdrop-blur-md border-b border-surface-border/90 shadow-sm'
+          ? 'bg-navy-dark/35 border-b border-white/15'
+          : 'bg-white/95 backdrop-blur-md border-b border-surface-border shadow-card'
       }`}
     >
       {/* Slim Official Republic Bar */}
       <div
         className={`text-[11px] transition-colors duration-200 ${
           isTransparent
-            ? 'bg-transparent text-white/90 border-b border-white/15 [text-shadow:0_1px_4px_rgba(0,0,0,0.45)]'
-            : 'bg-navy-dark text-stone-300 border-b border-white/10'
+            ? 'bg-navy-dark/45 text-white/95 border-b border-white/15'
+            : 'bg-navy-dark text-stone-200 border-b border-white/10'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-7 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-4 h-[1.5px] bg-[#E6CAA8] shrink-0" />
-            <span className="font-medium text-white/95 truncate">
+            <span className="w-4 h-[2px] bg-gold shrink-0" aria-hidden="true" />
+            <span className="font-medium text-white truncate">
               Portal Resmi Kantor Perwakilan DPD RI Provinsi Papua Barat Daya
             </span>
           </div>
-          <div className="hidden md:flex items-center gap-5 shrink-0">
+          <div className="hidden md:flex items-center gap-4 shrink-0">
             <SocialLinks compact />
-            <span className="h-3 w-px bg-white/20" />
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 text-white/90 hover:text-white transition-colors font-medium"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#E6CAA8]" strokeWidth={1.6} />
-              <span>Portal Dashboard</span>
-            </Link>
           </div>
         </div>
       </div>
 
-      {/* Main Slim Navbar */}
+      {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="h-[58px] flex items-center justify-between gap-4">
-          {/* Brand Identity — Borderless & Stable */}
+        <div className="h-16 flex items-center justify-between gap-4">
+          {/* Brand Identity */}
           <Link
             href="/#beranda"
             onClick={(e) => handleSectionClick(e, 'beranda')}
-            className="flex items-center gap-2.5 min-w-0 group"
+            className="flex items-center gap-2.5 min-w-0 group rounded-md"
           >
             <div className="w-9 h-9 flex items-center justify-center shrink-0">
               <Image
@@ -168,27 +170,23 @@ export function SiteHeader() {
             </div>
             <div className="leading-tight min-w-0">
               <div
-                className={`text-[13.5px] sm:text-sm font-extrabold tracking-[-0.015em] truncate transition-colors duration-200 ${
-                  isTransparent
-                    ? 'text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]'
-                    : 'text-navy'
+                className={`font-serif text-[15px] sm:text-base font-semibold tracking-[-0.01em] truncate transition-colors duration-200 ${
+                  isTransparent ? 'text-white' : 'text-navy'
                 }`}
               >
                 DPD RI Papua Barat Daya
               </div>
               <div
-                className={`text-[10.5px] sm:text-[11px] font-medium truncate transition-colors duration-200 ${
-                  isTransparent
-                    ? 'text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.45)]'
-                    : 'text-ink-muted'
+                className={`text-[11px] font-medium truncate transition-colors duration-200 ${
+                  isTransparent ? 'text-white/90' : 'text-ink-muted'
                 }`}
               >
-                Kantor Perwakilan Provinsi Papua Barat Daya
+                Kantor Perwakilan Kota Sorong
               </div>
             </div>
           </Link>
 
-          {/* Desktop Navigation — Stable GPU ScaleX Underline */}
+          {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi Utama">
             {NAV_LINKS.map((item) => {
               const active = isHome
@@ -199,11 +197,12 @@ export function SiteHeader() {
                   key={item.id}
                   href={item.href}
                   onClick={(e) => handleSectionClick(e, item.id)}
-                  className={`relative px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative px-3.5 py-2.5 text-[13.5px] font-semibold transition-colors duration-200 rounded-md ${
                     isTransparent
                       ? active
-                        ? 'text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]'
-                        : 'text-white/85 hover:text-white [text-shadow:0_1px_5px_rgba(0,0,0,0.45)]'
+                        ? 'text-white'
+                        : 'text-white/85 hover:text-white'
                       : active
                       ? 'text-navy'
                       : 'text-ink-secondary hover:text-navy'
@@ -212,8 +211,8 @@ export function SiteHeader() {
                   {item.label}
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute bottom-0 left-3.5 right-3.5 h-[2px] origin-center transition-[transform,opacity] duration-200 ${
-                      isTransparent ? 'bg-[#E6CAA8]' : 'bg-gold'
+                    className={`pointer-events-none absolute bottom-1 left-3.5 right-3.5 h-[2px] origin-center transition-[transform,opacity] duration-200 ${
+                      isTransparent ? 'bg-gold-warm' : 'bg-gold'
                     } ${active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'}`}
                   />
                 </Link>
@@ -221,32 +220,35 @@ export function SiteHeader() {
             })}
           </nav>
 
-          {/* Actions — Portal Dashboard visible on both mobile and desktop */}
+          {/* Actions */}
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-navy hover:bg-navy-light text-white text-[11.5px] sm:text-[12.5px] font-semibold rounded-lg shadow-sm transition-colors duration-200 whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-4 py-2 bg-navy hover:bg-navy-light active:bg-navy-dark text-white text-xs font-semibold rounded-lg transition-colors duration-200 whitespace-nowrap"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#E6CAA8] shrink-0" strokeWidth={1.75} />
-              <span>Portal Dashboard</span>
+              <ShieldCheck className="w-4 h-4 text-gold-warm shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>Portal Staf</span>
             </Link>
 
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className={`lg:hidden p-2.5 rounded-lg transition-colors ${
+              className={`lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 isTransparent
-                  ? 'text-white hover:bg-white/10'
-                  : 'border border-surface-border text-ink hover:bg-surface-muted'
+                  ? 'text-white border border-white/30 hover:bg-white/15'
+                  : 'border border-surface-border text-navy hover:bg-surface-muted'
               }`}
-              aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
+              aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
             >
               {mobileOpen ? (
-                <X className="w-5 h-5" strokeWidth={1.5} />
+                <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               ) : (
-                <Menu className="w-5 h-5" strokeWidth={1.5} />
+                <Menu className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               )}
+              <span>{mobileOpen ? 'Tutup' : 'Menu'}</span>
             </button>
           </div>
         </div>
@@ -254,8 +256,11 @@ export function SiteHeader() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-surface-border bg-white shadow-elevated">
-          <div className="px-4 py-4 space-y-1">
+        <div
+          id="mobile-nav-drawer"
+          className="lg:hidden border-t border-surface-border bg-white shadow-elevated"
+        >
+          <nav className="px-4 py-4 space-y-1" aria-label="Navigasi Seluler">
             {NAV_LINKS.map((item) => {
               const active = isHome
                 ? activeSection === item.id
@@ -265,28 +270,28 @@ export function SiteHeader() {
                   key={item.id}
                   href={item.href}
                   onClick={(e) => handleSectionClick(e, item.id)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-navy-subtle text-navy'
+                      ? 'bg-navy-subtle text-navy border-l-2 border-gold'
                       : 'text-ink-secondary hover:bg-surface-muted hover:text-navy'
                   }`}
                 >
                   <span>{item.label}</span>
-                  {active && <span className="w-4 h-[2px] bg-gold" />}
                 </Link>
               );
             })}
-            <div className="pt-3 mt-3 border-t border-surface-border flex flex-col gap-2">
+            <div className="pt-3 mt-3 border-t border-surface-border">
               <Link
                 href="/admin"
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-navy text-white text-sm font-semibold rounded-xl"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-navy hover:bg-navy-light text-white text-sm font-semibold rounded-lg transition-colors"
               >
-                <ShieldCheck className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.75} />
-                <span>Masuk Portal Dashboard</span>
+                <ShieldCheck className="w-4 h-4 text-gold-warm" strokeWidth={1.75} aria-hidden="true" />
+                <span>Masuk Portal Staf</span>
               </Link>
             </div>
-          </div>
+          </nav>
         </div>
       )}
     </header>

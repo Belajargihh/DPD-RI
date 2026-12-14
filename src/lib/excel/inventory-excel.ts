@@ -535,7 +535,7 @@ export async function exportMonthlyReportsToExcel(
   addTitleHeader(
     summarySheet,
     'I',
-    `REKAP BULANAN PENGECEKAN INVENTARIS KANTOR — ${monthLabel.toUpperCase()}`
+    `REKAP BULANAN PENGECEKAN INVENTARIS KANTOR: ${monthLabel.toUpperCase()}`
   );
 
   summarySheet.mergeCells('A5:I5');

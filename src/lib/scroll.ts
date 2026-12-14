@@ -47,7 +47,7 @@ export function scrollToSection(sectionId: string, headerOffset = 84) {
   const distance = targetY - startY;
   if (Math.abs(distance) < 4) return;
 
-  // Snappy responsive duration — starts moving immediately on frame 1
+  // Snappy responsive duration: starts moving immediately on frame 1
   const duration = Math.min(620, Math.max(360, Math.abs(distance) * 0.22));
   const startTime = performance.now();
 

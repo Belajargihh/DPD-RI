@@ -19,7 +19,7 @@ import {
   X,
   Save,
   Loader2,
-  Sparkles,
+  Info,
   Play,
   SkipForward,
   RefreshCw,
@@ -191,7 +191,7 @@ export function SignageTab({
         return;
       }
       setSettings(json.data as SignageSettings);
-      onNotify('Pengaturan tersimpan — Layar TV langsung sinkron real-time!');
+      onNotify('Pengaturan tersimpan. Layar TV langsung sinkron secara real-time.');
     } catch {
       onNotify('Gagal menghubungi server.');
     } finally {
@@ -410,7 +410,7 @@ export function SignageTab({
           prev.map((row) => (row.id === item.id ? (json.data as SignageItem) : row))
         );
         onNotify(
-          `"${item.title}" ${!item.isActive ? 'diaktifkan' : 'dinonaktifkan'} — layar TV otomatis menyesuaikan.`
+          `"${item.title}" ${!item.isActive ? 'diaktifkan' : 'dinonaktifkan'}. Layar TV otomatis menyesuaikan.`
         );
       }
     } finally {
@@ -692,7 +692,7 @@ export function SignageTab({
 
           <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-muted/60 border border-surface-border cursor-pointer">
             <div className="flex items-start gap-2.5 min-w-0">
-              <Sparkles className="w-4 h-4 text-gold-dark shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-gold-dark shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <div className="text-xs font-bold text-navy">Widget Petugas Piket</div>
                 <p className="text-[11px] text-ink-secondary mt-0.5">
@@ -902,7 +902,7 @@ export function SignageTab({
       {modalOpen && (
         <div
           onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-navy-dark/70 flex items-center justify-center p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1002,7 +1002,7 @@ export function SignageTab({
                       rows={3}
                       value={formSubtitle}
                       onChange={(e) => setFormSubtitle(e.target.value)}
-                      placeholder="Contoh: Rapat Koordinasi & Penyerapan Aspirasi Daerah — Ruang Aula Lt. 1, Pukul 10.00 WIT"
+                      placeholder="Contoh: Rapat Koordinasi & Penyerapan Aspirasi Daerah (Ruang Aula Lt. 1, Pukul 10.00 WIT)"
                       className="w-full px-3.5 py-2.5 text-sm bg-surface-muted/50 focus:bg-white border border-surface-border rounded-xl focus:outline-none focus:border-navy"
                     />
                   </div>

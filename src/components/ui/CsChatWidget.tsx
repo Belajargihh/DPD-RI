@@ -9,7 +9,6 @@ import {
   X,
   Send,
   RotateCcw,
-  ArrowUpRight,
   Lock,
   Maximize2,
   Minimize2,
@@ -569,13 +568,12 @@ export function CsChatWidget() {
                     <span className="text-[13.5px] font-extrabold text-white truncate">
                       Layanan Informasi
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-gold text-[9px] font-extrabold uppercase tracking-wider text-white shrink-0">
+                    <span className="px-1.5 py-0.5 rounded bg-gold-warm text-[10px] font-bold text-navy-dark shrink-0">
                       DPD RI
                     </span>
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-stone-300 truncate">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                    <span className="truncate">Kantor Perwakilan Papua Barat Daya</span>
+                  <div className="mt-0.5 text-[11px] text-stone-200 truncate">
+                    Kantor Perwakilan Papua Barat Daya
                   </div>
                 </div>
               </div>
@@ -631,7 +629,7 @@ export function CsChatWidget() {
             {/* Chat Messages Body (Scrollbar Hidden for Clean Look) */}
             <div
               ref={messagesContainerRef}
-              className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5 bg-surface-muted/35 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5 bg-surface-muted/40"
             >
               {messages.map((msg) => {
                 const isUser = msg.role === 'user';
@@ -654,10 +652,9 @@ export function CsChatWidget() {
                       <button
                         type="button"
                         onClick={() => handleAction(msg.action!)}
-                        className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-subtle hover:bg-navy text-navy hover:text-white border border-surface-border text-xs font-bold transition-colors"
+                        className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-subtle hover:bg-navy text-navy hover:text-white border border-surface-border text-xs font-semibold transition-colors"
                       >
                         <span>{msg.action.label}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
                     )}
                   </div>
@@ -681,11 +678,9 @@ export function CsChatWidget() {
               )}
 
               {loading && (
-                <div className="flex items-start">
-                  <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white border border-surface-border shadow-card flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold animate-bounce [animation-delay:-0.2s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold animate-bounce [animation-delay:-0.1s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold animate-bounce" />
+                <div className="flex items-start" role="status" aria-live="polite">
+                  <div className="px-3.5 py-2.5 rounded-xl rounded-bl-sm bg-white border border-surface-border text-xs font-medium text-ink-secondary">
+                    Menyusun jawaban...
                   </div>
                 </div>
               )}
@@ -720,26 +715,25 @@ export function CsChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* Floating Toggle Button — Automatically Hidden While Chat Panel Is Open */}
+      {/* Floating Toggle Button */}
       <AnimatePresence>
         {!open && (
           <motion.button
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.95 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.18, ease: EASE_EXECUTIVE }}
             type="button"
             onClick={openPanel}
             aria-label="Buka Layanan Informasi DPD RI"
-            className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-navy hover:bg-navy-light text-white shadow-elevated transition-colors duration-200 group"
+            className="fixed bottom-5 right-5 z-40 min-h-[48px] inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light active:bg-navy-dark text-white shadow-elevated transition-colors duration-200"
           >
-            <span className="relative flex items-center justify-center w-7 h-7 rounded-lg bg-navy-dark">
-              <MessageSquareText className="w-4 h-4 text-[#E6CAA8]" strokeWidth={1.85} />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-navy" />
+            <span className="flex items-center justify-center w-7 h-7 rounded-md bg-navy-dark" aria-hidden="true">
+              <MessageSquareText className="w-4 h-4 text-gold-warm" strokeWidth={1.85} />
             </span>
             <div className="text-left leading-tight hidden sm:block pr-1">
-              <div className="text-xs font-extrabold text-white">Pusat Informasi</div>
-              <div className="text-[10px] text-stone-300 font-medium">Layanan Publik PBD</div>
+              <div className="text-xs font-bold text-white">Pusat Informasi</div>
+              <div className="text-[11px] text-stone-200 font-medium">Layanan Publik PBD</div>
             </div>
           </motion.button>
         )}

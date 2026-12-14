@@ -243,7 +243,7 @@ export async function POST(request: NextRequest) {
       const list = senators
         .map(
           (s) =>
-            `- **${s.memberCode} — ${s.name}**\n  - Alat Kelengkapan: *${s.alatKelengkapan.join(', ')}*\n  - Fokus: ${s.focusAreas.slice(0, 2).join(', ')}`
+            `- **${s.memberCode}: ${s.name}**\n  - Alat Kelengkapan: *${s.alatKelengkapan.join(', ')}*\n  - Fokus: ${s.focusAreas.slice(0, 2).join(', ')}`
         )
         .join('\n');
       return NextResponse.json({
@@ -292,7 +292,7 @@ export async function POST(request: NextRequest) {
     // Penjelasan umum tentang DPD RI, tugas, fungsi, dan pasal konstitusi
     return NextResponse.json({
       reply:
-        '### Mengenal DPD RI (Pasal 22C & 22D UUD NRI 1945)\n\n**Dewan Perwakilan Daerah Republik Indonesia (DPD RI)** adalah lembaga tinggi negara non-partai yang mewakili kepentingan seluruh provinsi secara setara (**4 Senator independen** per provinsi, total 152 anggota dari 38 provinsi).\n\n1. **Legislasi Daerah** — mengajukan & membahas RUU otonomi daerah dan hubungan pusat–daerah.\n2. **Pertimbangan Anggaran** — memberi pertimbangan atas RUU APBN, pajak, pendidikan, dan dana perimbangan.\n3. **Pengawasan** — mengawasi pelaksanaan UU otonomi daerah, dana Otsus, dan pengelolaan SDA.',
+        '### Mengenal DPD RI (Pasal 22C & 22D UUD NRI 1945)\n\n**Dewan Perwakilan Daerah Republik Indonesia (DPD RI)** adalah lembaga tinggi negara non-partai yang mewakili kepentingan seluruh provinsi secara setara (**4 Senator independen** per provinsi, total 152 anggota dari 38 provinsi).\n\n1. **Legislasi Daerah:** mengajukan & membahas RUU otonomi daerah dan hubungan pusat-daerah.\n2. **Pertimbangan Anggaran:** memberi pertimbangan atas RUU APBN, pajak, pendidikan, dan dana perimbangan.\n3. **Pengawasan:** mengawasi pelaksanaan UU otonomi daerah, dana Otsus, dan pengelolaan SDA.',
       action: { type: 'scroll', target: 'profil', label: 'Baca Profil Kantor Lengkap' },
       mode: 'guided-service',
     });

@@ -1,72 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Expand, ChevronLeft, ChevronRight } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
-
-function ensureMinimumItems(items: string[], minCount = 5): string[] {
-  if (items.length === 0) return [];
-  const result = [...items];
-  while (result.length < minCount) {
-    result.push(...items);
-  }
-  return result;
-}
-
-function MarqueeRow({
-  items,
-  direction,
-  title,
-  onSelect,
-}: {
-  items: string[];
-  direction: 'left' | 'right';
-  title: string;
-  onSelect: (url: string) => void;
-}) {
-  const segment = useMemo(() => ensureMinimumItems(items, 5), [items]);
-
-  return (
-    <div className="group/row relative overflow-hidden gallery-mask-edges py-1">
-      <div
-        className={`flex w-max will-change-transform ${
-          direction === 'left' ? 'gallery-marquee-left' : 'gallery-marquee-right'
-        } group-hover/row:[animation-play-state:paused]`}
-      >
-        {[0, 1].map((copyIdx) => (
-          <div
-            key={copyIdx}
-            aria-hidden={copyIdx === 1}
-            className="flex shrink-0 items-center gap-4 pr-4"
-          >
-            {segment.map((url, idx) => (
-              <button
-                key={`${copyIdx}-${url}-${idx}`}
-                type="button"
-                tabIndex={copyIdx === 1 ? -1 : 0}
-                onClick={() => onSelect(url)}
-                className="group relative w-[250px] sm:w-[300px] lg:w-[330px] aspect-[16/10] shrink-0 overflow-hidden rounded-xl border border-surface-border bg-white shadow-card hover:shadow-card-hover transition-all duration-300 text-left"
-              >
-                <Image
-                  src={url}
-                  alt={`${title} - Foto ${idx + 1}`}
-                  fill
-                  sizes="(max-width: 640px) 250px, (max-width: 1024px) 300px, 330px"
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute bottom-2.5 right-2.5 p-2 rounded-lg bg-navy/85 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Expand className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </span>
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function GalleryLightbox({
   images,
@@ -76,19 +14,6 @@ export function GalleryLightbox({
   title: string;
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
-  const { topRow, bottomRow } = useMemo(() => {
-    if (images.length === 0) return { topRow: [], bottomRow: [] };
-    if (images.length === 1) return { topRow: images, bottomRow: images };
-
-    const mid = Math.ceil(images.length / 2);
-    const first = images.slice(0, mid);
-    const second = images.slice(mid);
-    return {
-      topRow: first,
-      bottomRow: second.length > 0 ? second : [...first].reverse(),
-    };
-  }, [images]);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -111,39 +36,72 @@ export function GalleryLightbox({
 
   const activeImage = activeIndex !== null ? images[activeIndex] : null;
 
-  function openByUrl(url: string) {
-    const idx = images.indexOf(url);
-    setActiveIndex(idx >= 0 ? idx : 0);
-  }
-
   return (
     <div>
-      {/* 2-Row Opposite-Direction Marquee Gallery */}
-      <div className="space-y-4">
-        <MarqueeRow items={topRow} direction="left" title={title} onSelect={openByUrl} />
-        <MarqueeRow items={bottomRow} direction="right" title={title} onSelect={openByUrl} />
+      {/* Curated Editorial Photo Grid (Zero Infinite Marquee, Calm Rhythm) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {images.map((url, idx) => {
+          const isLead = idx === 0 && images.length >= 4;
+          return (
+            <button
+              key={`${url}-${idx}`}
+              type="button"
+              onClick={() => setActiveIndex(idx)}
+              aria-label={`Perbesar ${title} foto ${idx + 1} dari ${images.length}`}
+              className={`group relative overflow-hidden rounded-xl border border-surface-border bg-surface-soft text-left transition-shadow hover:shadow-card-hover ${
+                isLead
+                  ? 'sm:col-span-2 lg:col-span-2 lg:row-span-2 aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
+                  : 'aspect-[16/10]'
+              }`}
+            >
+              <Image
+                src={url}
+                alt={`${title} - Foto ${idx + 1}`}
+                fill
+                sizes={
+                  isLead
+                    ? '(max-width: 1024px) 100vw, 50vw'
+                    : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw'
+                }
+                className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-navy-dark/85 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+              >
+                <Expand className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Perbesar</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Lightbox Preview Modal */}
+      {/* Keyboard-Accessible Lightbox Modal */}
       <AnimatePresence>
         {activeImage && activeIndex !== null && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 bg-navy-dark/90 flex items-center justify-center p-4"
             onClick={() => setActiveIndex(null)}
             role="dialog"
             aria-modal="true"
+            aria-label={`Pratinjau foto ${activeIndex + 1} dari ${images.length}`}
           >
+            <div className="absolute top-4 left-4 sm:top-5 sm:left-6 px-3 py-1.5 rounded-md bg-white/15 text-white text-xs font-semibold tabular-nums">
+              Foto {activeIndex + 1} / {images.length}
+            </div>
+
             <button
               type="button"
               onClick={() => setActiveIndex(null)}
-              className="absolute top-5 right-5 p-2.5 rounded-xl bg-white text-ink hover:bg-stone-100 shadow-elevated z-10"
+              className="absolute top-4 right-4 sm:top-5 sm:right-6 min-w-[44px] min-h-[44px] rounded-lg bg-white text-navy hover:bg-surface-muted shadow-elevated z-10 inline-flex items-center justify-center"
               aria-label="Tutup pratinjau foto"
             >
-              <X className="w-5 h-5" strokeWidth={1.5} />
+              <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
             </button>
 
             {images.length > 1 && (
@@ -155,9 +113,9 @@ export function GalleryLightbox({
                     setActiveIndex((activeIndex - 1 + images.length) % images.length);
                   }}
                   aria-label="Foto sebelumnya"
-                  className="absolute left-4 sm:left-6 p-2.5 rounded-xl bg-white/95 hover:bg-white text-ink shadow-elevated z-10"
+                  className="absolute left-3 sm:left-6 min-w-[44px] min-h-[44px] rounded-lg bg-white hover:bg-surface-muted text-navy shadow-elevated z-10 inline-flex items-center justify-center"
                 >
-                  <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                  <ChevronLeft className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -166,23 +124,29 @@ export function GalleryLightbox({
                     setActiveIndex((activeIndex + 1) % images.length);
                   }}
                   aria-label="Foto berikutnya"
-                  className="absolute right-4 sm:right-6 p-2.5 rounded-xl bg-white/95 hover:bg-white text-ink shadow-elevated z-10"
+                  className="absolute right-3 sm:right-6 min-w-[44px] min-h-[44px] rounded-lg bg-white hover:bg-surface-muted text-navy shadow-elevated z-10 inline-flex items-center justify-center"
                 >
-                  <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
+                  <ChevronRight className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </>
             )}
 
             <motion.div
               key={activeImage}
-              initial={{ opacity: 0, scale: 0.96 }}
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.25, ease: EASE_EXECUTIVE }}
-              className="relative w-full max-w-4xl aspect-[16/10] bg-black rounded-2xl overflow-hidden shadow-elevated"
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: EASE_EXECUTIVE }}
+              className="relative w-full max-w-4xl aspect-[16/10] bg-black rounded-xl overflow-hidden shadow-elevated"
               onClick={(e) => e.stopPropagation()}
             >
-              <Image src={activeImage} alt={title} fill sizes="90vw" className="object-contain" />
+              <Image
+                src={activeImage}
+                alt={`${title} - Foto ${activeIndex + 1}`}
+                fill
+                sizes="90vw"
+                className="object-contain"
+              />
             </motion.div>
           </motion.div>
         )}

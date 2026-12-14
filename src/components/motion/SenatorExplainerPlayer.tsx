@@ -293,12 +293,12 @@ export function SenatorExplainerPlayer({
               type="button"
               onClick={handleTogglePlay}
               aria-label={paused ? 'Putar' : 'Jeda'}
-              className="w-8 h-8 rounded-lg bg-gold hover:bg-gold-dark text-white flex items-center justify-center shrink-0 transition-colors"
+              className="min-w-[40px] min-h-[40px] rounded-lg bg-gold-warm hover:bg-gold text-navy-dark flex items-center justify-center shrink-0 transition-colors"
             >
               {paused ? (
-                <Play className="w-3.5 h-3.5 fill-white ml-0.5" strokeWidth={1.75} />
+                <Play className="w-3.5 h-3.5 fill-navy-dark ml-0.5" strokeWidth={1.75} aria-hidden="true" />
               ) : (
-                <Pause className="w-3.5 h-3.5 fill-white" strokeWidth={1.75} />
+                <Pause className="w-3.5 h-3.5 fill-navy-dark" strokeWidth={1.75} aria-hidden="true" />
               )}
             </button>
             <button

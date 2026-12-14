@@ -159,7 +159,7 @@ export function exportMonthlyCleaningReportsToPdf(
   doc.setFontSize(9.5);
   doc.setTextColor(60, 60, 60);
   doc.text(
-    `REKAP BULANAN KEBERSIHAN & PIKET KANTOR — ${monthLabel.toUpperCase()}`,
+    `REKAP BULANAN KEBERSIHAN & PIKET KANTOR: ${monthLabel.toUpperCase()}`,
     pageWidth / 2,
     18.5,
     { align: 'center' }
