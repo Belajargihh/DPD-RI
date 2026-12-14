@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { InventoryCheckReport, InventoryItem } from '@/types/portal';
 
-function drawHeaderAndSignatures(
+function drawReportSection(
   doc: jsPDF,
   opts: {
     title: string;
@@ -10,8 +10,7 @@ function drawHeaderAndSignatures(
     metaLines: string[];
     inspectorLabel?: string;
   },
-  rows: (string | number)[][],
-  filename: string
+  rows: (string | number)[][]
 ) {
   const pageWidth = doc.internal.pageSize.getWidth(); // 210mm for A4 portrait
 
@@ -115,7 +114,20 @@ function drawHeaderAndSignatures(
   );
   doc.text(opts.inspectorLabel || 'Petugas Pemeriksa Inventaris', rightX, sigY + 4.5);
   doc.text('( ........................................ )', rightX, sigY + 22);
+}
 
+function drawHeaderAndSignatures(
+  doc: jsPDF,
+  opts: {
+    title: string;
+    subtitle: string;
+    metaLines: string[];
+    inspectorLabel?: string;
+  },
+  rows: (string | number)[][],
+  filename: string
+) {
+  drawReportSection(doc, opts, rows);
   doc.save(filename);
 }
 
@@ -188,4 +200,178 @@ export function exportWeeklyReportToPdf(report: InventoryCheckReport): void {
     rows,
     `cek-mingguan-${report.checkDate}-${report.inspectorName.toLowerCase().replace(/\s+/g, '-')}.pdf`
   );
+}
+
+const LONG_MONTHS_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+function formatMonthLabelPdf(monthKey: string): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const idx = Number(monthStr) - 1;
+  if (!yearStr || Number.isNaN(idx) || idx < 0 || idx > 11) return monthKey;
+  return `${LONG_MONTHS_ID[idx]} ${yearStr}`;
+}
+
+export function exportMonthlyReportsToPdf(
+  reports: InventoryCheckReport[],
+  monthKey: string
+): void {
+  if (reports.length === 0) return;
+
+  const sorted = [...reports].sort((a, b) => {
+    const cmp = a.checkDate.localeCompare(b.checkDate);
+    if (cmp !== 0) return cmp;
+    return a.createdAt.localeCompare(b.createdAt);
+  });
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const monthLabel = formatMonthLabelPdf(monthKey);
+
+  // Halaman 1: Ringkasan Bulanan
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(19, 34, 65);
+  doc.text('KANTOR PERWAKILAN DPD RI PROVINSI PAPUA BARAT DAYA', pageWidth / 2, 13, {
+    align: 'center',
+  });
+
+  doc.setFontSize(9.5);
+  doc.setTextColor(60, 60, 60);
+  doc.text(
+    `REKAP BULANAN PENGECEKAN INVENTARIS KANTOR — ${monthLabel.toUpperCase()}`,
+    pageWidth / 2,
+    18.5,
+    { align: 'center' }
+  );
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.text(
+    'Jl. Basuki Rahmat Km. 8, Kota Sorong, Provinsi Papua Barat Daya',
+    pageWidth / 2,
+    23,
+    { align: 'center' }
+  );
+
+  doc.setDrawColor(19, 34, 65);
+  doc.setLineWidth(0.5);
+  doc.line(10, 26, pageWidth - 10, 26);
+
+  doc.setFontSize(8);
+  doc.setTextColor(30, 30, 30);
+  doc.text(
+    `Periode: ${monthLabel}   |   Total Laporan Mingguan: ${sorted.length} pengecekan`,
+    10,
+    31
+  );
+
+  const summaryRows = sorted.map((r, idx) => {
+    const goodCount = r.entries.filter((e) => e.checked && e.condition === 'BAIK').length;
+    const problemCount = r.entries.length - goodCount;
+    return [
+      idx + 1,
+      r.checkDate,
+      r.weekLabel || '-',
+      r.inspectorName,
+      r.entries.length,
+      goodCount,
+      problemCount,
+      r.generalNotes || '-',
+    ];
+  });
+
+  autoTable(doc, {
+    startY: 35,
+    head: [
+      [
+        'No',
+        'Tanggal',
+        'Periode',
+        'Petugas',
+        'Total',
+        'Ada & Baik',
+        'Bermasalah',
+        'Catatan Umum',
+      ],
+    ],
+    body: summaryRows,
+    theme: 'grid',
+    styles: {
+      fontSize: 7.5,
+      cellPadding: 2,
+      textColor: [30, 30, 30],
+      valign: 'middle',
+      overflow: 'linebreak',
+    },
+    headStyles: {
+      fillColor: [19, 34, 65],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      halign: 'center',
+    },
+    columnStyles: {
+      0: { cellWidth: 9, halign: 'center' },
+      1: { cellWidth: 22, halign: 'center' },
+      2: { cellWidth: 32 },
+      3: { cellWidth: 28, fontStyle: 'bold' },
+      4: { cellWidth: 14, halign: 'center' },
+      5: { cellWidth: 18, halign: 'center' },
+      6: { cellWidth: 19, halign: 'center' },
+      7: { cellWidth: 48 },
+    },
+    margin: { left: 10, right: 10 },
+  });
+
+  // Halaman berikutnya: Detail tiap form mingguan
+  for (const report of sorted) {
+    doc.addPage();
+    const rows = report.entries.map((entry) => [
+      entry.itemNo,
+      entry.checked ? 'ADA' : 'BELUM',
+      entry.name,
+      entry.specification || '-',
+      `${entry.quantity} ${entry.unit}`,
+      entry.itemCode || 'Belum ada',
+      entry.condition,
+      entry.location || '-',
+      entry.notes || '-',
+    ]);
+
+    const goodCount = report.entries.filter((e) => e.checked && e.condition === 'BAIK').length;
+    const problemCount = report.entries.length - goodCount;
+
+    const metaLines = [
+      `Tanggal Cek: ${report.checkDate}   |   Petugas: ${report.inspectorName}`,
+      `Ada & Baik: ${goodCount} item   |   Bermasalah / Tidak Ada: ${problemCount} item   |   Total: ${report.entries.length} item`,
+    ];
+    if (report.generalNotes) {
+      metaLines.push(`Catatan Umum: ${report.generalNotes}`);
+    }
+
+    drawReportSection(
+      doc,
+      {
+        title: `LAPORAN PENGECEKAN MINGGUAN — ${report.weekLabel || report.checkDate}`,
+        subtitle: 'Jl. Basuki Rahmat Km. 8, Kota Sorong, Provinsi Papua Barat Daya',
+        metaLines,
+        inspectorLabel: `Pemeriksa: ${report.inspectorName}`,
+      },
+      rows
+    );
+  }
+
+  doc.save(`rekap-bulanan-inventaris-${monthKey}.pdf`);
 }

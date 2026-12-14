@@ -6,7 +6,7 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Download,
+  FileSpreadsheet,
   FileText,
   ExternalLink,
   CalendarCheck,
@@ -29,8 +29,15 @@ import { INVENTORY_CONDITIONS, INVENTORY_LOCATIONS, INVENTORY_UNITS } from '@/li
 import { formatIndonesianDate } from '@/lib/utils';
 import {
   exportInventoryItemsToPdf,
+  exportMonthlyReportsToPdf,
   exportWeeklyReportToPdf,
 } from '@/lib/pdf/inventory-pdf';
+import {
+  exportInventoryItemsToExcel,
+  exportMonthlyReportsToExcel,
+  exportWeeklyReportToExcel,
+  formatMonthKeyLabel,
+} from '@/lib/excel/inventory-excel';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 const SETUP_SQL_SNIPPET = `CREATE TABLE IF NOT EXISTS public.inventory_items (
@@ -127,6 +134,37 @@ export function InventoryTab({
   const [formNotes, setFormNotes] = useState('');
   const [savingForm, setSavingForm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
+
+  const availableMonths = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of checkReports) {
+      const key = (r.checkDate || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(key)) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([key, count]) => ({
+        key,
+        label: formatMonthKeyLabel(key),
+        count,
+      }));
+  }, [checkReports]);
+
+  const activeMonthKey = useMemo(() => {
+    if (selectedMonth && availableMonths.some((m) => m.key === selectedMonth)) {
+      return selectedMonth;
+    }
+    return availableMonths[0]?.key ?? '';
+  }, [selectedMonth, availableMonths]);
+
+  const monthlyReports = useMemo(() => {
+    if (!activeMonthKey) return [];
+    return checkReports.filter((r) => (r.checkDate || '').startsWith(activeMonthKey));
+  }, [checkReports, activeMonthKey]);
 
   const locationOptions = useMemo(() => {
     const set = new Set<string>(INVENTORY_LOCATIONS);
@@ -330,86 +368,53 @@ export function InventoryTab({
     setConfirmDelete({ type: 'item', item });
   }
 
-  function handleExportCsv() {
-    const headers = [
-      'No',
-      'Nama Barang',
-      'Merk/Type/Spesifikasi',
-      'Jumlah',
-      'Satuan',
-      'Kode Barang',
-      'Kondisi',
-      'Penempatan',
-      'Keterangan',
-    ];
-    const esc = (v: string | number | null | undefined) =>
-      `"${String(v ?? '').replace(/"/g, '""')}"`;
-
-    const rows = filteredItems.map((item) => [
-      item.itemNo,
-      esc(item.name),
-      esc(item.specification),
-      item.quantity,
-      esc(item.unit),
-      esc(item.itemCode),
-      esc(item.condition),
-      esc(item.location || '-'),
-      esc(item.notes),
-    ]);
-
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `inventaris-dpd-pbd-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  async function handleExportExcel() {
+    setExportingKey('master');
+    try {
+      await exportInventoryItemsToExcel(filteredItems);
+      onNotify(`Daftar inventaris (${filteredItems.length} item) berhasil di-export ke Excel (.xlsx).`);
+    } catch {
+      onNotify('Gagal membuat file Excel inventaris.');
+    } finally {
+      setExportingKey(null);
+    }
   }
 
-  function handleExportWeeklyCsv(report: InventoryCheckReport) {
-    const headers = [
-      'No',
-      'Status Cek',
-      'Nama Barang',
-      'Merk/Type/Spesifikasi',
-      'Jumlah',
-      'Satuan',
-      'Kode Barang',
-      'Kondisi',
-      'Penempatan',
-      'Keterangan',
-      'Tanggal Cek',
-      'Petugas Pemeriksa',
-    ];
-    const esc = (v: string | number | null | undefined) =>
-      `"${String(v ?? '').replace(/"/g, '""')}"`;
+  async function handleExportWeeklyExcel(report: InventoryCheckReport) {
+    setExportingKey(`weekly-${report.id}`);
+    try {
+      await exportWeeklyReportToExcel(report);
+      onNotify(
+        `Laporan cek tanggal ${formatIndonesianDate(report.checkDate)} berhasil di-export ke Excel (.xlsx).`
+      );
+    } catch {
+      onNotify('Gagal membuat file Excel mingguan.');
+    } finally {
+      setExportingKey(null);
+    }
+  }
 
-    const rows = report.entries.map((entry) => [
-      entry.itemNo,
-      entry.checked ? 'ADA / SUDAH DICEK' : 'BELUM DICEK',
-      esc(entry.name),
-      esc(entry.specification),
-      entry.quantity,
-      esc(entry.unit),
-      esc(entry.itemCode),
-      esc(entry.condition),
-      esc(entry.location || '-'),
-      esc(entry.notes),
-      esc(report.checkDate),
-      esc(report.inspectorName),
-    ]);
+  async function handleExportMonthlyExcel() {
+    if (!activeMonthKey || monthlyReports.length === 0) return;
+    setExportingKey('monthly');
+    try {
+      await exportMonthlyReportsToExcel(monthlyReports, activeMonthKey);
+      onNotify(
+        `Rekap Excel bulan ${formatMonthKeyLabel(activeMonthKey)} (${monthlyReports.length} tab form + 1 tab rekap) berhasil diunduh.`
+      );
+    } catch {
+      onNotify('Gagal membuat file Excel bulanan.');
+    } finally {
+      setExportingKey(null);
+    }
+  }
 
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `cek-mingguan-${report.checkDate}-${report.inspectorName
-      .toLowerCase()
-      .replace(/\s+/g, '-')}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  function handleExportMonthlyPdf() {
+    if (!activeMonthKey || monthlyReports.length === 0) return;
+    exportMonthlyReportsToPdf(monthlyReports, activeMonthKey);
+    onNotify(
+      `Rekap PDF bulan ${formatMonthKeyLabel(activeMonthKey)} (${monthlyReports.length} laporan mingguan) berhasil diunduh.`
+    );
   }
 
   async function handleCopySql() {
@@ -554,7 +559,58 @@ export function InventoryTab({
       )}
 
       {subTab === 'riwayat' ? (
-        <div className="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+        <div className="space-y-4">
+          {checkReports.length > 0 && availableMonths.length > 0 && (
+            <div className="bg-white border border-surface-border rounded-2xl p-4 sm:p-5 shadow-card flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div>
+                <div className="text-sm font-extrabold text-navy">
+                  Export Rekap Bulanan (Multi Tab Sheet)
+                </div>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Gabungkan semua pengecekan mingguan dalam 1 bulan ke 1 file Excel (.xlsx) —{' '}
+                  <strong className="text-navy">1 form = 1 tab sheet terpisah</strong> ditambah 1 tab{' '}
+                  <span className="font-semibold">Rekap Bulanan</span>.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <select
+                  value={activeMonthKey}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="px-3 py-2 text-xs font-bold text-navy bg-surface-muted/60 border border-surface-border rounded-xl focus:outline-none focus:border-navy"
+                >
+                  {availableMonths.map((m) => (
+                    <option key={m.key} value={m.key}>
+                      {m.label} ({m.count} laporan)
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={exportingKey === 'monthly' || monthlyReports.length === 0}
+                  onClick={handleExportMonthlyExcel}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+                >
+                  {exportingKey === 'monthly' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                  )}
+                  <span>Excel Bulanan (.xlsx)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={monthlyReports.length === 0}
+                  onClick={handleExportMonthlyPdf}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>PDF Bulanan</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
           {checkReports.length === 0 ? (
             <div className="p-10 text-center space-y-3">
               <CalendarCheck className="w-10 h-10 text-ink-muted mx-auto" strokeWidth={1.5} />
@@ -628,11 +684,16 @@ export function InventoryTab({
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleExportWeeklyCsv(report)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-surface-border hover:bg-surface-muted text-navy text-[11px] font-bold rounded-lg transition-colors"
+                            disabled={exportingKey === `weekly-${report.id}`}
+                            onClick={() => handleExportWeeklyExcel(report)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[11px] font-bold rounded-lg transition-colors"
                           >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Excel/CSV</span>
+                            {exportingKey === `weekly-${report.id}` ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <FileSpreadsheet className="w-3.5 h-3.5" />
+                            )}
+                            <span>Excel</span>
                           </button>
                           <button
                             type="button"
@@ -651,6 +712,7 @@ export function InventoryTab({
               </table>
             </div>
           )}
+          </div>
         </div>
       ) : (
         <>
@@ -723,11 +785,16 @@ export function InventoryTab({
             </button>
             <button
               type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold rounded-xl transition-colors"
+              disabled={exportingKey === 'master'}
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
             >
-              <Download className="w-4 h-4" strokeWidth={1.75} />
-              <span>Export CSV</span>
+              {exportingKey === 'master' ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="w-4 h-4" strokeWidth={1.75} />
+              )}
+              <span>Export Excel</span>
             </button>
           </div>
         </div>

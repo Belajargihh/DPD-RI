@@ -291,7 +291,7 @@ export function AdminDashboardClient({
     {
       key: 'inventaris',
       label: 'Inventaris Kantor',
-      subtitle: 'Cek fisik barang inventaris (BMN), centang verifikasi stok opname, dan ekspor CSV.',
+      subtitle: 'Cek fisik barang inventaris (BMN), laporan cek mingguan/bulanan, dan ekspor Excel & PDF.',
       icon: ClipboardCheck,
       badge: inventoryItems.length,
     },
@@ -640,7 +640,7 @@ export function AdminDashboardClient({
                 </div>
                 <div className="mt-3 text-sm font-extrabold text-navy">Inventaris Kantor (BMN)</div>
                 <p className="mt-1 text-xs text-ink-muted">
-                  Pantau kondisi aset kantor, laporan cek mingguan, dan ekspor PDF/CSV.
+                  Pantau kondisi aset kantor, laporan cek mingguan/bulanan, dan ekspor PDF/Excel.
                 </p>
               </button>
             </div>
