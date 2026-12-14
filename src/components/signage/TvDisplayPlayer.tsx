@@ -359,11 +359,11 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
               alt=""
               aria-hidden="true"
               className="absolute inset-0 w-full h-full object-cover object-center scale-110 pointer-events-none"
-              style={{ filter: 'blur(18px)' }}
+              style={{ filter: 'blur(14px)' }}
             />
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: 'rgba(9, 28, 42, 0.48)' }}
+              style={{ background: 'rgba(9, 28, 42, 0.30)' }}
             />
 
             {currentItem.type === 'video' ? (
@@ -391,6 +391,22 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                   onError={handleMediaError}
                   className="max-w-full max-h-full object-contain shadow-2xl"
                 />
+              </div>
+            ) : currentItem.mediaUrl.includes('/explainer/senators/') ? (
+              <div
+                className={`relative z-10 w-full h-full flex items-center justify-center ${
+                  hasRunningText ? 'pb-14' : ''
+                }`}
+              >
+                <div className="relative h-full aspect-[9/16] max-w-full shadow-2xl overflow-hidden">
+                  <iframe
+                    key={`${currentItem.id}-${currentIndex}`}
+                    src={currentItem.mediaUrl}
+                    title={currentItem.title}
+                    allow="autoplay; fullscreen"
+                    className="w-full h-full border-0 bg-transparent"
+                  />
+                </div>
               </div>
             ) : (
               <iframe
