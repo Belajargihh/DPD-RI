@@ -42,22 +42,29 @@ interface LocalDb {
 
 const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'local-db.json');
 
+function buildDefaultLocalDb(): LocalDb {
+  return {
+    senators: SEED_SENATORS,
+    posts: SEED_POSTS,
+    aspirations: SEED_ASPIRATIONS,
+    inventory: SEED_INVENTORY_ITEMS,
+    inventoryCheckReports: [],
+    cleaningTasks: SEED_CLEANING_TASKS,
+    cleaningCheckReports: [],
+  };
+}
+
 function ensureLocalDb(): LocalDb {
-  const dir = path.dirname(LOCAL_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(LOCAL_DB_PATH)) {
-    const initial: LocalDb = {
-      senators: SEED_SENATORS,
-      posts: SEED_POSTS,
-      aspirations: SEED_ASPIRATIONS,
-      inventory: SEED_INVENTORY_ITEMS,
-    };
-    fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(initial, null, 2), 'utf-8');
-    return initial;
-  }
   try {
+    const dir = path.dirname(LOCAL_DB_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    if (!fs.existsSync(LOCAL_DB_PATH)) {
+      const initial = buildDefaultLocalDb();
+      fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(initial, null, 2), 'utf-8');
+      return initial;
+    }
     const raw = fs.readFileSync(LOCAL_DB_PATH, 'utf-8');
     const parsed = JSON.parse(raw) as LocalDb;
     if (!parsed.inventory) {
@@ -68,21 +75,21 @@ function ensureLocalDb(): LocalDb {
     }
     return parsed;
   } catch {
-    return {
-      senators: SEED_SENATORS,
-      posts: SEED_POSTS,
-      aspirations: SEED_ASPIRATIONS,
-      inventory: SEED_INVENTORY_ITEMS,
-    };
+    // Vercel serverless filesystem (/var/task) is read-only; safely fall back to in-memory seed
+    return buildDefaultLocalDb();
   }
 }
 
 function saveLocalDb(db: LocalDb): void {
-  const dir = path.dirname(LOCAL_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  try {
+    const dir = path.dirname(LOCAL_DB_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('saveLocalDb skipped (read-only filesystem):', err);
   }
-  fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
 }
 
 // ============================================================================
@@ -1080,6 +1087,7 @@ export async function getInventoryCheckReports(): Promise<InventoryCheckReport[]
         return data.map(mapSupabaseCheckReportRow);
       }
       console.warn('Supabase getInventoryCheckReports fallback:', error?.message);
+      return [];
     }
   }
 
@@ -1360,6 +1368,7 @@ export async function getPublicCleaningTasks(): Promise<CleaningTask[]> {
       if (!error && data && data.length > 0) {
         return data.map(mapSupabaseCleaningTaskRow);
       }
+      return SEED_CLEANING_TASKS;
     }
   }
 
@@ -1513,6 +1522,7 @@ export async function getCleaningCheckReports(): Promise<CleaningCheckReport[]> 
         return data.map(mapSupabaseCleaningReportRow);
       }
       console.warn('Supabase getCleaningCheckReports fallback:', error?.message);
+      return [];
     }
   }
 
