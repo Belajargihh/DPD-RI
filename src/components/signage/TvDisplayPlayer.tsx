@@ -2,25 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import {
-  Maximize2,
-  Minimize2,
-  CheckSquare,
-  Clock,
-  Newspaper,
-  QrCode,
-  Megaphone,
-} from 'lucide-react';
+import { Maximize2, Minimize2, CheckSquare, Clock } from 'lucide-react';
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { SignageItem, SignagePublicPayload } from '@/types/portal';
 
 const POLL_INTERVAL_MS = 5_000;
 const CURSOR_HIDE_MS = 3_000;
 
-const STANDBY_SLIDES = [
-  { prefix: 'Kantor DPD RI Provinsi ', accent: 'Papua Barat Daya' },
-  { prefix: 'Dewan Perwakilan Daerah ', accent: 'Republik Indonesia' },
-];
+const STANDBY_PHRASES = [
+  'Provinsi Papua Barat Daya',
+  'Aspirasi 6 Kabupaten & Kota',
+  'Mandat 4 Senator Daerah',
+] as const;
 
 function formatWitClock(now: Date): { time: string; date: string } {
   const time = new Intl.DateTimeFormat('id-ID', {
@@ -48,14 +41,14 @@ function formatShortDate(dateStr: string | null): string {
   if (Number.isNaN(d.getTime())) return 'Terbaru';
   return d.toLocaleDateString('id-ID', {
     day: 'numeric',
-    month: 'short',
+    month: 'long',
     year: 'numeric',
   });
 }
 
 export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPayload }) {
   const [items, setItems] = useState<SignageItem[]>(initialData.items);
-  const [settings, setSettings] = useState(initialData.settings);
+  const [settings, setSettings] = useState<SignageSettingsState>(initialData.settings);
   const [todayPiket, setTodayPiket] = useState(initialData.todayPiket);
   const [latestPosts, setLatestPosts] = useState(initialData.latestPosts ?? []);
 
@@ -65,13 +58,17 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
   const [isVisible, setIsVisible] = useState(true);
   const [controlsVisible, setControlsVisible] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [realtimeConnected, setRealtimeConnected] = useState(false);
   const [portraitMap, setPortraitMap] = useState<Record<string, boolean>>({});
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [clock, setClock] = useState<{ time: string; date: string }>(() =>
     formatWitClock(new Date())
   );
-  const [standbySlideIdx, setStandbySlideIdx] = useState(0);
+
+  // Auto-rotating broadcast story index for 'news' slide (true 10-foot TV broadcast, not clickable web cards)
+  const [newsStoryIdx, setNewsStoryIdx] = useState(0);
+
+  // Editorial typewriter state for Standby screen
+  const [standbyPhraseIdx, setStandbyPhraseIdx] = useState(0);
   const [typedCount, setTypedCount] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -81,9 +78,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
 
   const itemsRef = useRef<SignageItem[]>(items);
   const currentIndexRef = useRef<number>(currentIndex);
-  const currentItemIdRef = useRef<string | null>(
-    items.length > 0 ? items[0].id : null
-  );
+  const currentItemIdRef = useRef<string | null>(items.length > 0 ? items[0].id : null);
 
   itemsRef.current = items;
   currentIndexRef.current = currentIndex;
@@ -101,7 +96,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
     QRCode.toDataURL(portalUrl, {
       width: 180,
       margin: 1,
-      color: { dark: '#0B1528', light: '#FFFFFF' },
+      color: { dark: '#0E2229', light: '#FFFFFF' },
     })
       .then((url) => {
         if (active) setQrDataUrl(url);
@@ -153,50 +148,81 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
     };
   }, []);
 
-  // Typewriter typography animation for Standby Screen
+  // Auto-cycle broadcast news stories smoothly while on the 'news' slide
+  const broadcastPosts = useMemo(() => latestPosts.slice(0, 4), [latestPosts]);
+  const newsStoryDurationSec = useMemo(() => {
+    const total = Math.max(8, currentItem?.durationSeconds || 24);
+    const count = Math.max(1, broadcastPosts.length);
+    return Math.max(6, Math.round(total / count));
+  }, [currentItem?.durationSeconds, broadcastPosts.length]);
+
+  useEffect(() => {
+    if (isStandby || currentItem?.type !== 'news' || broadcastPosts.length <= 1) {
+      setNewsStoryIdx(0);
+      return;
+    }
+
+    setNewsStoryIdx(0);
+    const interval = window.setInterval(() => {
+      setNewsStoryIdx((prev) => (prev + 1) % broadcastPosts.length);
+    }, newsStoryDurationSec * 1000);
+
+    return () => window.clearInterval(interval);
+  }, [isStandby, currentItem?.id, currentItem?.type, playNonce, broadcastPosts.length, newsStoryDurationSec]);
+
+  // Typewriter typography animation for Standby Screen (anchored first line + rotating accent)
   useEffect(() => {
     if (!isStandby) return;
 
-    let slideIdx = 0;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      setStandbyPhraseIdx(0);
+      setTypedCount(STANDBY_PHRASES[0].length);
+      return;
+    }
+
+    let phraseIdx = 0;
     let count = 0;
     let phase: 'typing' | 'pausing' | 'erasing' = 'typing';
     let timerId = 0;
 
-    setStandbySlideIdx(0);
+    setStandbyPhraseIdx(0);
     setTypedCount(0);
 
     const runStep = () => {
-      const slide = STANDBY_SLIDES[slideIdx];
-      const fullLen = slide.prefix.length + slide.accent.length;
-
+      const phrase = STANDBY_PHRASES[phraseIdx];
       if (phase === 'typing') {
         count += 1;
         setTypedCount(count);
-        if (count < fullLen) {
-          const ch = (slide.prefix + slide.accent)[count - 1];
-          timerId = window.setTimeout(runStep, ch === ' ' ? 45 : 32);
+        if (count < phrase.length) {
+          const ch = phrase[count - 1];
+          timerId = window.setTimeout(runStep, ch === ' ' ? 50 : 34);
         } else {
           phase = 'pausing';
           timerId = window.setTimeout(() => {
             phase = 'erasing';
             runStep();
-          }, 4200);
+          }, 3800);
         }
       } else if (phase === 'erasing') {
         count -= 1;
         setTypedCount(count);
         if (count > 0) {
-          timerId = window.setTimeout(runStep, 18);
+          timerId = window.setTimeout(runStep, 20);
         } else {
-          slideIdx = (slideIdx + 1) % STANDBY_SLIDES.length;
-          setStandbySlideIdx(slideIdx);
+          phraseIdx = (phraseIdx + 1) % STANDBY_PHRASES.length;
+          setStandbyPhraseIdx(phraseIdx);
           phase = 'typing';
-          timerId = window.setTimeout(runStep, 360);
+          timerId = window.setTimeout(runStep, 300);
         }
       }
     };
 
-    const startTimer = window.setTimeout(runStep, 200);
+    const startTimer = window.setTimeout(runStep, 220);
     return () => {
       window.clearTimeout(startTimer);
       window.clearTimeout(timerId);
@@ -211,10 +237,9 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
     fadeTimerRef.current = window.setTimeout(() => {
       fn();
       setIsVisible(true);
-    }, 180);
+    }, 220);
   }, []);
 
-  // Advance cleanly to next playlist item (increments playNonce if 1-item loop)
   const advanceNext = useCallback(
     (overrideList?: SignageItem[]) => {
       const list = overrideList ?? itemsRef.current;
@@ -287,14 +312,12 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
     };
   }, [currentItem?.id, currentItem?.mediaUrl, playNonce]);
 
-  // Immediate reconciliation of synced payload (Instant Sync + Auto-Skip + Remote Control)
   const applySyncedData = useCallback(
     (data: SignagePublicPayload) => {
       setSettings(data.settings);
       setTodayPiket(data.todayPiket);
       setLatestPosts(data.latestPosts ?? []);
 
-      // 1. Handle remote commands from Admin Control Room
       if ((data.settings.commandSeq || 0) > lastCommandSeqRef.current) {
         lastCommandSeqRef.current = data.settings.commandSeq;
 
@@ -324,7 +347,6 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
         }
       }
 
-      // 2. Reconcile playlist items immediately
       const prevItems = itemsRef.current;
       if (data.items.length === 0) {
         setItems([]);
@@ -343,14 +365,12 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
       const foundIdx = activeId ? data.items.findIndex((i) => i.id === activeId) : -1;
 
       if (foundIdx === -1) {
-        // Currently playing item was disabled or deleted -> auto-skip immediately!
         setItems(data.items);
         setConsecutiveErrors(0);
         fadeTo(() => {
           setCurrentIndex(currentIndexRef.current % data.items.length);
         });
       } else {
-        // Keep playing item uninterrupted; only update list & its new index
         setItems(data.items);
         if (foundIdx !== currentIndexRef.current) {
           setCurrentIndex(foundIdx);
@@ -387,8 +407,9 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
       }, 150);
     }
 
-    let channel: ReturnType<NonNullable<ReturnType<typeof createSupabaseBrowserClient>>['channel']> | null =
-      null;
+    let channel: ReturnType<
+      NonNullable<ReturnType<typeof createSupabaseBrowserClient>>['channel']
+    > | null = null;
     const supabase = isSupabaseConfigured() ? createSupabaseBrowserClient() : null;
 
     if (supabase) {
@@ -409,11 +430,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
           { event: '*', schema: 'public', table: 'cleaning_check_reports' },
           scheduleSync
         )
-        .subscribe((status) => {
-          if (active) {
-            setRealtimeConnected(status === 'SUBSCRIBED');
-          }
-        });
+        .subscribe();
     }
 
     const interval = window.setInterval(syncSignage, POLL_INTERVAL_MS);
@@ -450,19 +467,12 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
 
   const hasRunningText = runningItems.length > 0;
   const marqueeDurationSec = Math.max(
-    18,
-    Math.min(70, Math.round((settings.runningText?.length || 60) * 0.28))
+    20,
+    Math.min(72, Math.round((settings.runningText?.length || 60) * 0.3))
   );
 
-  const activeSlide = STANDBY_SLIDES[standbySlideIdx] ?? STANDBY_SLIDES[0];
-  const typedPrefix = activeSlide.prefix.slice(
-    0,
-    Math.min(typedCount, activeSlide.prefix.length)
-  );
-  const typedAccent =
-    typedCount > activeSlide.prefix.length
-      ? activeSlide.accent.slice(0, typedCount - activeSlide.prefix.length)
-      : '';
+  const activeStandbyPhrase = STANDBY_PHRASES[standbyPhraseIdx] ?? STANDBY_PHRASES[0];
+  const visibleStandbyAccent = activeStandbyPhrase.slice(0, typedCount);
 
   const isPortraitContent = Boolean(
     currentItem &&
@@ -473,20 +483,26 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
   const showSplitSidebar =
     isPortraitContent && (settings.showNewsSidebar || settings.showPiketWidget);
 
+  const activeNewsPost = broadcastPosts[newsStoryIdx % Math.max(1, broadcastPosts.length)] ?? null;
+  const nextNewsPost =
+    broadcastPosts.length > 1
+      ? broadcastPosts[(newsStoryIdx + 1) % broadcastPosts.length]
+      : null;
+
   return (
     <div
       onMouseMove={revealControlsTemporarily}
       onClick={revealControlsTemporarily}
       onTouchStart={revealControlsTemporarily}
-      className={`fixed inset-0 w-screen h-screen overflow-hidden bg-[#060C18] text-white select-none flex flex-col ${
+      className={`fixed inset-0 w-screen h-screen overflow-hidden bg-[#FAF9F5] text-[#0E2229] select-none flex flex-col ${
         controlsVisible ? 'cursor-default' : 'cursor-none'
       }`}
     >
-      {/* Top Institutional Header Bar */}
+      {/* Top Broadcast Masthead (Clean White + Soft Muted Gold Hairline, Zero Blinking Pills) */}
       {settings.showHeaderBar && !isStandby && (
-        <header className="h-14 shrink-0 bg-[#091529] border-b border-[#C8A46B]/45 px-5 flex items-center justify-between gap-4 z-20">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
+        <header className="h-16 shrink-0 bg-white border-b border-[#DFD1B8] px-6 lg:px-8 flex items-center justify-between gap-6 z-20">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 flex items-center justify-center shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/logo-dpd.png"
@@ -494,127 +510,62 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-extrabold tracking-wide text-white truncate">
-                KANTOR PERWAKILAN DPD RI
+            <div className="min-w-0 leading-tight">
+              <div className="font-serif text-base sm:text-lg font-semibold text-[#0E2229] truncate">
+                Kantor Perwakilan DPD RI
               </div>
-              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] text-[#E6CAA8] truncate">
+              <div className="text-xs font-semibold text-[#855B1E] truncate">
                 Provinsi Papua Barat Daya
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-6 shrink-0">
             {currentItem && (
-              <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 max-w-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                <span className="text-[11px] font-semibold text-white/85 truncate">
+              <div className="hidden lg:flex items-center gap-3 pr-6 border-r border-[#DFD1B8] max-w-md">
+                <span className="w-5 h-[2px] bg-[#C4A572] shrink-0" aria-hidden="true" />
+                <span className="text-xs font-semibold text-[#415A63] truncate">
                   {currentItem.title}
                 </span>
               </div>
             )}
 
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                {realtimeConnected ? 'LIVE' : 'SYNC'}
-              </span>
-            </div>
-
             <div className="text-right leading-tight">
-              <div className="text-lg sm:text-xl font-extrabold tabular-nums text-[#E6CAA8]">
+              <div className="text-xl sm:text-2xl font-bold tabular-nums text-[#0E2229] tracking-tight">
                 {clock.time}{' '}
-                <span className="text-[11px] font-bold text-white/75">WIT</span>
+                <span className="text-xs font-semibold text-[#855B1E] align-baseline">WIT</span>
               </div>
-              <div className="text-[10px] text-white/70 hidden sm:block">{clock.date}</div>
+              <div className="text-xs text-[#526B74] hidden sm:block">{clock.date}</div>
             </div>
           </div>
         </header>
       )}
 
-      {/* Main Stage (fills exact area between header bar and running text) */}
+      {/* Main Broadcast Stage */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <div
-          className={`w-full h-full transition-opacity duration-200 ${
+          className={`w-full h-full transition-opacity duration-300 ${
             isVisible ? 'opacity-100' : 'opacity-0'
           }`}
         >
           {isStandby ? (
-            <div className="relative w-full h-full flex flex-col items-center justify-center bg-[#092630] px-10 text-center overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/hero-pbd-senayan-v2.jpg"
-                alt="Lanskap Papua Barat Daya dan Gedung Nusantara DPD RI"
-                className="absolute inset-0 w-full h-full object-cover object-center"
-              />
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(9, 28, 42, 0.72) 0%, rgba(9, 28, 42, 0.58) 50%, rgba(9, 28, 42, 0.84) 100%)',
-                }}
-              />
-
-              <div className="relative z-10 flex flex-col items-center max-w-5xl pb-4">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white p-3.5 flex items-center justify-center shadow-2xl mb-7 signage-fade-up">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/images/logo-dpd.png"
-                    alt="Logo DPD RI"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-
-                <div className="inline-flex items-center gap-3 text-xs sm:text-sm font-bold uppercase tracking-[0.26em] text-[#F3D7B4] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)] mb-4 signage-fade-up">
-                  <span className="w-8 h-[2px] bg-[#D9B182]" />
-                  <span>Kantor Perwakilan Provinsi Papua Barat Daya</span>
-                  <span className="w-8 h-[2px] bg-[#D9B182]" />
-                </div>
-
-                <h1
-                  aria-label={activeSlide.prefix + activeSlide.accent}
-                  className="relative text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.12] [text-shadow:0_4px_24px_rgba(0,0,0,0.55)] min-h-[2.4em] flex items-center justify-center"
-                >
-                  <span>
-                    {typedPrefix}
-                    <span className="text-[#F3D7B4]">{typedAccent}</span>
-                    <span className="inline-block w-[4px] h-[0.86em] bg-[#F3D7B4] align-[-0.08em] ml-1.5 rounded-sm signage-caret" />
-                  </span>
-                </h1>
-
-                <div className="mt-8 text-6xl sm:text-7xl font-extrabold tabular-nums text-[#F3D7B4] tracking-tight [text-shadow:0_4px_20px_rgba(0,0,0,0.55)]">
-                  {clock.time}{' '}
-                  <span className="text-2xl font-bold text-white/85 align-middle">WIT</span>
-                </div>
-                <div className="mt-2 text-lg sm:text-xl font-semibold text-white/95 [text-shadow:0_2px_12px_rgba(0,0,0,0.6)]">
-                  {clock.date}
-                </div>
-
-                <p className="mt-6 text-sm sm:text-base font-medium text-white/85 max-w-2xl [text-shadow:0_2px_10px_rgba(0,0,0,0.65)] signage-fade-up">
-                  Selamat Datang di Ruang Tamu Kantor Perwakilan DPD RI Provinsi Papua Barat Daya.
-                </p>
-              </div>
-            </div>
-          ) : currentItem.type === 'banner' ? (
-            /* BUILT-IN VIP WELCOME / ANNOUNCEMENT BANNER SLIDE */
-            <div className="relative w-full h-full flex flex-col items-center justify-center px-10 text-center overflow-hidden bg-[#091C2A]">
+            /* STANDBY BROADCAST SCREEN: Warm Ivory + Soft Muted Gold + Kinetic Serif Typography */
+            <div className="relative w-full h-full flex flex-col items-center justify-center bg-[#FAF9F5] px-10 text-center overflow-hidden">
+              {/* Soft Pale Architectural Wash of Papua Barat Daya Artwork */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/hero-pbd-senayan-v2.jpg"
                 alt=""
                 aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover object-center"
+                className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.11] tv-ken-burns pointer-events-none"
               />
               <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background:
-                    'linear-gradient(135deg, rgba(9, 21, 41, 0.86) 0%, rgba(19, 34, 65, 0.72) 50%, rgba(9, 21, 41, 0.88) 100%)',
-                }}
+                aria-hidden="true"
+                className="absolute inset-5 sm:inset-8 border border-[#DFD1B8] pointer-events-none"
               />
 
-              <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center signage-fade-up">
-                <div className="w-20 h-20 rounded-2xl bg-white p-2.5 shadow-2xl mb-6 flex items-center justify-center">
+              <div className="relative z-10 flex flex-col items-center max-w-5xl tv-fade-up">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 mb-7 flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/images/logo-dpd.png"
@@ -623,151 +574,231 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                   />
                 </div>
 
-                <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#C8A46B] text-[#0B1528] text-xs sm:text-sm font-extrabold uppercase tracking-[0.2em] shadow-lg mb-6">
-                  <Megaphone className="w-4 h-4" />
-                  <span>{currentItem.badgeText || 'PENGUMUMAN RESMI'}</span>
+                <div className="inline-flex items-center gap-3 text-xs sm:text-sm font-semibold text-[#855B1E] mb-4">
+                  <span className="w-8 h-[2px] bg-[#C4A572]" aria-hidden="true" />
+                  <span>Dewan Perwakilan Daerah Republik Indonesia</span>
+                  <span className="w-8 h-[2px] bg-[#C4A572]" aria-hidden="true" />
                 </div>
 
-                <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold text-white tracking-tight leading-[1.14] [text-shadow:0_4px_24px_rgba(0,0,0,0.5)]">
+                <h1
+                  aria-label="Kantor Perwakilan DPD RI Provinsi Papua Barat Daya"
+                  className="font-serif text-4xl sm:text-6xl xl:text-[64px] font-semibold text-[#0E2229] leading-[1.12] tracking-[-0.02em]"
+                >
+                  <span className="block">Kantor Perwakilan DPD RI</span>
+                  <span className="block text-[#855B1E] mt-1 min-h-[1.2em]">
+                    {visibleStandbyAccent}
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-[3px] h-[0.82em] bg-[#C4A572] align-[-0.08em] ml-1.5 tv-caret"
+                    />
+                  </span>
+                </h1>
+
+                <div className="w-24 h-[2px] bg-[#C4A572] my-8 tv-rule-in" />
+
+                <div className="text-5xl sm:text-7xl font-bold tabular-nums text-[#0E2229] tracking-tight">
+                  {clock.time}{' '}
+                  <span className="text-xl sm:text-2xl font-semibold text-[#855B1E] align-baseline">
+                    WIT
+                  </span>
+                </div>
+                <div className="mt-2 text-lg sm:text-xl font-medium text-[#415A63]">
+                  {clock.date}
+                </div>
+
+                <p className="mt-6 text-sm sm:text-base text-[#526B74] max-w-2xl">
+                  Selamat datang di Ruang Tamu Kantor Perwakilan DPD RI Provinsi Papua Barat Daya,
+                  Kota Sorong.
+                </p>
+              </div>
+            </div>
+          ) : currentItem.type === 'banner' ? (
+            /* EDITORIAL VIP ANNOUNCEMENT BANNER: Warm White + Soft Muted Gold */
+            <div className="relative w-full h-full flex flex-col items-center justify-center px-12 text-center overflow-hidden bg-[#FAF9F5]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/hero-pbd-senayan-v2.jpg"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.09] tv-ken-burns pointer-events-none"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-6 border border-[#DFD1B8] pointer-events-none"
+              />
+
+              <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center tv-fade-up">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 mb-6 flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/logo-dpd.png"
+                    alt="Logo DPD RI"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+
+                <div className="inline-flex items-center gap-3 text-xs sm:text-sm font-semibold text-[#855B1E] mb-5">
+                  <span className="w-8 h-[2px] bg-[#C4A572]" aria-hidden="true" />
+                  <span>{currentItem.badgeText || 'Pengumuman Resmi'}</span>
+                  <span className="w-8 h-[2px] bg-[#C4A572]" aria-hidden="true" />
+                </div>
+
+                <h1 className="font-serif text-4xl sm:text-5xl xl:text-6xl font-semibold text-[#0E2229] tracking-[-0.02em] leading-[1.14]">
                   {currentItem.title}
                 </h1>
 
-                <div className="w-28 h-1 rounded-full bg-[#C8A46B] my-6" />
+                <div className="w-24 h-[2px] bg-[#C4A572] my-7 tv-rule-in" />
 
                 {currentItem.subtitle && (
-                  <p className="text-lg sm:text-2xl font-medium text-[#F3E5D0] max-w-3xl leading-relaxed [text-shadow:0_2px_12px_rgba(0,0,0,0.55)]">
+                  <p className="text-lg sm:text-2xl font-normal text-[#415A63] max-w-3xl leading-relaxed">
                     {currentItem.subtitle}
                   </p>
                 )}
               </div>
             </div>
           ) : currentItem.type === 'news' ? (
-            /* BUILT-IN LATEST NEWS BROADCAST SLIDE */
-            <div className="relative w-full h-full bg-[#081426] p-6 xl:p-8 flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#C8A46B]/30 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#C8A46B] text-[#0B1528] flex items-center justify-center">
-                    <Newspaper className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E6CAA8]">
-                      Portal Informasi Kelembagaan
-                    </div>
-                    <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                      KABAR &amp; KEGIATAN TERBARU DPD RI PAPUA BARAT DAYA
-                    </h2>
-                  </div>
-                </div>
-                <div className="hidden md:block text-xs font-semibold text-white/70">
-                  Update Otomatis dari CMS Berita
-                </div>
-              </div>
-
-              {latestPosts.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-white/70 text-lg">
+            /* 10-FOOT LOBBY TV BROADCAST NEWS SHOWCASE (Full-Bleed Photo + Warm White Editorial Deck, Auto-Rotating) */
+            <div className="relative w-full h-full bg-[#FAF9F5] flex overflow-hidden">
+              {!activeNewsPost ? (
+                <div className="flex-1 flex items-center justify-center text-[#526B74] text-xl font-serif">
                   Belum ada berita yang diterbitkan.
                 </div>
               ) : (
-                <div className="flex-1 min-h-0 grid grid-cols-12 gap-6 pt-5">
-                  {/* Left 7 Cols: Featured Headline */}
-                  <div className="col-span-12 lg:col-span-7 flex flex-col bg-[#0E1E38] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
-                    <div className="relative flex-1 min-h-0 bg-black/40">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={latestPosts[0].thumbnailUrl}
-                        alt={latestPosts[0].title}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-[#C8A46B] text-[#0B1528] text-xs font-extrabold uppercase tracking-wider">
-                        {latestPosts[0].category}
-                      </div>
-                    </div>
-                    <div className="p-6 shrink-0 space-y-2.5">
-                      <div className="text-xs font-semibold text-[#E6CAA8]">
-                        {formatShortDate(latestPosts[0].publishedAt)}
-                      </div>
-                      <h3 className="text-2xl xl:text-3xl font-extrabold text-white leading-snug line-clamp-2">
-                        {latestPosts[0].title}
-                      </h3>
-                      <p className="text-sm text-white/80 line-clamp-2 leading-relaxed">
-                        {latestPosts[0].excerpt}
-                      </p>
+                <div
+                  key={`broadcast-${activeNewsPost.id}-${newsStoryIdx}`}
+                  className="w-full h-full grid grid-cols-12"
+                >
+                  {/* Left 7/12: Full-Bleed Animated Broadcast Photograph (Ken Burns) */}
+                  <div className="col-span-12 lg:col-span-7 relative h-full overflow-hidden bg-[#EFE5D1]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={activeNewsPost.thumbnailUrl}
+                      alt={activeNewsPost.title}
+                      className="w-full h-full object-cover tv-ken-burns"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-28 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(to top, rgba(14, 34, 41, 0.55) 0%, transparent 100%)',
+                      }}
+                    />
+                    <div className="absolute bottom-6 left-7 right-7 flex items-center justify-between text-white">
+                      <span className="px-3.5 py-1.5 bg-[#FAF9F5]/95 text-[#0E2229] text-xs font-semibold">
+                        {activeNewsPost.category}
+                      </span>
+                      <span className="font-serif text-base font-semibold tabular-nums text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">
+                        {String(newsStoryIdx + 1).padStart(2, '0')} /{' '}
+                        {String(broadcastPosts.length).padStart(2, '0')}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Right 5 Cols: Next 3 Posts + QR Portal Card */}
-                  <div className="col-span-12 lg:col-span-5 flex flex-col justify-between gap-3.5 min-h-0">
-                    <div className="space-y-3 overflow-hidden">
-                      {latestPosts.slice(1, 4).map((post) => (
-                        <div
-                          key={post.id}
-                          className="flex items-center gap-3.5 p-3 rounded-2xl bg-[#0E1E38] border border-white/10"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={post.thumbnailUrl}
-                            alt={post.title}
-                            className="w-24 h-16 rounded-xl object-cover shrink-0 bg-black/30"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 text-[10.5px] font-bold text-[#E6CAA8] uppercase tracking-wider">
-                              <span>{post.category}</span>
-                              <span>•</span>
-                              <span className="text-white/60">
-                                {formatShortDate(post.publishedAt)}
-                              </span>
+                  {/* Right 5/12: Luminous Warm-White & Soft-Gold Editorial Broadcast Column */}
+                  <div className="col-span-12 lg:col-span-5 h-full bg-[#FAF9F5] border-l border-[#DFD1B8] px-8 xl:px-12 py-8 xl:py-10 flex flex-col justify-between">
+                    {/* Top: Broadcast Story Progress Indicators (Non-Interactive Broadcast Bars) */}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-xs font-semibold text-[#855B1E]">
+                          Kabar Kelembagaan DPD RI PBD
+                        </span>
+                        <span className="text-xs font-medium text-[#526B74]">
+                          {formatShortDate(activeNewsPost.publishedAt)}
+                        </span>
+                      </div>
+
+                      {broadcastPosts.length > 1 && (
+                        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${broadcastPosts.length}, minmax(0, 1fr))` }}>
+                          {broadcastPosts.map((p, idx) => (
+                            <div
+                              key={p.id}
+                              className="h-[3px] bg-[#E8DEC9] overflow-hidden"
+                            >
+                              {idx < newsStoryIdx ? (
+                                <div className="w-full h-full bg-[#C4A572]" />
+                              ) : idx === newsStoryIdx ? (
+                                <div
+                                  className="h-full bg-[#855B1E]"
+                                  style={{
+                                    animation: `tv-progress ${newsStoryDurationSec}s linear forwards`,
+                                  }}
+                                />
+                              ) : null}
                             </div>
-                            <div className="text-sm font-bold text-white line-clamp-2 mt-0.5 leading-snug">
-                              {post.title}
-                            </div>
-                          </div>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
 
-                    {qrDataUrl && (
-                      <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-[#102442] border border-[#C8A46B]/40 shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={qrDataUrl}
-                          alt="QR Portal DPD RI PBD"
-                          className="w-16 h-16 rounded-lg bg-white p-1 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-xs font-extrabold uppercase tracking-wider text-[#E6CAA8]">
-                            Baca Selengkapnya di HP
+                    {/* Center: Oversized 10-Foot Readable Serif Broadcast Headline & Deck */}
+                    <div className="my-auto py-6 space-y-5">
+                      <div className="overflow-hidden">
+                        <h2 className="font-serif text-3xl xl:text-[42px] font-semibold text-[#0E2229] leading-[1.14] tracking-[-0.02em] tv-headline-in">
+                          {activeNewsPost.title}
+                        </h2>
+                      </div>
+
+                      <div className="w-16 h-[2px] bg-[#C4A572] tv-rule-in" />
+
+                      <p className="text-base xl:text-lg text-[#415A63] leading-relaxed line-clamp-4 tv-fade-up">
+                        {activeNewsPost.excerpt}
+                      </p>
+                    </div>
+
+                    {/* Bottom: Quiet Up-Next Line + Compact QR (No Clickable Web Card List) */}
+                    <div className="pt-5 border-t border-[#DFD1B8] space-y-4">
+                      {nextNewsPost && (
+                        <div className="space-y-0.5">
+                          <div className="text-[11px] font-semibold text-[#855B1E]">
+                            Tayangan Berikutnya
                           </div>
-                          <div className="text-xs text-white/85 mt-0.5 leading-snug">
-                            Scan QR untuk membuka Portal Berita &amp; Layanan Aspirasi DPD RI Papua Barat Daya.
+                          <div className="font-serif text-sm xl:text-base font-medium text-[#0E2229] line-clamp-1">
+                            {nextNewsPost.title}
                           </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+
+                      {qrDataUrl && (
+                        <div className="flex items-center gap-4 px-4 py-3 bg-[#F5EFE3] border border-[#DFD1B8]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={qrDataUrl}
+                            alt="QR Portal DPD RI PBD"
+                            className="w-14 h-14 bg-white p-1 shrink-0 border border-[#DFD1B8]"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-[#0E2229]">
+                              Portal Resmi DPD RI Papua Barat Daya
+                            </div>
+                            <div className="text-xs text-[#526B74] mt-0.5 leading-snug">
+                              Pindai kode QR untuk membaca laporan lengkap di ponsel Anda.
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            /* VIDEO / IMAGE / EMBED STAGE (with Smart Split-Screen for Portrait) */
-            <div className="relative w-full h-full overflow-hidden">
-              {/* Blurred Landing Page Hero Background */}
+            /* VIDEO / IMAGE / EMBED STAGE (Warm Ivory & Soft Gold Frame) */
+            <div className="relative w-full h-full overflow-hidden bg-[#F5EFE3]">
+              {/* Soft Pale Ambient Background for Portrait Framing */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/hero-pbd-senayan-v2.jpg"
                 alt=""
                 aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover object-center scale-110 pointer-events-none"
-                style={{ filter: 'blur(14px)' }}
-              />
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{ background: 'rgba(9, 28, 42, 0.40)' }}
+                className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] scale-105 pointer-events-none"
+                style={{ filter: 'blur(12px)' }}
               />
 
               {showSplitSidebar ? (
-                /* SMART SPLIT-SCREEN FOR PORTRAIT (9:16 SENATORS & PORTRAIT POSTERS) */
-                <div className="relative z-10 max-w-[1600px] mx-auto w-full h-full px-5 py-4 flex items-center justify-center gap-6">
-                  <div className="relative h-full aspect-[9/16] max-w-full rounded-2xl overflow-hidden border border-[#C8A46B]/45 shadow-2xl bg-black/30">
+                /* SMART BROADCAST SPLIT-SCREEN FOR PORTRAIT (9:16 SENATOR EXPLAINERS) */
+                <div className="relative z-10 max-w-[1600px] mx-auto w-full h-full px-6 py-5 flex items-center justify-center gap-8">
+                  <div className="relative h-full aspect-[9/16] max-w-full overflow-hidden border border-[#DFD1B8] shadow-elevated bg-white">
                     {currentItem.type === 'image' ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -798,43 +829,41 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                     )}
                   </div>
 
-                  {/* Right Pro Info Sidebar */}
-                  <aside className="hidden md:flex w-[340px] xl:w-[410px] h-full flex-col justify-between gap-3.5 shrink-0">
+                  {/* Right Luminous White-Gold Broadcast Companion Panel */}
+                  <aside className="hidden md:flex w-[360px] xl:w-[420px] h-full flex-col justify-between gap-4 shrink-0 bg-[#FAF9F5]/95 border border-[#DFD1B8] p-6">
                     {settings.showNewsSidebar && latestPosts.length > 0 && (
-                      <div className="rounded-2xl bg-[#0B1528]/92 border border-[#C8A46B]/35 p-4 space-y-3 overflow-hidden flex-1 min-h-0 flex flex-col">
-                        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#E6CAA8] shrink-0">
-                          <Newspaper className="w-4 h-4" />
-                          <span>Berita &amp; Kegiatan Terbaru</span>
+                      <div className="space-y-3 overflow-hidden flex-1 min-h-0 flex flex-col">
+                        <div className="pb-2.5 border-b border-[#DFD1B8]">
+                          <div className="text-xs font-semibold text-[#855B1E]">
+                            Kabar Kelembagaan
+                          </div>
+                          <div className="font-serif text-lg font-semibold text-[#0E2229]">
+                            Agenda &amp; Berita Terkini
+                          </div>
                         </div>
-                        <div className="space-y-2.5 overflow-hidden">
-                          {latestPosts.slice(0, 3).map((post) => (
-                            <div
-                              key={post.id}
-                              className="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/10"
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={post.thumbnailUrl}
-                                alt={post.title}
-                                className="w-16 h-12 rounded-lg object-cover shrink-0 bg-black/30"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <div className="text-[10px] font-bold uppercase tracking-wider text-[#E6CAA8]">
-                                  {post.category}
+                        <ul className="divide-y divide-[#E8DEC9] overflow-hidden">
+                          {latestPosts.slice(0, 3).map((post, idx) => (
+                            <li key={post.id} className="py-3 flex items-start gap-3">
+                              <span className="font-serif text-base font-semibold text-[#855B1E] tabular-nums shrink-0 leading-snug">
+                                0{idx + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-semibold text-[#526B74]">
+                                  {post.category} &middot; {formatShortDate(post.publishedAt)}
                                 </div>
-                                <div className="text-xs font-bold text-white line-clamp-2 leading-snug mt-0.5">
+                                <div className="font-serif text-sm font-semibold text-[#0E2229] line-clamp-2 leading-snug mt-0.5">
                                   {post.title}
                                 </div>
                               </div>
-                            </div>
+                            </li>
                           ))}
-                        </div>
+                        </ul>
                       </div>
                     )}
 
                     {settings.showPiketWidget && (
-                      <div className="rounded-2xl bg-[#0B1528]/92 border border-[#C8A46B]/35 p-4 shrink-0">
-                        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#E6CAA8]">
+                      <div className="pt-4 border-t border-[#DFD1B8] shrink-0">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[#855B1E]">
                           <CheckSquare className="w-4 h-4" aria-hidden="true" />
                           <span>Petugas Piket Hari Ini</span>
                         </div>
@@ -845,38 +874,37 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                                 key={`${p.officerName}-${p.shift}-${idx}`}
                                 className="flex items-center justify-between gap-2 text-xs"
                               >
-                                <span className="font-bold text-white truncate">
+                                <span className="font-semibold text-[#0E2229] truncate">
                                   {p.officerName}
                                 </span>
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-600/30 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold shrink-0">
+                                <span className="px-2 py-0.5 bg-[#EFE5D1] text-[#0E2229] text-[11px] font-semibold shrink-0">
                                   Shift {p.shift}
                                 </span>
                               </li>
                             ))}
                           </ul>
                         ) : (
-                          <p className="mt-1.5 text-xs text-white/65">
-                            Belum ada laporan piket masuk hari ini.
+                          <p className="mt-1.5 text-xs text-[#526B74]">
+                            Belum ada laporan piket hari ini.
                           </p>
                         )}
                       </div>
                     )}
 
                     {qrDataUrl && (
-                      <div className="rounded-2xl bg-[#0B1528]/92 border border-[#C8A46B]/35 p-3.5 flex items-center gap-3.5 shrink-0">
+                      <div className="pt-4 border-t border-[#DFD1B8] flex items-center gap-3.5 shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={qrDataUrl}
                           alt="QR Portal DPD RI PBD"
-                          className="w-14 h-14 rounded-lg bg-white p-1 shrink-0"
+                          className="w-14 h-14 bg-white p-1 border border-[#DFD1B8] shrink-0"
                         />
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#E6CAA8]">
-                            <QrCode className="w-3.5 h-3.5" />
-                            <span>Portal Resmi DPD RI PBD</span>
+                          <div className="text-xs font-semibold text-[#0E2229]">
+                            Portal Resmi DPD RI PBD
                           </div>
-                          <p className="text-[11px] text-white/80 mt-0.5 leading-snug">
-                            Scan QR untuk informasi senator &amp; kirim aspirasi masyarakat.
+                          <p className="text-[11px] text-[#526B74] mt-0.5 leading-snug">
+                            Pindai QR untuk informasi senator &amp; berita terbaru.
                           </p>
                         </div>
                       </div>
@@ -884,7 +912,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                   </aside>
                 </div>
               ) : (
-                /* FULLSCREEN CINEMA MODE FOR LANDSCAPE VIDEO / IMAGE / 16:9 EMBED */
+                /* FULLSCREEN STAGE FOR LANDSCAPE VIDEO / IMAGE / 16:9 EMBED */
                 <>
                   {currentItem.type === 'video' ? (
                     <video
@@ -901,7 +929,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                       className="relative z-10 w-full h-full object-contain bg-transparent"
                     />
                   ) : currentItem.type === 'image' ? (
-                    <div className="relative z-10 w-full h-full flex items-center justify-center">
+                    <div className="relative z-10 w-full h-full flex items-center justify-center overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         key={`${currentItem.id}-${currentItem.mediaUrl}-${playNonce}`}
@@ -918,7 +946,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                           );
                         }}
                         onError={handleMediaError}
-                        className="max-w-full max-h-full object-contain shadow-2xl"
+                        className="max-w-full max-h-full object-contain tv-ken-burns"
                       />
                     </div>
                   ) : (
@@ -936,21 +964,21 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
           )}
         </div>
 
-        {/* Corner Piket Widget for Landscape/Fullscreen Items */}
-        {settings.showPiketWidget && !isStandby && !showSplitSidebar && (
-          <div className="fixed top-[72px] right-5 z-20 w-68 rounded-2xl bg-[#0B1528]/90 border border-[#C8A46B]/45 px-4 py-3 shadow-lg pointer-events-none">
+        {/* Corner Piket Overlay (White + Soft Gold Hairline, only on Landscape/Fullscreen Items) */}
+        {settings.showPiketWidget && !isStandby && !showSplitSidebar && currentItem?.type !== 'news' && (
+          <div className="fixed top-20 right-6 z-20 w-64 bg-[#FAF9F5]/95 border border-[#DFD1B8] px-4 py-3 shadow-card pointer-events-none">
             {!settings.showHeaderBar && (
-              <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/15">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E6CAA8]">
-                  <Clock className="w-3.5 h-3.5" />
+              <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#DFD1B8]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#855B1E]">
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>WIT</span>
                 </div>
-                <div className="text-base font-extrabold tabular-nums text-white leading-none">
+                <div className="text-base font-bold tabular-nums text-[#0E2229] leading-none">
                   {clock.time}
                 </div>
               </div>
             )}
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E6CAA8]">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#855B1E]">
               <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Petugas Piket Hari Ini</span>
             </div>
@@ -961,29 +989,27 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                     key={`${p.officerName}-${p.shift}-${idx}`}
                     className="flex items-center justify-between gap-2 text-xs"
                   >
-                    <span className="font-bold text-white truncate">{p.officerName}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-600/30 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold shrink-0">
+                    <span className="font-semibold text-[#0E2229] truncate">{p.officerName}</span>
+                    <span className="px-2 py-0.5 bg-[#EFE5D1] text-[#0E2229] text-[10.5px] font-semibold shrink-0">
                       Shift {p.shift}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-[11px] text-white/65">
-                Belum ada laporan piket hari ini.
-              </p>
+              <p className="mt-1 text-xs text-[#526B74]">Belum ada laporan piket hari ini.</p>
             )}
           </div>
         )}
 
-        {/* Timed Slide Gold Progress Bar */}
+        {/* Fine Muted-Gold Slide Progress Hairline */}
         {!isStandby && currentItem && currentItem.type !== 'video' && (
-          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 z-20 pointer-events-none">
+          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#E8DEC9] z-20 pointer-events-none">
             <div
               key={`prog-${currentItem.id}-${currentIndex}-${playNonce}`}
-              className="h-full bg-[#C8A46B]"
+              className="h-full bg-[#C4A572]"
               style={{
-                animation: `signage-progress ${Math.max(
+                animation: `tv-progress ${Math.max(
                   3,
                   currentItem.durationSeconds || 10
                 )}s linear forwards`,
@@ -993,33 +1019,36 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
         )}
       </div>
 
-      {/* Subtle Fullscreen Toggle Button (only shown on click/mouse move) */}
+      {/* Subtle Fullscreen Toggle (Only visible on pointer activity) */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           toggleFullscreen();
         }}
-        className={`fixed bottom-16 left-5 z-30 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0B1528]/90 hover:bg-[#132241] border border-white/25 text-xs font-bold text-white transition-opacity duration-200 ${
+        className={`fixed top-20 left-6 z-30 min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 bg-white/95 hover:bg-[#F5EFE3] border border-[#DFD1B8] text-xs font-semibold text-[#0E2229] shadow-card transition-opacity duration-200 ${
           controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
-        {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-        <span>{isFullscreen ? 'Keluar Fullscreen' : 'Fullscreen'}</span>
+        {isFullscreen ? (
+          <Minimize2 className="w-4 h-4 text-[#855B1E]" aria-hidden="true" />
+        ) : (
+          <Maximize2 className="w-4 h-4 text-[#855B1E]" aria-hidden="true" />
+        )}
+        <span>{isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}</span>
       </button>
 
-      {/* Bottom Multi-Announcement Running Text Bar */}
+      {/* Bottom Broadcast Running Text Bar (Warm Champagne Label + Crisp White Rail, Zero Blinking Dots) */}
       {hasRunningText && (
-        <footer className="h-14 shrink-0 z-20 bg-[#0E1B33] border-t-2 border-[#C8A46B] flex items-center overflow-hidden">
-          <div className="px-4 h-full bg-[#C8A46B] text-[#0B1528] font-extrabold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2 shrink-0 z-10">
-            <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
-            <span>INFO DPD RI PBD</span>
+        <footer className="h-14 shrink-0 z-20 bg-white border-t-2 border-[#C4A572] flex items-center overflow-hidden">
+          <div className="px-6 h-full bg-[#EFE5D1] border-r border-[#DFD1B8] text-[#0E2229] font-serif font-semibold text-sm sm:text-base flex items-center shrink-0 z-10">
+            Info DPD RI PBD
           </div>
           <div className="flex-1 overflow-hidden whitespace-nowrap">
             <div
-              className="inline-flex items-center pl-[100%] text-lg sm:text-xl font-bold text-white tracking-wide"
+              className="inline-flex items-center pl-[100%] text-base sm:text-lg font-medium text-[#0E2229]"
               style={{
-                animation: `signage-marquee ${marqueeDurationSec}s linear infinite`,
+                animation: `tv-ticker ${marqueeDurationSec}s linear infinite`,
                 willChange: 'transform',
               }}
             >
@@ -1027,7 +1056,9 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
                 <span key={idx} className="inline-flex items-center">
                   <span>{msg}</span>
                   {idx < runningItems.length - 1 && (
-                    <span className="mx-6 text-[#C8A46B] text-sm">◆</span>
+                    <span className="mx-7 text-[#C4A572] font-light" aria-hidden="true">
+                      |
+                    </span>
                   )}
                 </span>
               ))}
@@ -1037,7 +1068,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
       )}
 
       <style jsx global>{`
-        @keyframes signage-marquee {
+        @keyframes tv-ticker {
           0% {
             transform: translate3d(0%, 0, 0);
           }
@@ -1045,7 +1076,7 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
             transform: translate3d(-100%, 0, 0);
           }
         }
-        @keyframes signage-progress {
+        @keyframes tv-progress {
           0% {
             width: 0%;
           }
@@ -1053,7 +1084,43 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
             width: 100%;
           }
         }
-        @keyframes signage-caret-blink {
+        @keyframes tv-ken-burns {
+          0% {
+            transform: scale(1) translate3d(0, 0, 0);
+          }
+          100% {
+            transform: scale(1.06) translate3d(-1%, -0.5%, 0);
+          }
+        }
+        @keyframes tv-headline-in {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 24px, 0);
+          }
+          100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+        }
+        @keyframes tv-fade-up {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 14px, 0);
+          }
+          100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+        }
+        @keyframes tv-rule-in {
+          0% {
+            transform: scaleX(0);
+          }
+          100% {
+            transform: scaleX(1);
+          }
+        }
+        @keyframes tv-caret {
           0%, 49% {
             opacity: 1;
           }
@@ -1061,23 +1128,35 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
             opacity: 0;
           }
         }
-        @keyframes signage-fade-up {
-          0% {
-            opacity: 0;
-            transform: translate3d(0, 12px, 0);
-          }
-          100% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
-          }
+        .tv-ken-burns {
+          animation: tv-ken-burns 14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          will-change: transform;
         }
-        .signage-caret {
-          animation: signage-caret-blink 0.85s infinite;
+        .tv-headline-in {
+          animation: tv-headline-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .signage-fade-up {
-          animation: signage-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+        .tv-fade-up {
+          animation: tv-fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+        }
+        .tv-rule-in {
+          transform-origin: left center;
+          animation: tv-rule-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+        }
+        .tv-caret {
+          animation: tv-caret 0.85s infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .tv-ken-burns,
+          .tv-headline-in,
+          .tv-fade-up,
+          .tv-rule-in,
+          .tv-caret {
+            animation: none !important;
+          }
         }
       `}</style>
     </div>
   );
 }
+
+type SignageSettingsState = SignagePublicPayload['settings'];
