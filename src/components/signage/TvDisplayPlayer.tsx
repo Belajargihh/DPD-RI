@@ -350,40 +350,71 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
               </p>
             </div>
           </div>
-        ) : currentItem.type === 'video' ? (
-          <video
-            key={`${currentItem.id}-${currentIndex}`}
-            ref={videoRef}
-            src={currentItem.mediaUrl}
-            autoPlay
-            muted
-            playsInline
-            preload="auto"
-            onPlaying={() => setConsecutiveErrors(0)}
-            onEnded={advanceNext}
-            onError={handleMediaError}
-            className="w-full h-full object-contain bg-black"
-          />
-        ) : currentItem.type === 'image' ? (
-          <div className="w-full h-full flex items-center justify-center bg-black">
+        ) : (
+          <div className="relative w-full h-full overflow-hidden">
+            {/* Blurred Landing Page Hero Background behind portrait/letterboxed media */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              key={`${currentItem.id}-${currentIndex}`}
-              src={currentItem.mediaUrl}
-              alt={currentItem.title}
-              onLoad={() => setConsecutiveErrors(0)}
-              onError={handleMediaError}
-              className="w-full h-full object-contain"
+              src="/images/hero-pbd-senayan-v2.jpg"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-110 pointer-events-none"
+              style={{ filter: 'blur(18px)' }}
             />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: 'rgba(9, 28, 42, 0.48)' }}
+            />
+
+            {currentItem.type === 'video' ? (
+              <video
+                key={`${currentItem.id}-${currentIndex}`}
+                ref={videoRef}
+                src={currentItem.mediaUrl}
+                autoPlay
+                muted
+                playsInline
+                preload="auto"
+                onPlaying={() => setConsecutiveErrors(0)}
+                onEnded={advanceNext}
+                onError={handleMediaError}
+                className="relative z-10 w-full h-full object-contain bg-transparent"
+              />
+            ) : currentItem.type === 'image' ? (
+              <div className="relative z-10 w-full h-full flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  key={`${currentItem.id}-${currentIndex}`}
+                  src={currentItem.mediaUrl}
+                  alt={currentItem.title}
+                  onLoad={() => setConsecutiveErrors(0)}
+                  onError={handleMediaError}
+                  className="max-w-full max-h-full object-contain shadow-2xl"
+                />
+              </div>
+            ) : (
+              <iframe
+                key={`${currentItem.id}-${currentIndex}`}
+                src={currentItem.mediaUrl}
+                title={currentItem.title}
+                allow="autoplay; fullscreen"
+                onLoad={(e) => {
+                  try {
+                    const doc = e.currentTarget.contentDocument;
+                    if (doc) {
+                      doc.documentElement.style.background = 'transparent';
+                      if (doc.body) {
+                        doc.body.style.background = 'transparent';
+                      }
+                    }
+                  } catch {
+                    // Cross-origin iframe; leave its own background intact
+                  }
+                }}
+                className="relative z-10 w-full h-full border-0 bg-transparent"
+              />
+            )}
           </div>
-        ) : (
-          <iframe
-            key={`${currentItem.id}-${currentIndex}`}
-            src={currentItem.mediaUrl}
-            title={currentItem.title}
-            allow="autoplay; fullscreen"
-            className="w-full h-full border-0 bg-[#0B1528]"
-          />
         )}
       </div>
 
