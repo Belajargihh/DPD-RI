@@ -28,12 +28,10 @@ import type {
 import { INVENTORY_CONDITIONS, INVENTORY_LOCATIONS, INVENTORY_UNITS } from '@/lib/constants';
 import { formatIndonesianDate } from '@/lib/utils';
 import {
-  exportInventoryItemsToPdf,
   exportMonthlyReportsToPdf,
   exportWeeklyReportToPdf,
 } from '@/lib/pdf/inventory-pdf';
 import {
-  exportInventoryItemsToExcel,
   exportMonthlyReportsToExcel,
   exportWeeklyReportToExcel,
   formatMonthKeyLabel,
@@ -366,18 +364,6 @@ export function InventoryTab({
 
   function handleDelete(item: InventoryItem) {
     setConfirmDelete({ type: 'item', item });
-  }
-
-  async function handleExportExcel() {
-    setExportingKey('master');
-    try {
-      await exportInventoryItemsToExcel(filteredItems);
-      onNotify(`Daftar inventaris (${filteredItems.length} item) berhasil di-export ke Excel (.xlsx).`);
-    } catch {
-      onNotify('Gagal membuat file Excel inventaris.');
-    } finally {
-      setExportingKey(null);
-    }
   }
 
   async function handleExportWeeklyExcel(report: InventoryCheckReport) {
@@ -774,27 +760,6 @@ export function InventoryTab({
             >
               <Plus className="w-4 h-4 text-gold" strokeWidth={2} />
               <span>Tambah Barang</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => exportInventoryItemsToPdf(filteredItems)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
-            >
-              <FileText className="w-4 h-4" strokeWidth={1.75} />
-              <span>Export PDF</span>
-            </button>
-            <button
-              type="button"
-              disabled={exportingKey === 'master'}
-              onClick={handleExportExcel}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
-            >
-              {exportingKey === 'master' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="w-4 h-4" strokeWidth={1.75} />
-              )}
-              <span>Export Excel</span>
             </button>
           </div>
         </div>
