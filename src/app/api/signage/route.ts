@@ -27,8 +27,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const requiresMediaUrl =
+      parsed.data.type === 'video' ||
+      parsed.data.type === 'image' ||
+      parsed.data.type === 'embed';
+    if (requiresMediaUrl && !parsed.data.mediaUrl.trim()) {
+      return NextResponse.json(
+        { error: 'URL atau file media wajib diisi.' },
+        { status: 400 }
+      );
+    }
+
     const created = await createSignageItem({
       title: parsed.data.title,
+      subtitle: parsed.data.subtitle,
+      badgeText: parsed.data.badgeText,
       type: parsed.data.type as SignageMediaType,
       mediaUrl: parsed.data.mediaUrl,
       durationSeconds: parsed.data.durationSeconds,

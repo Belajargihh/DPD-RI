@@ -162,17 +162,21 @@ export const cleaningCheckReportUpdateSchema = z.object({
 });
 
 export const signageItemSchema = z.object({
-  title: z.string().trim().min(2, 'Judul konten minimal 2 karakter').max(160),
-  type: z.enum(['video', 'image', 'embed']),
-  mediaUrl: z.string().trim().min(1, 'URL atau file media wajib diisi').max(1000),
-  durationSeconds: z.coerce.number().int().min(3, 'Durasi minimal 3 detik').max(600).default(10),
+  title: z.string().trim().min(2, 'Judul konten minimal 2 karakter').max(180),
+  subtitle: z.string().trim().max(500).optional().default(''),
+  badgeText: z.string().trim().max(80).optional().default(''),
+  type: z.enum(['video', 'image', 'embed', 'banner', 'news']),
+  mediaUrl: z.string().trim().max(1000).optional().default(''),
+  durationSeconds: z.coerce.number().int().min(3, 'Durasi minimal 3 detik').max(600).default(12),
   isActive: z.boolean().optional().default(true),
 });
 
 export const signageItemUpdateSchema = z.object({
-  title: z.string().trim().min(2, 'Judul konten minimal 2 karakter').max(160).optional(),
-  type: z.enum(['video', 'image', 'embed']).optional(),
-  mediaUrl: z.string().trim().min(1, 'URL media wajib diisi').max(1000).optional(),
+  title: z.string().trim().min(2, 'Judul konten minimal 2 karakter').max(180).optional(),
+  subtitle: z.string().trim().max(500).optional(),
+  badgeText: z.string().trim().max(80).optional(),
+  type: z.enum(['video', 'image', 'embed', 'banner', 'news']).optional(),
+  mediaUrl: z.string().trim().max(1000).optional(),
   durationSeconds: z.coerce.number().int().min(3).max(600).optional(),
   orderIndex: z.coerce.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
@@ -185,4 +189,11 @@ export const signageReorderSchema = z.object({
 export const signageSettingsSchema = z.object({
   runningText: z.string().trim().max(1000).default(''),
   showPiketWidget: z.boolean(),
+  showHeaderBar: z.boolean().optional(),
+  showNewsSidebar: z.boolean().optional(),
+});
+
+export const signageCommandSchema = z.object({
+  action: z.enum(['play_item', 'next', 'reload']),
+  activeItemId: z.string().min(1).nullable().optional(),
 });

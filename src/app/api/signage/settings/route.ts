@@ -29,6 +29,8 @@ export async function PATCH(request: NextRequest) {
     const updated = await updateSignageSettings({
       runningText: parsed.data.runningText,
       showPiketWidget: parsed.data.showPiketWidget,
+      showHeaderBar: parsed.data.showHeaderBar,
+      showNewsSidebar: parsed.data.showNewsSidebar,
     });
 
     if (!updated) {

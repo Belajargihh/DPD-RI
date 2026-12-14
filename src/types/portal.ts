@@ -180,11 +180,14 @@ export interface CleaningCheckReport {
   createdAt: string;
 }
 
-export type SignageMediaType = 'video' | 'image' | 'embed';
+export type SignageMediaType = 'video' | 'image' | 'embed' | 'banner' | 'news';
+export type SignageRemoteAction = 'none' | 'play_item' | 'next' | 'reload';
 
 export interface SignageItem {
   id: string;
   title: string;
+  subtitle: string;
+  badgeText: string;
   type: SignageMediaType;
   mediaUrl: string;
   durationSeconds: number;
@@ -198,6 +201,11 @@ export interface SignageSettings {
   id: number;
   runningText: string;
   showPiketWidget: boolean;
+  showHeaderBar: boolean;
+  showNewsSidebar: boolean;
+  activeItemId: string | null;
+  commandAction: SignageRemoteAction;
+  commandSeq: number;
   updatedAt: string;
 }
 
@@ -209,9 +217,19 @@ export interface SignagePiketOfficer {
   totalTasks: number;
 }
 
+export interface SignageNewsSummary {
+  id: string;
+  title: string;
+  category: PostCategory;
+  excerpt: string;
+  thumbnailUrl: string;
+  publishedAt: string | null;
+}
+
 export interface SignagePublicPayload {
   items: SignageItem[];
   settings: SignageSettings;
   todayPiket: SignagePiketOfficer[];
+  latestPosts: SignageNewsSummary[];
   serverDate: string;
 }

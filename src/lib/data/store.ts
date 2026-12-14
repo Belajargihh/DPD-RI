@@ -23,8 +23,10 @@ import type {
   Senator,
   SignageItem,
   SignageMediaType,
+  SignageNewsSummary,
   SignagePiketOfficer,
   SignagePublicPayload,
+  SignageRemoteAction,
   SignageSettings,
 } from '@/types/portal';
 import { generateTicketCode, slugify } from '@/lib/utils';
@@ -1698,6 +1700,8 @@ function mapSupabaseSignageItemRow(row: Record<string, unknown>): SignageItem {
   return {
     id: String(row.id),
     title: String(row.title ?? ''),
+    subtitle: String(row.subtitle ?? ''),
+    badgeText: String(row.badge_text ?? ''),
     type: (String(row.type ?? 'video') as SignageMediaType) || 'video',
     mediaUrl: String(row.media_url ?? ''),
     durationSeconds: Number(row.duration_seconds ?? 10),
@@ -1713,6 +1717,11 @@ function mapSupabaseSignageSettingsRow(row: Record<string, unknown>): SignageSet
     id: Number(row.id ?? 1),
     runningText: String(row.running_text ?? ''),
     showPiketWidget: Boolean(row.show_piket_widget ?? true),
+    showHeaderBar: row.show_header_bar !== undefined ? Boolean(row.show_header_bar) : true,
+    showNewsSidebar: row.show_news_sidebar !== undefined ? Boolean(row.show_news_sidebar) : true,
+    activeItemId: row.active_item_id ? String(row.active_item_id) : null,
+    commandAction: (String(row.command_action ?? 'none') as SignageRemoteAction) || 'none',
+    commandSeq: Number(row.command_seq ?? 0),
     updatedAt: String(row.updated_at ?? new Date().toISOString()),
   };
 }
@@ -1799,10 +1808,11 @@ export async function getSignageSettings(): Promise<SignageSettings> {
 
 export async function getPublicSignageData(): Promise<SignagePublicPayload> {
   const serverDate = getTodayWitDateString();
-  const [allItems, settings, allCleaningReports] = await Promise.all([
+  const [allItems, settings, allCleaningReports, publishedPosts] = await Promise.all([
     getSignageItems(),
     getSignageSettings(),
     getCleaningCheckReports(),
+    getPosts({ includeDrafts: false }),
   ]);
 
   const activeItems = allItems
@@ -1818,16 +1828,28 @@ export async function getPublicSignageData(): Promise<SignagePublicPayload> {
     totalTasks: r.totalTasks,
   }));
 
+  const latestPosts: SignageNewsSummary[] = publishedPosts.slice(0, 4).map((p) => ({
+    id: p.id,
+    title: p.title,
+    category: p.category,
+    excerpt: p.excerpt,
+    thumbnailUrl: p.thumbnailUrl,
+    publishedAt: p.publishedAt,
+  }));
+
   return {
     items: activeItems,
     settings,
     todayPiket,
+    latestPosts,
     serverDate,
   };
 }
 
 export async function createSignageItem(input: {
   title: string;
+  subtitle?: string;
+  badgeText?: string;
   type: SignageMediaType;
   mediaUrl: string;
   durationSeconds: number;
@@ -1850,6 +1872,8 @@ export async function createSignageItem(input: {
         .from('signage_items')
         .insert({
           title: input.title,
+          subtitle: input.subtitle ?? '',
+          badge_text: input.badgeText ?? '',
           type: input.type,
           media_url: input.mediaUrl,
           duration_seconds: input.durationSeconds,
@@ -1873,6 +1897,8 @@ export async function createSignageItem(input: {
   const created: SignageItem = {
     id: `sig-${Date.now()}`,
     title: input.title,
+    subtitle: input.subtitle ?? '',
+    badgeText: input.badgeText ?? '',
     type: input.type,
     mediaUrl: input.mediaUrl,
     durationSeconds: input.durationSeconds,
@@ -1890,6 +1916,8 @@ export async function updateSignageItem(
   id: string,
   patch: Partial<{
     title: string;
+    subtitle: string;
+    badgeText: string;
     type: SignageMediaType;
     mediaUrl: string;
     durationSeconds: number;
@@ -1904,6 +1932,8 @@ export async function updateSignageItem(
     if (supabase) {
       const payload: Record<string, unknown> = { updated_at: now };
       if (patch.title !== undefined) payload.title = patch.title;
+      if (patch.subtitle !== undefined) payload.subtitle = patch.subtitle;
+      if (patch.badgeText !== undefined) payload.badge_text = patch.badgeText;
       if (patch.type !== undefined) payload.type = patch.type;
       if (patch.mediaUrl !== undefined) payload.media_url = patch.mediaUrl;
       if (patch.durationSeconds !== undefined) payload.duration_seconds = patch.durationSeconds;
@@ -1996,23 +2026,26 @@ export async function reorderSignageItems(orderedIds: string[]): Promise<boolean
 export async function updateSignageSettings(input: {
   runningText: string;
   showPiketWidget: boolean;
+  showHeaderBar?: boolean;
+  showNewsSidebar?: boolean;
 }): Promise<SignageSettings | null> {
   const now = new Date().toISOString();
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
+      const payload: Record<string, unknown> = {
+        id: 1,
+        running_text: input.runningText,
+        show_piket_widget: input.showPiketWidget,
+        updated_at: now,
+      };
+      if (input.showHeaderBar !== undefined) payload.show_header_bar = input.showHeaderBar;
+      if (input.showNewsSidebar !== undefined) payload.show_news_sidebar = input.showNewsSidebar;
+
       const { data, error } = await supabase
         .from('signage_settings')
-        .upsert(
-          {
-            id: 1,
-            running_text: input.runningText,
-            show_piket_widget: input.showPiketWidget,
-            updated_at: now,
-          },
-          { onConflict: 'id' }
-        )
+        .upsert(payload, { onConflict: 'id' })
         .select('*')
         .single();
 
@@ -2025,10 +2058,66 @@ export async function updateSignageSettings(input: {
   }
 
   const db = ensureLocalDb();
+  const prev = db.signageSettings ?? DEFAULT_SIGNAGE_SETTINGS;
   const updated: SignageSettings = {
+    ...prev,
     id: 1,
     runningText: input.runningText,
     showPiketWidget: input.showPiketWidget,
+    showHeaderBar: input.showHeaderBar ?? prev.showHeaderBar,
+    showNewsSidebar: input.showNewsSidebar ?? prev.showNewsSidebar,
+    updatedAt: now,
+  };
+  db.signageSettings = updated;
+  saveLocalDb(db);
+  return updated;
+}
+
+export async function sendSignageRemoteCommand(input: {
+  action: 'play_item' | 'next' | 'reload';
+  activeItemId?: string | null;
+}): Promise<SignageSettings | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const current = await getSignageSettings();
+      const nextSeq = (current.commandSeq || 0) + 1;
+      const { data, error } = await supabase
+        .from('signage_settings')
+        .upsert(
+          {
+            id: 1,
+            running_text: current.runningText,
+            show_piket_widget: current.showPiketWidget,
+            show_header_bar: current.showHeaderBar,
+            show_news_sidebar: current.showNewsSidebar,
+            active_item_id: input.activeItemId ?? null,
+            command_action: input.action,
+            command_seq: nextSeq,
+            updated_at: now,
+          },
+          { onConflict: 'id' }
+        )
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseSignageSettingsRow(data);
+      }
+      console.error('Supabase sendSignageRemoteCommand error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const prev = db.signageSettings ?? DEFAULT_SIGNAGE_SETTINGS;
+  const updated: SignageSettings = {
+    ...prev,
+    activeItemId: input.activeItemId ?? null,
+    commandAction: input.action,
+    commandSeq: (prev.commandSeq || 0) + 1,
     updatedAt: now,
   };
   db.signageSettings = updated;

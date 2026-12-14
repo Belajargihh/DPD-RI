@@ -6,6 +6,8 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   {
     id: 'sig-1',
     title: 'Profil Kantor Perwakilan DPD RI Papua Barat Daya',
+    subtitle: '',
+    badgeText: '',
     type: 'embed',
     mediaUrl: '/explainer/dpd-pbd-16x9.html',
     durationSeconds: 45,
@@ -17,6 +19,8 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   {
     id: 'sig-2',
     title: 'Profil Senator — Paul Finsen Mayor, S.I.P., CM.NNLP',
+    subtitle: '',
+    badgeText: '',
     type: 'embed',
     mediaUrl: '/explainer/senators/paul-finsen-mayor/index.html',
     durationSeconds: 35,
@@ -28,6 +32,8 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   {
     id: 'sig-3',
     title: 'Profil Senator — Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.',
+    subtitle: '',
+    badgeText: '',
     type: 'embed',
     mediaUrl: '/explainer/senators/mamberob-rumakiek/index.html',
     durationSeconds: 35,
@@ -39,6 +45,8 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   {
     id: 'sig-4',
     title: 'Profil Senator — Agustinus R. Kambuaya, S.I.P., S.H.',
+    subtitle: '',
+    badgeText: '',
     type: 'embed',
     mediaUrl: '/explainer/senators/agustinus-kambuaya/index.html',
     durationSeconds: 35,
@@ -50,6 +58,8 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
   {
     id: 'sig-5',
     title: 'Profil Senator — H. Hartono',
+    subtitle: '',
+    badgeText: '',
     type: 'embed',
     mediaUrl: '/explainer/senators/hartono/index.html',
     durationSeconds: 35,
@@ -63,7 +73,12 @@ export const SEED_SIGNAGE_ITEMS: SignageItem[] = [
 export const DEFAULT_SIGNAGE_SETTINGS: SignageSettings = {
   id: 1,
   runningText:
-    'Selamat Datang di Kantor Perwakilan DPD RI Provinsi Papua Barat Daya — Melayani Aspirasi Masyarakat 6 Kabupaten/Kota di Papua Barat Daya.',
+    'Selamat Datang di Kantor Perwakilan DPD RI Provinsi Papua Barat Daya | Jam Layanan: Senin – Jumat, 08.00 – 16.30 WIT | Melayani Aspirasi Masyarakat 6 Kabupaten/Kota di Papua Barat Daya.',
   showPiketWidget: true,
+  showHeaderBar: true,
+  showNewsSidebar: true,
+  activeItemId: null,
+  commandAction: 'none',
+  commandSeq: 0,
   updatedAt: SEED_TS,
 };
