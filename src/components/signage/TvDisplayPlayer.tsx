@@ -7,6 +7,11 @@ import type { SignageItem, SignagePublicPayload } from '@/types/portal';
 const POLL_INTERVAL_MS = 60_000;
 const CURSOR_HIDE_MS = 3_000;
 
+const STANDBY_SLIDES = [
+  { prefix: 'Kantor DPD RI Provinsi ', accent: 'Papua Barat Daya' },
+  { prefix: 'Dewan Perwakilan Daerah ', accent: 'Republik Indonesia' },
+];
+
 function formatWitClock(now: Date): { time: string; date: string } {
   const time = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Jayapura',
@@ -40,6 +45,8 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
   const [clock, setClock] = useState<{ time: string; date: string }>(() =>
     formatWitClock(new Date())
   );
+  const [standbySlideIdx, setStandbySlideIdx] = useState(0);
+  const [typedCount, setTypedCount] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cursorTimerRef = useRef<number | null>(null);
@@ -47,6 +54,56 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
 
   const currentItem = items.length > 0 ? items[currentIndex % items.length] : null;
   const isStandby = !currentItem || (items.length > 0 && consecutiveErrors >= items.length);
+
+  // Typewriter typography animation for Standby Screen (lightweight, Smart-TV friendly)
+  useEffect(() => {
+    if (!isStandby) return;
+
+    let slideIdx = 0;
+    let count = 0;
+    let phase: 'typing' | 'pausing' | 'erasing' = 'typing';
+    let timerId = 0;
+
+    setStandbySlideIdx(0);
+    setTypedCount(0);
+
+    const runStep = () => {
+      const slide = STANDBY_SLIDES[slideIdx];
+      const fullLen = slide.prefix.length + slide.accent.length;
+
+      if (phase === 'typing') {
+        count += 1;
+        setTypedCount(count);
+        if (count < fullLen) {
+          const ch = (slide.prefix + slide.accent)[count - 1];
+          timerId = window.setTimeout(runStep, ch === ' ' ? 45 : 32);
+        } else {
+          phase = 'pausing';
+          timerId = window.setTimeout(() => {
+            phase = 'erasing';
+            runStep();
+          }, 4200);
+        }
+      } else if (phase === 'erasing') {
+        count -= 1;
+        setTypedCount(count);
+        if (count > 0) {
+          timerId = window.setTimeout(runStep, 18);
+        } else {
+          slideIdx = (slideIdx + 1) % STANDBY_SLIDES.length;
+          setStandbySlideIdx(slideIdx);
+          phase = 'typing';
+          timerId = window.setTimeout(runStep, 360);
+        }
+      }
+    };
+
+    const startTimer = window.setTimeout(runStep, 200);
+    return () => {
+      window.clearTimeout(startTimer);
+      window.clearTimeout(timerId);
+    };
+  }, [isStandby]);
 
   // Real-time WIT clock (1s tick)
   useEffect(() => {
@@ -208,6 +265,16 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
     Math.min(60, Math.round((settings.runningText?.length || 60) * 0.28))
   );
 
+  const activeSlide = STANDBY_SLIDES[standbySlideIdx] ?? STANDBY_SLIDES[0];
+  const typedPrefix = activeSlide.prefix.slice(
+    0,
+    Math.min(typedCount, activeSlide.prefix.length)
+  );
+  const typedAccent =
+    typedCount > activeSlide.prefix.length
+      ? activeSlide.accent.slice(0, typedCount - activeSlide.prefix.length)
+      : '';
+
   return (
     <div
       onMouseMove={revealControlsTemporarily}
@@ -224,29 +291,64 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
         }`}
       >
         {isStandby ? (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-[#0B1528] px-10 text-center">
-            <div className="w-28 h-28 rounded-3xl bg-white p-4 flex items-center justify-center shadow-lg mb-8">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/logo-dpd.png"
-                alt="Logo DPD RI"
-                className="w-full h-full object-contain"
-              />
+          <div className="relative w-full h-full flex flex-col items-center justify-center bg-[#092630] px-10 text-center overflow-hidden">
+            {/* Background Landing Page Hero */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/hero-pbd-senayan-v2.jpg"
+              alt="Lanskap Papua Barat Daya dan Gedung Nusantara DPD RI"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            {/* Editorial Gradient Scrim for crisp TV readability */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(9, 28, 42, 0.72) 0%, rgba(9, 28, 42, 0.58) 50%, rgba(9, 28, 42, 0.82) 100%)',
+              }}
+            />
+
+            <div className="relative z-10 flex flex-col items-center max-w-5xl pb-8">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white p-3.5 flex items-center justify-center shadow-2xl mb-7 signage-fade-up">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/logo-dpd.png"
+                  alt="Logo DPD RI"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              <div className="inline-flex items-center gap-3 text-xs sm:text-sm font-bold uppercase tracking-[0.26em] text-[#F3D7B4] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)] mb-4 signage-fade-up">
+                <span className="w-8 h-[2px] bg-[#D9B182]" />
+                <span>Kantor Perwakilan Provinsi Papua Barat Daya</span>
+                <span className="w-8 h-[2px] bg-[#D9B182]" />
+              </div>
+
+              {/* Animated Typewriter Heading */}
+              <h1
+                aria-label={activeSlide.prefix + activeSlide.accent}
+                className="relative text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.12] [text-shadow:0_4px_24px_rgba(0,0,0,0.55)] min-h-[2.4em] flex items-center justify-center"
+              >
+                <span>
+                  {typedPrefix}
+                  <span className="text-[#F3D7B4]">{typedAccent}</span>
+                  <span className="inline-block w-[4px] h-[0.86em] bg-[#F3D7B4] align-[-0.08em] ml-1.5 rounded-sm signage-caret" />
+                </span>
+              </h1>
+
+              {/* Digital Clock */}
+              <div className="mt-8 text-6xl sm:text-7xl font-extrabold tabular-nums text-[#F3D7B4] tracking-tight [text-shadow:0_4px_20px_rgba(0,0,0,0.55)]">
+                {clock.time}{' '}
+                <span className="text-2xl font-bold text-white/85 align-middle">WIT</span>
+              </div>
+              <div className="mt-2 text-lg sm:text-xl font-semibold text-white/95 [text-shadow:0_2px_12px_rgba(0,0,0,0.6)]">
+                {clock.date}
+              </div>
+
+              <p className="mt-6 text-sm sm:text-base font-medium text-white/85 max-w-2xl [text-shadow:0_2px_10px_rgba(0,0,0,0.65)] signage-fade-up">
+                Selamat Datang di Ruang Tamu Kantor Perwakilan DPD RI Provinsi Papua Barat Daya.
+              </p>
             </div>
-            <div className="text-sm font-bold uppercase tracking-[0.28em] text-[#E6CAA8] mb-3">
-              Kantor Perwakilan Provinsi Papua Barat Daya
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white max-w-4xl leading-tight">
-              Dewan Perwakilan Daerah Republik Indonesia
-            </h1>
-            <div className="mt-10 text-6xl sm:text-7xl font-extrabold tabular-nums text-[#E6CAA8] tracking-tight">
-              {clock.time}{' '}
-              <span className="text-2xl font-bold text-white/70 align-middle">WIT</span>
-            </div>
-            <div className="mt-2 text-lg sm:text-xl font-medium text-white/80">{clock.date}</div>
-            <p className="mt-8 text-sm text-white/55 max-w-xl">
-              Selamat Datang di Ruang Tamu Kantor Perwakilan DPD RI Provinsi Papua Barat Daya.
-            </p>
           </div>
         ) : currentItem.type === 'video' ? (
           <video
@@ -370,6 +472,30 @@ export function TvDisplayPlayer({ initialData }: { initialData: SignagePublicPay
           100% {
             transform: translate3d(-100%, 0, 0);
           }
+        }
+        @keyframes signage-caret-blink {
+          0%, 49% {
+            opacity: 1;
+          }
+          50%, 100% {
+            opacity: 0;
+          }
+        }
+        @keyframes signage-fade-up {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 12px, 0);
+          }
+          100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+        }
+        .signage-caret {
+          animation: signage-caret-blink 0.85s infinite;
+        }
+        .signage-fade-up {
+          animation: signage-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
       `}</style>
     </div>
