@@ -7,6 +7,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowUpRight,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Film,
   Landmark,
@@ -85,6 +87,10 @@ export function HomeOnePageSections({
   const [selectedCategory, setSelectedCategory] = useState<PostCategory | 'Semua'>('Semua');
   const [newsQuery, setNewsQuery] = useState('');
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [newsPage, setNewsPage] = useState(0);
+  const [showAllNews, setShowAllNews] = useState(false);
+
+  const NEWS_PAGE_SIZE = 3;
 
   const filteredPosts = useMemo(() => {
     const q = newsQuery.trim().toLowerCase();
@@ -96,9 +102,24 @@ export function HomeOnePageSections({
     });
   }, [posts, selectedCategory, newsQuery]);
 
+  // Reset pagination whenever filter or search changes
+  useEffect(() => {
+    setNewsPage(0);
+    setShowAllNews(false);
+  }, [selectedCategory, newsQuery]);
+
   const isUnfilteredNews = selectedCategory === 'Semua' && newsQuery.trim().length === 0;
   const leadPost = isUnfilteredNews && filteredPosts.length > 0 ? filteredPosts[0] : null;
   const gridPosts = leadPost ? filteredPosts.slice(1) : filteredPosts;
+  const totalNewsPages = Math.max(1, Math.ceil(gridPosts.length / NEWS_PAGE_SIZE));
+  const safeNewsPage = Math.min(newsPage, totalNewsPages - 1);
+  const visibleGridPosts = showAllNews
+    ? gridPosts
+    : gridPosts.slice(
+        safeNewsPage * NEWS_PAGE_SIZE,
+        safeNewsPage * NEWS_PAGE_SIZE + NEWS_PAGE_SIZE
+      );
+  const hasOverflowNews = gridPosts.length > NEWS_PAGE_SIZE;
 
   const galleryImages = useMemo(
     () =>
@@ -481,53 +502,104 @@ export function HomeOnePageSections({
                 </MotionReveal>
               )}
 
-              {/* Remaining Stories Grid */}
-              {gridPosts.length > 0 && (
-                <MotionStagger
-                  key={`${selectedCategory}-${newsQuery}`}
-                  immediate={!isUnfilteredNews}
-                  staggerDelay={0.07}
-                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-                >
-                  {gridPosts.map((post) => {
-                    const cardPhotos =
-                      post.galleryUrls && post.galleryUrls.length > 0
-                        ? post.galleryUrls
-                        : [post.thumbnailUrl];
-                    return (
-                      <MotionStaggerItem key={post.id} className="flex">
-                        <article className="w-full group border border-surface-border rounded-xl overflow-hidden bg-white hover:border-navy/35 hover:shadow-card-hover transition-all duration-200 flex flex-col">
-                          <NewsCarousel
-                            images={cardPhotos}
-                            title={post.title}
-                            variant="card"
-                            categoryBadge={post.category}
-                            onImageClick={() => setSelectedPost(post)}
-                          />
+              {/* Remaining Stories Grid (Paginated 3-per-row with Next/Prev + Show All) */}
+              {visibleGridPosts.length > 0 && (
+                <div className="space-y-6">
+                  <MotionStagger
+                    key={`${selectedCategory}-${newsQuery}-${safeNewsPage}-${showAllNews}`}
+                    immediate={!isUnfilteredNews || safeNewsPage > 0 || showAllNews}
+                    staggerDelay={0.07}
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                  >
+                    {visibleGridPosts.map((post) => {
+                      const cardPhotos =
+                        post.galleryUrls && post.galleryUrls.length > 0
+                          ? post.galleryUrls
+                          : [post.thumbnailUrl];
+                      return (
+                        <MotionStaggerItem key={post.id} className="flex">
+                          <article className="w-full group border border-surface-border rounded-xl overflow-hidden bg-white hover:border-navy/35 hover:shadow-card-hover transition-all duration-200 flex flex-col">
+                            <NewsCarousel
+                              images={cardPhotos}
+                              title={post.title}
+                              variant="card"
+                              categoryBadge={post.category}
+                              onImageClick={() => setSelectedPost(post)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPost(post)}
+                              className="text-left p-5 flex-1 flex flex-col w-full"
+                            >
+                              <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted mb-2">
+                                <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                {formatIndonesianDate(post.publishedAt)}
+                              </div>
+                              <h3 className="font-serif text-lg font-semibold text-ink group-hover:text-navy transition-colors line-clamp-2 leading-snug">
+                                {post.title}
+                              </h3>
+                              <p className="mt-2 text-xs sm:text-sm text-ink-secondary line-clamp-3 flex-1 leading-relaxed">
+                                {post.excerpt}
+                              </p>
+                              <div className="mt-4 pt-3.5 border-t border-surface-border text-xs font-bold text-navy group-hover:text-gold-dark transition-colors">
+                                Baca Laporan Lengkap
+                              </div>
+                            </button>
+                          </article>
+                        </MotionStaggerItem>
+                      );
+                    })}
+                  </MotionStagger>
+
+                  {hasOverflowNews && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                      {!showAllNews ? (
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setSelectedPost(post)}
-                            className="text-left p-5 flex-1 flex flex-col w-full"
+                            disabled={safeNewsPage === 0}
+                            onClick={() => setNewsPage((p) => Math.max(0, p - 1))}
+                            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-surface-border text-xs font-semibold text-navy hover:border-navy/40 disabled:opacity-45 transition-colors"
                           >
-                            <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted mb-2">
-                              <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-                              {formatIndonesianDate(post.publishedAt)}
-                            </div>
-                            <h3 className="font-serif text-lg font-semibold text-ink group-hover:text-navy transition-colors line-clamp-2 leading-snug">
-                              {post.title}
-                            </h3>
-                            <p className="mt-2 text-xs sm:text-sm text-ink-secondary line-clamp-3 flex-1 leading-relaxed">
-                              {post.excerpt}
-                            </p>
-                            <div className="mt-4 pt-3.5 border-t border-surface-border text-xs font-bold text-navy group-hover:text-gold-dark transition-colors">
-                              Baca Laporan Lengkap
-                            </div>
+                            <ChevronLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                            <span>Sebelumnya</span>
                           </button>
-                        </article>
-                      </MotionStaggerItem>
-                    );
-                  })}
-                </MotionStagger>
+                          <span className="px-2 text-xs font-semibold text-ink-muted tabular-nums">
+                            Halaman {safeNewsPage + 1} / {totalNewsPages}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={safeNewsPage >= totalNewsPages - 1}
+                            onClick={() =>
+                              setNewsPage((p) => Math.min(totalNewsPages - 1, p + 1))
+                            }
+                            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-surface-border text-xs font-semibold text-navy hover:border-navy/40 disabled:opacity-45 transition-colors"
+                          >
+                            <span>Berikutnya</span>
+                            <ChevronRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs font-medium text-ink-muted">
+                          Menampilkan seluruh {gridPosts.length} berita lainnya
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAllNews((prev) => !prev);
+                          setNewsPage(0);
+                        }}
+                        className="min-h-[44px] px-4 py-2 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-semibold transition-colors"
+                      >
+                        {showAllNews
+                          ? 'Tampilkan Ringkas (3 Berita)'
+                          : `Lihat Semua Berita (${filteredPosts.length})`}
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}

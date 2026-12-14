@@ -1,14 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Expand, ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  EASE_EXECUTIVE,
-  MotionStagger,
-  MotionStaggerItem,
-} from '@/components/motion/MotionPrimitives';
+import { X, Expand, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
+
+function ensureMinimumItems(items: string[], minCount = 6): string[] {
+  if (items.length === 0) return [];
+  const result = [...items];
+  while (result.length < minCount) {
+    result.push(...items);
+  }
+  return result;
+}
 
 export function GalleryLightbox({
   images,
@@ -18,6 +23,9 @@ export function GalleryLightbox({
   title: string;
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const trackItems = useMemo(() => ensureMinimumItems(images, 6), [images]);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -40,54 +48,106 @@ export function GalleryLightbox({
 
   const activeImage = activeIndex !== null ? images[activeIndex] : null;
 
+  function openByUrl(url: string) {
+    const idx = images.indexOf(url);
+    setActiveIndex(idx >= 0 ? idx : 0);
+  }
+
   return (
-    <div>
-      {/* Curated Editorial Photo Grid (Calm Staggered Entrance, Zero Infinite Marquee) */}
-      <MotionStagger staggerDelay={0.05} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {images.map((url, idx) => {
-          const isLead = idx === 0 && images.length >= 4;
-          return (
-            <MotionStaggerItem
-              key={`${url}-${idx}`}
-              className={
-                isLead
-                  ? 'sm:col-span-2 lg:col-span-2 lg:row-span-2 flex'
-                  : 'flex'
-              }
+    <div className="space-y-4">
+      {/* Accessible Pause / Play Control for Smooth Left-to-Right Ribbon (R-39) */}
+      <div className="flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => setIsPaused((p) => !p)}
+          aria-pressed={isPaused}
+          aria-label={isPaused ? 'Putar animasi galeri foto' : 'Jeda animasi galeri foto'}
+          className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-surface-border hover:border-navy/40 text-xs font-semibold text-navy transition-colors"
+        >
+          {isPaused ? (
+            <>
+              <Play className="w-3.5 h-3.5 text-gold-dark" strokeWidth={2} aria-hidden="true" />
+              <span>Putar Galeri</span>
+            </>
+          ) : (
+            <>
+              <Pause className="w-3.5 h-3.5 text-gold-dark" strokeWidth={2} aria-hidden="true" />
+              <span>Jeda Galeri</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Left-to-Right Gliding Gallery Strip with Soft Blurred & Faded Side Edges */}
+      <div className="group/gallery relative overflow-hidden py-1 gallery-edge-mask">
+        {/* Left Soft Blur + Gradient Fade Transition */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-14 sm:w-24 z-10"
+          style={{
+            background:
+              'linear-gradient(to right, rgba(245, 248, 249, 0.96) 0%, rgba(245, 248, 249, 0.55) 48%, transparent 100%)',
+            backdropFilter: 'blur(3px)',
+            WebkitBackdropFilter: 'blur(3px)',
+            maskImage: 'linear-gradient(to right, black 35%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to right, black 35%, transparent 100%)',
+          }}
+        />
+
+        {/* Right Soft Blur + Gradient Fade Transition */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-24 z-10"
+          style={{
+            background:
+              'linear-gradient(to left, rgba(245, 248, 249, 0.96) 0%, rgba(245, 248, 249, 0.55) 48%, transparent 100%)',
+            backdropFilter: 'blur(3px)',
+            WebkitBackdropFilter: 'blur(3px)',
+            maskImage: 'linear-gradient(to left, black 35%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to left, black 35%, transparent 100%)',
+          }}
+        />
+
+        <div
+          className={`flex w-max gallery-glide-ltr group-hover/gallery:[animation-play-state:paused] group-focus-within/gallery:[animation-play-state:paused] ${
+            isPaused ? '[animation-play-state:paused]' : ''
+          }`}
+        >
+          {[0, 1].map((copyIdx) => (
+            <div
+              key={copyIdx}
+              aria-hidden={copyIdx === 1}
+              className="flex shrink-0 items-center gap-4 pr-4"
             >
-              <button
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                aria-label={`Perbesar ${title} foto ${idx + 1} dari ${images.length}`}
-                className={`w-full group relative overflow-hidden rounded-xl border border-surface-border bg-surface-soft text-left transition-shadow hover:shadow-card-hover ${
-                  isLead
-                    ? 'aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
-                    : 'aspect-[16/10]'
-                }`}
-              >
-                <Image
-                  src={url}
-                  alt={`${title} - Foto ${idx + 1}`}
-                  fill
-                  sizes={
-                    isLead
-                      ? '(max-width: 1024px) 100vw, 50vw'
-                      : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw'
-                  }
-                  className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-navy-dark/85 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+              {trackItems.map((url, idx) => (
+                <button
+                  key={`${copyIdx}-${url}-${idx}`}
+                  type="button"
+                  tabIndex={copyIdx === 1 ? -1 : 0}
+                  onClick={() => openByUrl(url)}
+                  aria-label={`Perbesar ${title} foto ${(idx % images.length) + 1}`}
+                  className="group relative w-[270px] sm:w-[330px] lg:w-[380px] aspect-[16/10] shrink-0 overflow-hidden rounded-xl border border-surface-border bg-white hover:border-navy/40 hover:shadow-card-hover transition-all duration-200 text-left"
                 >
-                  <Expand className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>Perbesar</span>
-                </span>
-              </button>
-            </MotionStaggerItem>
-          );
-        })}
-      </MotionStagger>
+                  <Image
+                    src={url}
+                    alt={`${title} - Foto ${(idx % images.length) + 1}`}
+                    fill
+                    sizes="(max-width: 640px) 270px, (max-width: 1024px) 330px, 380px"
+                    className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-navy-dark/85 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+                  >
+                    <Expand className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Perbesar</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Keyboard-Accessible Lightbox Modal */}
       <AnimatePresence>

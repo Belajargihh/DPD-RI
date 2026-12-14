@@ -12,8 +12,8 @@ import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
 const HEADLINE_STATIC_LINE = 'Kantor Perwakilan DPD RI';
 const ROTATING_ACCENT_PHRASES = [
   'Provinsi Papua Barat Daya',
-  'Aspirasi 6 Kabupaten & Kota',
-  'Mandat 4 Senator Daerah',
+  '6 Kabupaten & Kota PBD',
+  '4 Senator Daerah PBD',
 ] as const;
 
 export function OfficeHeroBanner() {
@@ -195,39 +195,52 @@ export function OfficeHeroBanner() {
               )}
             </motion.div>
 
-            {/* Kinetic Editorial Typewriter H1 (reserves stable height so zero CLS) */}
+            {/* Kinetic Editorial Typewriter H1 (normal flow, zero caret orphan-wrap overlap) */}
             <h1
               aria-label="Kantor Perwakilan DPD RI Provinsi Papua Barat Daya"
-              className="relative font-serif text-[clamp(2.1rem,4.9vw,4rem)] font-semibold text-white tracking-[-0.02em] leading-[1.08] [text-shadow:0_2px_18px_rgba(9,38,48,0.45)]"
+              className="font-serif text-[clamp(1.95rem,4.6vw,3.75rem)] font-semibold text-white tracking-[-0.02em] leading-[1.12] [text-shadow:0_2px_18px_rgba(9,38,48,0.45)]"
             >
-              {/* Invisible layout-reservation sizer prevents any layout jump while typing */}
-              <span className="invisible select-none block" aria-hidden="true">
-                {HEADLINE_STATIC_LINE}
-                <br />
-                {ROTATING_ACCENT_PHRASES[1]}
-              </span>
-
-              <span className="absolute inset-0 block" aria-hidden="true">
-                <span className="block">
-                  {visibleLine1}
+              <span className="block min-h-[1.12em]">
+                {visibleLine1.slice(0, -1)}
+                <span className="whitespace-nowrap">
+                  {visibleLine1.slice(-1)}
                   {showCaretOnLine1 && (
-                    <span className="inline-block w-[3px] h-[0.82em] bg-gold-warm align-[-0.08em] ml-1.5 rounded-sm" />
+                    <span className="inline-block w-[3px] h-[0.8em] bg-gold-warm align-[-0.08em] ml-1 rounded-sm" />
                   )}
                 </span>
-                <span className="block text-gold-warm mt-0.5">
-                  {visibleLine2}
-                  {showCaretOnLine2 && (
+              </span>
+              <span className="block text-gold-warm mt-1 min-h-[1.16em]">
+                {visibleLine2.length > 0 ? (
+                  <>
+                    {visibleLine2.slice(0, -1)}
+                    <span className="whitespace-nowrap">
+                      {visibleLine2.slice(-1)}
+                      {showCaretOnLine2 && (
+                        <motion.span
+                          animate={paused ? { opacity: 1 } : { opacity: [1, 1, 0, 0] }}
+                          transition={{
+                            duration: phase === 'holding' ? 0.9 : 0.55,
+                            repeat: paused ? 0 : Infinity,
+                            times: [0, 0.49, 0.5, 1],
+                          }}
+                          className="inline-block w-[3px] h-[0.8em] bg-gold-warm align-[-0.08em] ml-1 rounded-sm"
+                        />
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  showCaretOnLine2 && (
                     <motion.span
                       animate={paused ? { opacity: 1 } : { opacity: [1, 1, 0, 0] }}
                       transition={{
-                        duration: phase === 'holding' ? 0.9 : 0.55,
+                        duration: 0.55,
                         repeat: paused ? 0 : Infinity,
                         times: [0, 0.49, 0.5, 1],
                       }}
-                      className="inline-block w-[3px] h-[0.82em] bg-gold-warm align-[-0.08em] ml-1.5 rounded-sm"
+                      className="inline-block w-[3px] h-[0.8em] bg-gold-warm align-[-0.08em] rounded-sm"
                     />
-                  )}
-                </span>
+                  )
+                )}
               </span>
             </h1>
 

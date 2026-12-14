@@ -51,9 +51,46 @@
   }
 }
 
+@layer utilities {
+  .gallery-glide-ltr {
+    animation: gallery-glide-ltr 42s linear infinite;
+    will-change: transform;
+  }
+
+  .gallery-edge-mask {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 7%,
+      black 93%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 7%,
+      black 93%,
+      transparent 100%
+    );
+  }
+}
+
+@keyframes gallery-glide-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .gallery-glide-ltr {
+    animation: none !important;
   }
 
   *,
