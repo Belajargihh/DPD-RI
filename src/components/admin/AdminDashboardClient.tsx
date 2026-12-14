@@ -26,6 +26,7 @@ import {
   AlertCircle,
   ClipboardCheck,
   Sparkles,
+  Tv,
 } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
 import type {
@@ -37,13 +38,16 @@ import type {
   PostCategory,
   PostStatus,
   Senator,
+  SignageItem,
+  SignageSettings,
 } from '@/types/portal';
 import { POST_CATEGORIES } from '@/lib/constants';
 import { formatIndonesianDate } from '@/lib/utils';
 import { InventoryTab } from './InventoryTab';
 import { CleaningTab } from './CleaningTab';
+import { SignageTab } from './SignageTab';
 
-type TabKey = 'ringkasan' | 'berita' | 'senator' | 'inventaris' | 'kebersihan';
+type TabKey = 'ringkasan' | 'berita' | 'senator' | 'inventaris' | 'kebersihan' | 'signage';
 
 export function AdminDashboardClient({
   initialPosts,
@@ -54,6 +58,8 @@ export function AdminDashboardClient({
   initialCleaningTasks,
   initialCleaningReports,
   cleaningNeedsSetup,
+  initialSignageItems,
+  initialSignageSettings,
   adminEmail,
 }: {
   initialPosts: Post[];
@@ -64,6 +70,8 @@ export function AdminDashboardClient({
   initialCleaningTasks: CleaningTask[];
   initialCleaningReports: CleaningCheckReport[];
   cleaningNeedsSetup: boolean;
+  initialSignageItems: SignageItem[];
+  initialSignageSettings: SignageSettings;
   adminEmail: string;
 }) {
   const router = useRouter();
@@ -78,6 +86,8 @@ export function AdminDashboardClient({
   const [cleaningTasks, setCleaningTasks] = useState<CleaningTask[]>(initialCleaningTasks);
   const [cleaningReports, setCleaningReports] =
     useState<CleaningCheckReport[]>(initialCleaningReports);
+  const [signageItems, setSignageItems] = useState<SignageItem[]>(initialSignageItems);
+  const [signageSettings, setSignageSettings] = useState<SignageSettings>(initialSignageSettings);
 
   const [showNewPostForm, setShowNewPostForm] = useState(false);
   const [postTitle, setPostTitle] = useState('');
@@ -314,6 +324,13 @@ export function AdminDashboardClient({
       subtitle: 'Daftar tugas piket kebersihan, laporan cek harian/bulanan, dan ekspor Excel & PDF.',
       icon: Sparkles,
       badge: cleaningTasks.length,
+    },
+    {
+      key: 'signage',
+      label: 'Display TV',
+      subtitle: 'Kelola playlist video/gambar, running text, dan widget piket untuk layar Smart TV lobi (/tv).',
+      icon: Tv,
+      badge: signageItems.filter((i) => i.isActive).length,
     },
   ];
 
@@ -678,6 +695,21 @@ export function AdminDashboardClient({
                   Kelola tugas piket kebersihan ruangan, laporan piket harian, dan rekap bulanan.
                 </p>
               </button>
+
+              <button
+                type="button"
+                onClick={() => selectTab('signage')}
+                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
+              >
+                <div className="flex items-center justify-between">
+                  <Tv className="w-5 h-5 text-gold-dark" />
+                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
+                </div>
+                <div className="mt-3 text-sm font-extrabold text-navy">Display TV Lobi (Signage)</div>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Kontrol playlist video/poster, running text, dan tampilan layar Smart TV ruang tamu.
+                </p>
+              </button>
             </div>
           </div>
         )}
@@ -869,6 +901,17 @@ export function AdminDashboardClient({
             checkReports={cleaningReports}
             setCheckReports={setCleaningReports}
             needsTableSetup={cleaningNeedsSetup}
+            onNotify={notify}
+          />
+        )}
+
+        {/* TAB: DISPLAY TV (DIGITAL SIGNAGE) */}
+        {activeTab === 'signage' && (
+          <SignageTab
+            items={signageItems}
+            setItems={setSignageItems}
+            settings={signageSettings}
+            setSettings={setSignageSettings}
             onNotify={notify}
           />
         )}

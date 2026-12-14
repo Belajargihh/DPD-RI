@@ -26,7 +26,10 @@ export function SiteHeader() {
 
   const isHome = pathname === '/';
   const isStandaloneRoute =
-    pathname.startsWith('/admin') || pathname.startsWith('/cek-inventaris');
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/cek-inventaris') ||
+    pathname.startsWith('/cek-kebersihan') ||
+    pathname.startsWith('/tv');
 
   useEffect(() => {
     if (isStandaloneRoute) return;

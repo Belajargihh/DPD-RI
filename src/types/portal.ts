@@ -179,3 +179,39 @@ export interface CleaningCheckReport {
   entries: CleaningCheckEntry[];
   createdAt: string;
 }
+
+export type SignageMediaType = 'video' | 'image' | 'embed';
+
+export interface SignageItem {
+  id: string;
+  title: string;
+  type: SignageMediaType;
+  mediaUrl: string;
+  durationSeconds: number;
+  orderIndex: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SignageSettings {
+  id: number;
+  runningText: string;
+  showPiketWidget: boolean;
+  updatedAt: string;
+}
+
+export interface SignagePiketOfficer {
+  officerName: string;
+  shift: CleaningShift;
+  checkDate: string;
+  completedCount: number;
+  totalTasks: number;
+}
+
+export interface SignagePublicPayload {
+  items: SignageItem[];
+  settings: SignageSettings;
+  todayPiket: SignagePiketOfficer[];
+  serverDate: string;
+}

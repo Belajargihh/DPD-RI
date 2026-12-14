@@ -160,3 +160,29 @@ export const cleaningCheckReportUpdateSchema = z.object({
   generalNotes: z.string().trim().max(1000).optional().default(''),
   entries: z.array(cleaningCheckEntrySchema).min(1, 'Minimal 1 tugas'),
 });
+
+export const signageItemSchema = z.object({
+  title: z.string().trim().min(2, 'Judul konten minimal 2 karakter').max(160),
+  type: z.enum(['video', 'image', 'embed']),
+  mediaUrl: z.string().trim().min(1, 'URL atau file media wajib diisi').max(1000),
+  durationSeconds: z.coerce.number().int().min(3, 'Durasi minimal 3 detik').max(600).default(10),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const signageItemUpdateSchema = z.object({
+  title: z.string().trim().min(2, 'Judul konten minimal 2 karakter').max(160).optional(),
+  type: z.enum(['video', 'image', 'embed']).optional(),
+  mediaUrl: z.string().trim().min(1, 'URL media wajib diisi').max(1000).optional(),
+  durationSeconds: z.coerce.number().int().min(3).max(600).optional(),
+  orderIndex: z.coerce.number().int().min(0).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const signageReorderSchema = z.object({
+  orderedIds: z.array(z.string().min(1)).min(1),
+});
+
+export const signageSettingsSchema = z.object({
+  runningText: z.string().trim().max(1000).default(''),
+  showPiketWidget: z.boolean(),
+});

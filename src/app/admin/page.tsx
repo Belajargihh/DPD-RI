@@ -9,6 +9,8 @@ import {
   getInventoryItems,
   getPosts,
   getSenators,
+  getSignageItems,
+  getSignageSettings,
 } from '@/lib/data/store';
 import { AdminDashboardClient } from '@/components/admin/AdminDashboardClient';
 
@@ -38,15 +40,25 @@ export default async function AdminPage() {
     }
   }
 
-  const [posts, senators, inventoryRes, checkReports, cleaningRes, cleaningReports] =
-    await Promise.all([
-      getPosts({ includeDrafts: true }),
-      getSenators(),
-      getInventoryItems(),
-      getInventoryCheckReports(),
-      getCleaningTasks(),
-      getCleaningCheckReports(),
-    ]);
+  const [
+    posts,
+    senators,
+    inventoryRes,
+    checkReports,
+    cleaningRes,
+    cleaningReports,
+    signageItems,
+    signageSettings,
+  ] = await Promise.all([
+    getPosts({ includeDrafts: true }),
+    getSenators(),
+    getInventoryItems(),
+    getInventoryCheckReports(),
+    getCleaningTasks(),
+    getCleaningCheckReports(),
+    getSignageItems(),
+    getSignageSettings(),
+  ]);
 
   return (
     <AdminDashboardClient
@@ -58,6 +70,8 @@ export default async function AdminPage() {
       initialCleaningTasks={cleaningRes.tasks}
       initialCleaningReports={cleaningReports}
       cleaningNeedsSetup={cleaningRes.needsTableSetup}
+      initialSignageItems={signageItems}
+      initialSignageSettings={signageSettings}
       adminEmail={adminEmail}
     />
   );

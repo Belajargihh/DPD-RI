@@ -311,7 +311,13 @@ export function CsChatWidget() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  if (pathname.startsWith('/admin') || pathname.startsWith('/cek-inventaris')) return null;
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/cek-inventaris') ||
+    pathname.startsWith('/cek-kebersihan') ||
+    pathname.startsWith('/tv')
+  )
+    return null;
 
   function handleStartDrag(e: React.PointerEvent<HTMLDivElement>) {
     if (!rect) return;

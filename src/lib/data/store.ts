@@ -21,6 +21,11 @@ import type {
   PublicTicketView,
   Regency,
   Senator,
+  SignageItem,
+  SignageMediaType,
+  SignagePiketOfficer,
+  SignagePublicPayload,
+  SignageSettings,
 } from '@/types/portal';
 import { generateTicketCode, slugify } from '@/lib/utils';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
@@ -29,6 +34,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { SEED_ASPIRATIONS, SEED_POSTS, SEED_SENATORS } from './seed';
 import { SEED_INVENTORY_ITEMS } from './inventory-seed';
 import { SEED_CLEANING_TASKS } from './cleaning-seed';
+import { DEFAULT_SIGNAGE_SETTINGS, SEED_SIGNAGE_ITEMS } from './signage-seed';
 
 interface LocalDb {
   senators: Senator[];
@@ -38,6 +44,8 @@ interface LocalDb {
   inventoryCheckReports?: InventoryCheckReport[];
   cleaningTasks?: CleaningTask[];
   cleaningCheckReports?: CleaningCheckReport[];
+  signageItems?: SignageItem[];
+  signageSettings?: SignageSettings;
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'local-db.json');
@@ -51,6 +59,8 @@ function buildDefaultLocalDb(): LocalDb {
     inventoryCheckReports: [],
     cleaningTasks: SEED_CLEANING_TASKS,
     cleaningCheckReports: [],
+    signageItems: SEED_SIGNAGE_ITEMS,
+    signageSettings: DEFAULT_SIGNAGE_SETTINGS,
   };
 }
 
@@ -1679,4 +1689,349 @@ export async function deleteCleaningCheckReport(id: string): Promise<boolean> {
   db.cleaningCheckReports = next;
   saveLocalDb(db);
   return true;
+}
+
+// ============================================================================
+// DIGITAL SIGNAGE (DISPLAY TV LOBI)
+// ============================================================================
+function mapSupabaseSignageItemRow(row: Record<string, unknown>): SignageItem {
+  return {
+    id: String(row.id),
+    title: String(row.title ?? ''),
+    type: (String(row.type ?? 'video') as SignageMediaType) || 'video',
+    mediaUrl: String(row.media_url ?? ''),
+    durationSeconds: Number(row.duration_seconds ?? 10),
+    orderIndex: Number(row.order_index ?? 0),
+    isActive: Boolean(row.is_active ?? true),
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+    updatedAt: String(row.updated_at ?? new Date().toISOString()),
+  };
+}
+
+function mapSupabaseSignageSettingsRow(row: Record<string, unknown>): SignageSettings {
+  return {
+    id: Number(row.id ?? 1),
+    runningText: String(row.running_text ?? ''),
+    showPiketWidget: Boolean(row.show_piket_widget ?? true),
+    updatedAt: String(row.updated_at ?? new Date().toISOString()),
+  };
+}
+
+function getTodayWitDateString(): string {
+  // Papua Barat Daya menggunakan WIT (Asia/Jayapura, UTC+9)
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jayapura',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return formatter.format(new Date());
+}
+
+export async function getSignageItems(): Promise<SignageItem[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('signage_items')
+        .select('*')
+        .order('order_index', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.warn('Supabase getSignageItems fallback:', error.message);
+        return SEED_SIGNAGE_ITEMS;
+      }
+
+      if (data && data.length > 0) {
+        return data.map(mapSupabaseSignageItemRow);
+      }
+
+      // Auto-seed 5 profil kantor & senator jika tabel masih kosong
+      const seedRows = SEED_SIGNAGE_ITEMS.map((item) => ({
+        title: item.title,
+        type: item.type,
+        media_url: item.mediaUrl,
+        duration_seconds: item.durationSeconds,
+        order_index: item.orderIndex,
+        is_active: item.isActive,
+      }));
+      const { data: inserted, error: seedErr } = await supabase
+        .from('signage_items')
+        .insert(seedRows)
+        .select('*');
+
+      if (!seedErr && inserted) {
+        return inserted
+          .map(mapSupabaseSignageItemRow)
+          .sort((a, b) => a.orderIndex - b.orderIndex);
+      }
+      return SEED_SIGNAGE_ITEMS;
+    }
+  }
+
+  const db = ensureLocalDb();
+  return [...(db.signageItems ?? SEED_SIGNAGE_ITEMS)].sort(
+    (a, b) => a.orderIndex - b.orderIndex
+  );
+}
+
+export async function getSignageSettings(): Promise<SignageSettings> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('signage_settings')
+        .select('*')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (!error && data) {
+        return mapSupabaseSignageSettingsRow(data);
+      }
+      return DEFAULT_SIGNAGE_SETTINGS;
+    }
+  }
+
+  const db = ensureLocalDb();
+  return db.signageSettings ?? DEFAULT_SIGNAGE_SETTINGS;
+}
+
+export async function getPublicSignageData(): Promise<SignagePublicPayload> {
+  const serverDate = getTodayWitDateString();
+  const [allItems, settings, allCleaningReports] = await Promise.all([
+    getSignageItems(),
+    getSignageSettings(),
+    getCleaningCheckReports(),
+  ]);
+
+  const activeItems = allItems
+    .filter((i) => i.isActive)
+    .sort((a, b) => a.orderIndex - b.orderIndex);
+
+  const todayReports = allCleaningReports.filter((r) => r.checkDate === serverDate);
+  const todayPiket: SignagePiketOfficer[] = todayReports.map((r) => ({
+    officerName: r.officerName,
+    shift: r.shift,
+    checkDate: r.checkDate,
+    completedCount: r.completedCount,
+    totalTasks: r.totalTasks,
+  }));
+
+  return {
+    items: activeItems,
+    settings,
+    todayPiket,
+    serverDate,
+  };
+}
+
+export async function createSignageItem(input: {
+  title: string;
+  type: SignageMediaType;
+  mediaUrl: string;
+  durationSeconds: number;
+  isActive: boolean;
+}): Promise<SignageItem | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data: maxRow } = await supabase
+        .from('signage_items')
+        .select('order_index')
+        .order('order_index', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const nextOrder = maxRow ? Number(maxRow.order_index) + 1 : 0;
+      const { data, error } = await supabase
+        .from('signage_items')
+        .insert({
+          title: input.title,
+          type: input.type,
+          media_url: input.mediaUrl,
+          duration_seconds: input.durationSeconds,
+          order_index: nextOrder,
+          is_active: input.isActive,
+        })
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseSignageItemRow(data);
+      }
+      console.error('Supabase createSignageItem error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.signageItems ?? [...SEED_SIGNAGE_ITEMS];
+  const maxOrder = current.reduce((m, i) => Math.max(m, i.orderIndex), -1);
+  const created: SignageItem = {
+    id: `sig-${Date.now()}`,
+    title: input.title,
+    type: input.type,
+    mediaUrl: input.mediaUrl,
+    durationSeconds: input.durationSeconds,
+    orderIndex: maxOrder + 1,
+    isActive: input.isActive,
+    createdAt: now,
+    updatedAt: now,
+  };
+  db.signageItems = [...current, created];
+  saveLocalDb(db);
+  return created;
+}
+
+export async function updateSignageItem(
+  id: string,
+  patch: Partial<{
+    title: string;
+    type: SignageMediaType;
+    mediaUrl: string;
+    durationSeconds: number;
+    orderIndex: number;
+    isActive: boolean;
+  }>
+): Promise<SignageItem | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const payload: Record<string, unknown> = { updated_at: now };
+      if (patch.title !== undefined) payload.title = patch.title;
+      if (patch.type !== undefined) payload.type = patch.type;
+      if (patch.mediaUrl !== undefined) payload.media_url = patch.mediaUrl;
+      if (patch.durationSeconds !== undefined) payload.duration_seconds = patch.durationSeconds;
+      if (patch.orderIndex !== undefined) payload.order_index = patch.orderIndex;
+      if (patch.isActive !== undefined) payload.is_active = patch.isActive;
+
+      const { data, error } = await supabase
+        .from('signage_items')
+        .update(payload)
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseSignageItemRow(data);
+      }
+      console.error('Supabase updateSignageItem error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.signageItems ?? [...SEED_SIGNAGE_ITEMS];
+  const idx = current.findIndex((i) => i.id === id);
+  if (idx === -1) return null;
+
+  const updated: SignageItem = {
+    ...current[idx],
+    ...patch,
+    updatedAt: now,
+  };
+  current[idx] = updated;
+  db.signageItems = current;
+  saveLocalDb(db);
+  return updated;
+}
+
+export async function deleteSignageItem(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase.from('signage_items').delete().eq('id', id);
+      if (!error) return true;
+      console.error('Supabase deleteSignageItem error:', error?.message);
+      return false;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.signageItems ?? [...SEED_SIGNAGE_ITEMS];
+  const next = current.filter((i) => i.id !== id);
+  if (next.length === current.length) return false;
+  db.signageItems = next;
+  saveLocalDb(db);
+  return true;
+}
+
+export async function reorderSignageItems(orderedIds: string[]): Promise<boolean> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const results = await Promise.all(
+        orderedIds.map((id, index) =>
+          supabase
+            .from('signage_items')
+            .update({ order_index: index, updated_at: now })
+            .eq('id', id)
+        )
+      );
+      return results.every((r) => !r.error);
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.signageItems ?? [...SEED_SIGNAGE_ITEMS];
+  const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+  db.signageItems = current
+    .map((item) => ({
+      ...item,
+      orderIndex: orderMap.has(item.id) ? orderMap.get(item.id)! : item.orderIndex,
+      updatedAt: now,
+    }))
+    .sort((a, b) => a.orderIndex - b.orderIndex);
+  saveLocalDb(db);
+  return true;
+}
+
+export async function updateSignageSettings(input: {
+  runningText: string;
+  showPiketWidget: boolean;
+}): Promise<SignageSettings | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('signage_settings')
+        .upsert(
+          {
+            id: 1,
+            running_text: input.runningText,
+            show_piket_widget: input.showPiketWidget,
+            updated_at: now,
+          },
+          { onConflict: 'id' }
+        )
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseSignageSettingsRow(data);
+      }
+      console.error('Supabase updateSignageSettings error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const updated: SignageSettings = {
+    id: 1,
+    runningText: input.runningText,
+    showPiketWidget: input.showPiketWidget,
+    updatedAt: now,
+  };
+  db.signageSettings = updated;
+  saveLocalDb(db);
+  return updated;
 }

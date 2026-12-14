@@ -12,7 +12,13 @@ export function SiteFooter() {
   const pathname = usePathname();
   const isHome = pathname === '/';
 
-  if (pathname.startsWith('/admin') || pathname.startsWith('/cek-inventaris')) return null;
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/cek-inventaris') ||
+    pathname.startsWith('/cek-kebersihan') ||
+    pathname.startsWith('/tv')
+  )
+    return null;
 
   function handleSectionClick(e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) {
     if (isHome) {
