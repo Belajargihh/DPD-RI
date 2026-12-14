@@ -6,6 +6,11 @@ import type {
   AspirationCategory,
   AspirationLog,
   AspirationStatus,
+  CleaningCheckEntry,
+  CleaningCheckReport,
+  CleaningFrequency,
+  CleaningShift,
+  CleaningTask,
   InventoryCheckEntry,
   InventoryCheckReport,
   InventoryCondition,
@@ -23,6 +28,7 @@ import { createSupabasePublicClient } from '@/lib/supabase/public';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { SEED_ASPIRATIONS, SEED_POSTS, SEED_SENATORS } from './seed';
 import { SEED_INVENTORY_ITEMS } from './inventory-seed';
+import { SEED_CLEANING_TASKS } from './cleaning-seed';
 
 interface LocalDb {
   senators: Senator[];
@@ -30,6 +36,8 @@ interface LocalDb {
   aspirations: Aspiration[];
   inventory?: InventoryItem[];
   inventoryCheckReports?: InventoryCheckReport[];
+  cleaningTasks?: CleaningTask[];
+  cleaningCheckReports?: CleaningCheckReport[];
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'local-db.json');
@@ -54,6 +62,9 @@ function ensureLocalDb(): LocalDb {
     const parsed = JSON.parse(raw) as LocalDb;
     if (!parsed.inventory) {
       parsed.inventory = SEED_INVENTORY_ITEMS;
+    }
+    if (!parsed.cleaningTasks) {
+      parsed.cleaningTasks = SEED_CLEANING_TASKS;
     }
     return parsed;
   } catch {
@@ -1253,6 +1264,409 @@ export async function deleteInventoryCheckReport(id: string): Promise<boolean> {
   const next = prev.filter((r) => r.id !== id);
   if (next.length === prev.length) return false;
   db.inventoryCheckReports = next;
+  saveLocalDb(db);
+  return true;
+}
+
+// ============================================================================
+// CLEANING TASKS & CHECK REPORTS (Piket & Cek Kebersihan Kantor)
+// ============================================================================
+function mapSupabaseCleaningTaskRow(row: Record<string, unknown>): CleaningTask {
+  return {
+    id: String(row.id),
+    taskNo: Number(row.task_no ?? 1),
+    area: String(row.area ?? ''),
+    taskName: String(row.task_name ?? ''),
+    frequency: (String(row.frequency ?? 'HARIAN') as CleaningFrequency) || 'HARIAN',
+    notes: String(row.notes ?? ''),
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+    updatedAt: String(row.updated_at ?? new Date().toISOString()),
+  };
+}
+
+function mapSupabaseCleaningReportRow(row: Record<string, unknown>): CleaningCheckReport {
+  return {
+    id: String(row.id),
+    checkDate: String(row.check_date ?? ''),
+    shift: (String(row.shift ?? 'Pagi') as CleaningShift) || 'Pagi',
+    officerName: String(row.officer_name ?? ''),
+    totalTasks: Number(row.total_tasks ?? 0),
+    completedCount: Number(row.completed_count ?? 0),
+    issueCount: Number(row.issue_count ?? 0),
+    generalNotes: String(row.general_notes ?? ''),
+    entries: Array.isArray(row.entries) ? (row.entries as CleaningCheckEntry[]) : [],
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+  };
+}
+
+export async function getCleaningTasks(): Promise<{
+  tasks: CleaningTask[];
+  needsTableSetup: boolean;
+}> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('cleaning_tasks')
+        .select('*')
+        .order('task_no', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.warn('Supabase getCleaningTasks fallback:', error.message);
+        return { tasks: SEED_CLEANING_TASKS, needsTableSetup: true };
+      }
+
+      if (data && data.length > 0) {
+        return { tasks: data.map(mapSupabaseCleaningTaskRow), needsTableSetup: false };
+      }
+
+      const seedRows = SEED_CLEANING_TASKS.map((t) => ({
+        task_no: t.taskNo,
+        area: t.area,
+        task_name: t.taskName,
+        frequency: t.frequency,
+        notes: t.notes,
+      }));
+      const { data: inserted, error: seedErr } = await supabase
+        .from('cleaning_tasks')
+        .insert(seedRows)
+        .select('*');
+
+      if (!seedErr && inserted) {
+        const mapped = inserted.map(mapSupabaseCleaningTaskRow).sort((a, b) => a.taskNo - b.taskNo);
+        return { tasks: mapped, needsTableSetup: false };
+      }
+      console.warn('Supabase seed cleaning_tasks error:', seedErr?.message);
+      return { tasks: SEED_CLEANING_TASKS, needsTableSetup: true };
+    }
+  }
+
+  const db = ensureLocalDb();
+  const list = [...(db.cleaningTasks ?? SEED_CLEANING_TASKS)].sort((a, b) => a.taskNo - b.taskNo);
+  return { tasks: list, needsTableSetup: false };
+}
+
+export async function getPublicCleaningTasks(): Promise<CleaningTask[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('cleaning_tasks')
+        .select('*')
+        .order('task_no', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        return data.map(mapSupabaseCleaningTaskRow);
+      }
+    }
+  }
+
+  const db = ensureLocalDb();
+  return [...(db.cleaningTasks ?? SEED_CLEANING_TASKS)].sort((a, b) => a.taskNo - b.taskNo);
+}
+
+export async function createCleaningTask(input: {
+  area: string;
+  taskName: string;
+  frequency: CleaningFrequency;
+  notes: string;
+}): Promise<CleaningTask | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data: maxRow } = await supabase
+        .from('cleaning_tasks')
+        .select('task_no')
+        .order('task_no', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const nextNo = Number(maxRow?.task_no ?? 0) + 1;
+      const { data, error } = await supabase
+        .from('cleaning_tasks')
+        .insert({
+          task_no: nextNo,
+          area: input.area.toUpperCase(),
+          task_name: input.taskName,
+          frequency: input.frequency,
+          notes: input.notes,
+        })
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseCleaningTaskRow(data);
+      }
+      console.error('Supabase createCleaningTask error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.cleaningTasks ?? [...SEED_CLEANING_TASKS];
+  const maxNo = current.reduce((max, t) => Math.max(max, t.taskNo), 0);
+  const created: CleaningTask = {
+    id: `cln-${Date.now()}`,
+    taskNo: maxNo + 1,
+    area: input.area.toUpperCase(),
+    taskName: input.taskName,
+    frequency: input.frequency,
+    notes: input.notes,
+    createdAt: now,
+    updatedAt: now,
+  };
+  db.cleaningTasks = [...current, created];
+  saveLocalDb(db);
+  return created;
+}
+
+export async function updateCleaningTask(
+  id: string,
+  patch: Partial<{
+    area: string;
+    taskName: string;
+    frequency: CleaningFrequency;
+    notes: string;
+  }>
+): Promise<CleaningTask | null> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const payload: Record<string, unknown> = { updated_at: now };
+      if (patch.area !== undefined) payload.area = patch.area.toUpperCase();
+      if (patch.taskName !== undefined) payload.task_name = patch.taskName;
+      if (patch.frequency !== undefined) payload.frequency = patch.frequency;
+      if (patch.notes !== undefined) payload.notes = patch.notes;
+
+      const { data, error } = await supabase
+        .from('cleaning_tasks')
+        .update(payload)
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        return mapSupabaseCleaningTaskRow(data);
+      }
+      console.error('Supabase updateCleaningTask error:', error?.message);
+      return null;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.cleaningTasks ?? [...SEED_CLEANING_TASKS];
+  const idx = current.findIndex((t) => t.id === id);
+  if (idx === -1) return null;
+
+  const existing = current[idx];
+  const updated: CleaningTask = {
+    ...existing,
+    area: patch.area !== undefined ? patch.area.toUpperCase() : existing.area,
+    taskName: patch.taskName ?? existing.taskName,
+    frequency: patch.frequency ?? existing.frequency,
+    notes: patch.notes ?? existing.notes,
+    updatedAt: now,
+  };
+  current[idx] = updated;
+  db.cleaningTasks = current;
+  saveLocalDb(db);
+  return updated;
+}
+
+export async function deleteCleaningTask(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase.from('cleaning_tasks').delete().eq('id', id);
+      if (!error) return true;
+      console.error('Supabase deleteCleaningTask error:', error?.message);
+      return false;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const current = db.cleaningTasks ?? [...SEED_CLEANING_TASKS];
+  const next = current.filter((t) => t.id !== id);
+  if (next.length === current.length) return false;
+  db.cleaningTasks = next;
+  saveLocalDb(db);
+  return true;
+}
+
+export async function getCleaningCheckReports(): Promise<CleaningCheckReport[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('cleaning_check_reports')
+        .select('*')
+        .order('check_date', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        return data.map(mapSupabaseCleaningReportRow);
+      }
+      console.warn('Supabase getCleaningCheckReports fallback:', error?.message);
+    }
+  }
+
+  const db = ensureLocalDb();
+  return [...(db.cleaningCheckReports ?? [])].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+export async function createCleaningCheckReport(input: {
+  checkDate: string;
+  shift: CleaningShift;
+  officerName: string;
+  generalNotes: string;
+  entries: CleaningCheckEntry[];
+}): Promise<CleaningCheckReport | null> {
+  const now = new Date().toISOString();
+  const totalTasks = input.entries.length;
+  const completedCount = input.entries.filter(
+    (e) => e.checked && e.status === 'BERSIH'
+  ).length;
+  const issueCount = totalTasks - completedCount;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('cleaning_check_reports')
+        .insert({
+          check_date: input.checkDate,
+          shift: input.shift,
+          officer_name: input.officerName,
+          total_tasks: totalTasks,
+          completed_count: completedCount,
+          issue_count: issueCount,
+          general_notes: input.generalNotes,
+          entries: input.entries,
+        })
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        console.error('Supabase createCleaningCheckReport error:', error?.message);
+        return null;
+      }
+
+      return mapSupabaseCleaningReportRow(data);
+    }
+  }
+
+  const db = ensureLocalDb();
+  const report: CleaningCheckReport = {
+    id: `clnchk-${Date.now()}`,
+    checkDate: input.checkDate,
+    shift: input.shift,
+    officerName: input.officerName,
+    totalTasks,
+    completedCount,
+    issueCount,
+    generalNotes: input.generalNotes,
+    entries: input.entries,
+    createdAt: now,
+  };
+  db.cleaningCheckReports = [report, ...(db.cleaningCheckReports ?? [])];
+  saveLocalDb(db);
+  return report;
+}
+
+export async function updateCleaningCheckReport(
+  id: string,
+  input: {
+    checkDate: string;
+    shift: CleaningShift;
+    officerName: string;
+    generalNotes: string;
+    entries: CleaningCheckEntry[];
+  }
+): Promise<CleaningCheckReport | null> {
+  const totalTasks = input.entries.length;
+  const completedCount = input.entries.filter(
+    (e) => e.checked && e.status === 'BERSIH'
+  ).length;
+  const issueCount = totalTasks - completedCount;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('cleaning_check_reports')
+        .update({
+          check_date: input.checkDate,
+          shift: input.shift,
+          officer_name: input.officerName,
+          total_tasks: totalTasks,
+          completed_count: completedCount,
+          issue_count: issueCount,
+          general_notes: input.generalNotes,
+          entries: input.entries,
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        console.error('Supabase updateCleaningCheckReport error:', error?.message);
+        return null;
+      }
+
+      return mapSupabaseCleaningReportRow(data);
+    }
+  }
+
+  const db = ensureLocalDb();
+  const prev = db.cleaningCheckReports ?? [];
+  const idx = prev.findIndex((r) => r.id === id);
+  if (idx === -1) return null;
+
+  const updated: CleaningCheckReport = {
+    ...prev[idx],
+    checkDate: input.checkDate,
+    shift: input.shift,
+    officerName: input.officerName,
+    totalTasks,
+    completedCount,
+    issueCount,
+    generalNotes: input.generalNotes,
+    entries: input.entries,
+  };
+  const next = [...prev];
+  next[idx] = updated;
+  db.cleaningCheckReports = next;
+  saveLocalDb(db);
+  return updated;
+}
+
+export async function deleteCleaningCheckReport(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase
+        .from('cleaning_check_reports')
+        .delete()
+        .eq('id', id);
+      if (!error) return true;
+      console.error('Supabase deleteCleaningCheckReport error:', error?.message);
+      return false;
+    }
+  }
+
+  const db = ensureLocalDb();
+  const prev = db.cleaningCheckReports ?? [];
+  const next = prev.filter((r) => r.id !== id);
+  if (next.length === prev.length) return false;
+  db.cleaningCheckReports = next;
   saveLocalDb(db);
   return true;
 }

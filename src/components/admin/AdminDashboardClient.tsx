@@ -25,9 +25,12 @@ import {
   ChevronRight,
   AlertCircle,
   ClipboardCheck,
+  Sparkles,
 } from 'lucide-react';
 import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
 import type {
+  CleaningCheckReport,
+  CleaningTask,
   InventoryCheckReport,
   InventoryItem,
   Post,
@@ -38,8 +41,9 @@ import type {
 import { POST_CATEGORIES } from '@/lib/constants';
 import { formatIndonesianDate } from '@/lib/utils';
 import { InventoryTab } from './InventoryTab';
+import { CleaningTab } from './CleaningTab';
 
-type TabKey = 'ringkasan' | 'berita' | 'senator' | 'inventaris';
+type TabKey = 'ringkasan' | 'berita' | 'senator' | 'inventaris' | 'kebersihan';
 
 export function AdminDashboardClient({
   initialPosts,
@@ -47,6 +51,9 @@ export function AdminDashboardClient({
   initialInventory,
   initialCheckReports,
   inventoryNeedsSetup,
+  initialCleaningTasks,
+  initialCleaningReports,
+  cleaningNeedsSetup,
   adminEmail,
 }: {
   initialPosts: Post[];
@@ -54,6 +61,9 @@ export function AdminDashboardClient({
   initialInventory: InventoryItem[];
   initialCheckReports: InventoryCheckReport[];
   inventoryNeedsSetup: boolean;
+  initialCleaningTasks: CleaningTask[];
+  initialCleaningReports: CleaningCheckReport[];
+  cleaningNeedsSetup: boolean;
   adminEmail: string;
 }) {
   const router = useRouter();
@@ -65,6 +75,9 @@ export function AdminDashboardClient({
   const [senators, setSenators] = useState<Senator[]>(initialSenators);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(initialInventory);
   const [checkReports, setCheckReports] = useState<InventoryCheckReport[]>(initialCheckReports);
+  const [cleaningTasks, setCleaningTasks] = useState<CleaningTask[]>(initialCleaningTasks);
+  const [cleaningReports, setCleaningReports] =
+    useState<CleaningCheckReport[]>(initialCleaningReports);
 
   const [showNewPostForm, setShowNewPostForm] = useState(false);
   const [postTitle, setPostTitle] = useState('');
@@ -294,6 +307,13 @@ export function AdminDashboardClient({
       subtitle: 'Cek fisik barang inventaris (BMN), laporan cek mingguan/bulanan, dan ekspor Excel & PDF.',
       icon: ClipboardCheck,
       badge: inventoryItems.length,
+    },
+    {
+      key: 'kebersihan',
+      label: 'Kebersihan Kantor',
+      subtitle: 'Daftar tugas piket kebersihan, laporan cek harian/bulanan, dan ekspor Excel & PDF.',
+      icon: Sparkles,
+      badge: cleaningTasks.length,
     },
   ];
 
@@ -643,6 +663,21 @@ export function AdminDashboardClient({
                   Pantau kondisi aset kantor, laporan cek mingguan/bulanan, dan ekspor PDF/Excel.
                 </p>
               </button>
+
+              <button
+                type="button"
+                onClick={() => selectTab('kebersihan')}
+                className="p-5 bg-white border border-surface-border hover:border-navy/30 rounded-2xl shadow-card text-left transition-colors group"
+              >
+                <div className="flex items-center justify-between">
+                  <Sparkles className="w-5 h-5 text-gold-dark" />
+                  <span className="text-xs font-bold text-navy group-hover:underline">Buka</span>
+                </div>
+                <div className="mt-3 text-sm font-extrabold text-navy">Kebersihan Kantor (Piket)</div>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Kelola tugas piket kebersihan ruangan, laporan piket harian, dan rekap bulanan.
+                </p>
+              </button>
             </div>
           </div>
         )}
@@ -822,6 +857,18 @@ export function AdminDashboardClient({
             checkReports={checkReports}
             setCheckReports={setCheckReports}
             needsTableSetup={inventoryNeedsSetup}
+            onNotify={notify}
+          />
+        )}
+
+        {/* TAB: KEBERSIHAN KANTOR */}
+        {activeTab === 'kebersihan' && (
+          <CleaningTab
+            tasks={cleaningTasks}
+            setTasks={setCleaningTasks}
+            checkReports={cleaningReports}
+            setCheckReports={setCleaningReports}
+            needsTableSetup={cleaningNeedsSetup}
             onNotify={notify}
           />
         )}

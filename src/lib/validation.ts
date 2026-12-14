@@ -2,6 +2,9 @@ import { z } from 'zod';
 import {
   ASPIRATION_CATEGORIES,
   ASPIRATION_STATUS_STEPS,
+  CLEANING_FREQUENCIES,
+  CLEANING_SHIFTS,
+  CLEANING_STATUSES,
   INVENTORY_CONDITIONS,
   PBD_REGENCIES,
   POST_CATEGORIES,
@@ -122,4 +125,38 @@ export const inventoryCheckReportUpdateSchema = z.object({
   inspectorName: z.string().trim().min(2, 'Nama petugas pemeriksa minimal 2 karakter').max(120),
   generalNotes: z.string().trim().max(1000).optional().default(''),
   entries: z.array(inventoryCheckEntrySchema).min(1, 'Minimal 1 item'),
+});
+
+export const cleaningTaskSchema = z.object({
+  area: z.string().trim().min(2, 'Area / ruangan minimal 2 karakter').max(120),
+  taskName: z.string().trim().min(3, 'Nama tugas kebersihan minimal 3 karakter').max(220),
+  frequency: z.enum(CLEANING_FREQUENCIES as [string, ...string[]]).default('HARIAN'),
+  notes: z.string().trim().max(500).optional().default(''),
+});
+
+export const cleaningCheckEntrySchema = z.object({
+  taskId: z.string().min(1),
+  taskNo: z.number().int(),
+  area: z.string().min(1),
+  taskName: z.string().min(1),
+  frequency: z.enum(CLEANING_FREQUENCIES as [string, ...string[]]),
+  checked: z.boolean(),
+  status: z.enum(CLEANING_STATUSES as [string, ...string[]]),
+  notes: z.string().max(500).optional().default(''),
+});
+
+export const cleaningCheckReportSchema = z.object({
+  checkDate: z.string().trim().min(8, 'Tanggal piket wajib diisi').max(30),
+  shift: z.enum(CLEANING_SHIFTS as [string, ...string[]]).default('Pagi'),
+  officerName: z.string().trim().min(2, 'Nama petugas piket minimal 2 karakter').max(120),
+  generalNotes: z.string().trim().max(1000).optional().default(''),
+  entries: z.array(cleaningCheckEntrySchema).min(1, 'Minimal 1 tugas kebersihan dicek'),
+});
+
+export const cleaningCheckReportUpdateSchema = z.object({
+  checkDate: z.string().trim().min(8, 'Tanggal piket wajib diisi').max(30),
+  shift: z.enum(CLEANING_SHIFTS as [string, ...string[]]).default('Pagi'),
+  officerName: z.string().trim().min(2, 'Nama petugas piket minimal 2 karakter').max(120),
+  generalNotes: z.string().trim().max(1000).optional().default(''),
+  entries: z.array(cleaningCheckEntrySchema).min(1, 'Minimal 1 tugas'),
 });

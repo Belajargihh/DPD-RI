@@ -140,3 +140,42 @@ export interface InventoryCheckReport {
   entries: InventoryCheckEntry[];
   createdAt: string;
 }
+
+export type CleaningStatus = 'BERSIH' | 'PERLU PERHATIAN' | 'KOTOR / BELUM';
+export type CleaningFrequency = 'HARIAN' | 'MINGGUAN' | 'KONDISIONAL';
+export type CleaningShift = 'Pagi' | 'Siang' | 'Sore';
+
+export interface CleaningTask {
+  id: string;
+  taskNo: number;
+  area: string;
+  taskName: string;
+  frequency: CleaningFrequency;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CleaningCheckEntry {
+  taskId: string;
+  taskNo: number;
+  area: string;
+  taskName: string;
+  frequency: CleaningFrequency;
+  checked: boolean;
+  status: CleaningStatus;
+  notes: string;
+}
+
+export interface CleaningCheckReport {
+  id: string;
+  checkDate: string;
+  shift: CleaningShift;
+  officerName: string;
+  totalTasks: number;
+  completedCount: number;
+  issueCount: number;
+  generalNotes: string;
+  entries: CleaningCheckEntry[];
+  createdAt: string;
+}

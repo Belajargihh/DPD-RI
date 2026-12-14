@@ -1,6 +1,9 @@
 import type {
   AspirationCategory,
   AspirationStatus,
+  CleaningFrequency,
+  CleaningShift,
+  CleaningStatus,
   InventoryCondition,
   PostCategory,
   Regency,
@@ -57,6 +60,32 @@ export const INVENTORY_LOCATIONS: string[] = [
 ];
 
 export const INVENTORY_UNITS: string[] = ['UNIT', 'PCS', 'PASANG', 'SET', 'BUAH'];
+
+export const CLEANING_STATUSES: CleaningStatus[] = [
+  'BERSIH',
+  'PERLU PERHATIAN',
+  'KOTOR / BELUM',
+];
+
+export const CLEANING_FREQUENCIES: CleaningFrequency[] = [
+  'HARIAN',
+  'MINGGUAN',
+  'KONDISIONAL',
+];
+
+export const CLEANING_SHIFTS: CleaningShift[] = ['Pagi', 'Siang', 'Sore'];
+
+export const CLEANING_AREAS: string[] = [
+  'RUANG KERJA',
+  'RUANG TAMU',
+  'RUANG AULA',
+  'RUANG KEPALA KANTOR',
+  'RUANG ANGGOTA DPD',
+  'TOILET',
+  'PANTRY / DAPUR',
+  'HALAMAN & TERAS',
+  'LAINNYA',
+];
 
 export interface AlatKelengkapanEntry {
   no: number;

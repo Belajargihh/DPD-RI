@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import {
+  getCleaningCheckReports,
+  getCleaningTasks,
   getInventoryCheckReports,
   getInventoryItems,
   getPosts,
@@ -36,12 +38,15 @@ export default async function AdminPage() {
     }
   }
 
-  const [posts, senators, inventoryRes, checkReports] = await Promise.all([
-    getPosts({ includeDrafts: true }),
-    getSenators(),
-    getInventoryItems(),
-    getInventoryCheckReports(),
-  ]);
+  const [posts, senators, inventoryRes, checkReports, cleaningRes, cleaningReports] =
+    await Promise.all([
+      getPosts({ includeDrafts: true }),
+      getSenators(),
+      getInventoryItems(),
+      getInventoryCheckReports(),
+      getCleaningTasks(),
+      getCleaningCheckReports(),
+    ]);
 
   return (
     <AdminDashboardClient
@@ -50,6 +55,9 @@ export default async function AdminPage() {
       initialInventory={inventoryRes.items}
       initialCheckReports={checkReports}
       inventoryNeedsSetup={inventoryRes.needsTableSetup}
+      initialCleaningTasks={cleaningRes.tasks}
+      initialCleaningReports={cleaningReports}
+      cleaningNeedsSetup={cleaningRes.needsTableSetup}
       adminEmail={adminEmail}
     />
   );
