@@ -124,7 +124,7 @@ export function SiteHeader() {
         isHome ? 'fixed top-0 inset-x-0' : 'sticky top-0'
       } z-40 transition-[background-color,border-color,box-shadow] duration-200 ${
         isTransparent
-          ? 'bg-navy-dark/35 border-b border-white/15'
+          ? 'bg-transparent border-b border-transparent'
           : 'bg-white/95 backdrop-blur-md border-b border-surface-border shadow-card'
       }`}
     >
@@ -132,7 +132,7 @@ export function SiteHeader() {
       <div
         className={`text-[11px] transition-colors duration-200 ${
           isTransparent
-            ? 'bg-navy-dark/45 text-white/95 border-b border-white/15'
+            ? 'bg-transparent text-white/95 border-b border-white/15 [text-shadow:0_1px_4px_rgba(9,38,48,0.65)]'
             : 'bg-navy-dark text-stone-200 border-b border-white/10'
         }`}
       >

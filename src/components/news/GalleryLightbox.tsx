@@ -4,7 +4,11 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Expand, ChevronLeft, ChevronRight } from 'lucide-react';
-import { EASE_EXECUTIVE } from '@/components/motion/MotionPrimitives';
+import {
+  EASE_EXECUTIVE,
+  MotionStagger,
+  MotionStaggerItem,
+} from '@/components/motion/MotionPrimitives';
 
 export function GalleryLightbox({
   images,
@@ -38,44 +42,52 @@ export function GalleryLightbox({
 
   return (
     <div>
-      {/* Curated Editorial Photo Grid (Zero Infinite Marquee, Calm Rhythm) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Curated Editorial Photo Grid (Calm Staggered Entrance, Zero Infinite Marquee) */}
+      <MotionStagger staggerDelay={0.05} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {images.map((url, idx) => {
           const isLead = idx === 0 && images.length >= 4;
           return (
-            <button
+            <MotionStaggerItem
               key={`${url}-${idx}`}
-              type="button"
-              onClick={() => setActiveIndex(idx)}
-              aria-label={`Perbesar ${title} foto ${idx + 1} dari ${images.length}`}
-              className={`group relative overflow-hidden rounded-xl border border-surface-border bg-surface-soft text-left transition-shadow hover:shadow-card-hover ${
+              className={
                 isLead
-                  ? 'sm:col-span-2 lg:col-span-2 lg:row-span-2 aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
-                  : 'aspect-[16/10]'
-              }`}
+                  ? 'sm:col-span-2 lg:col-span-2 lg:row-span-2 flex'
+                  : 'flex'
+              }
             >
-              <Image
-                src={url}
-                alt={`${title} - Foto ${idx + 1}`}
-                fill
-                sizes={
+              <button
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Perbesar ${title} foto ${idx + 1} dari ${images.length}`}
+                className={`w-full group relative overflow-hidden rounded-xl border border-surface-border bg-surface-soft text-left transition-shadow hover:shadow-card-hover ${
                   isLead
-                    ? '(max-width: 1024px) 100vw, 50vw'
-                    : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw'
-                }
-                className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-navy-dark/85 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+                    ? 'aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
+                    : 'aspect-[16/10]'
+                }`}
               >
-                <Expand className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Perbesar</span>
-              </span>
-            </button>
+                <Image
+                  src={url}
+                  alt={`${title} - Foto ${idx + 1}`}
+                  fill
+                  sizes={
+                    isLead
+                      ? '(max-width: 1024px) 100vw, 50vw'
+                      : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw'
+                  }
+                  className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-navy-dark/85 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+                >
+                  <Expand className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Perbesar</span>
+                </span>
+              </button>
+            </MotionStaggerItem>
           );
         })}
-      </div>
+      </MotionStagger>
 
       {/* Keyboard-Accessible Lightbox Modal */}
       <AnimatePresence>

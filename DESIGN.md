@@ -4,7 +4,7 @@
 - **Institution:** Kantor Perwakilan Dewan Perwakilan Daerah Republik Indonesia (DPD RI) Provinsi Papua Barat Daya, Kota Sorong.
 - **Visual Language:** Authoritative Civic Editorial. Grounded parliamentary credibility rooted in Papua Barat Daya's maritime landscape (Deep Ocean Teal) and constitutional dignity (Senator Gold), paired with classic editorial typography.
 - **Dials:**
-  - Public Portal (`/` and subpages): `Dial: ENERGY 2 / RHYTHM 2 / MOTION 2`
+  - Public Portal (`/` and subpages): `Dial: ENERGY 2 / RHYTHM 2 / MOTION 3` (owner-requested fullscreen hero with kinetic typewriter typography, subtle background-only scroll parallax, and choreographed editorial scroll reveals with pause control & reduced-motion support)
   - Admin Console & Login (`/admin`, `/admin/login`): `Dial: ENERGY 1 / RHYTHM 1 / MOTION 1`
 
 ## Color Palette (2 Core + 1 Accent + Neutrals, WCAG AA Verified)

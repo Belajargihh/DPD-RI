@@ -27,6 +27,9 @@ import { SenatorExplainerPlayer } from '@/components/motion/SenatorExplainerPlay
 import { AlatKelengkapanTable } from '@/components/senators/AlatKelengkapanTable';
 import {
   EASE_EXECUTIVE,
+  EditorialMaskReveal,
+  HairlineRuleReveal,
+  ImageSettleReveal,
   MotionReveal,
   MotionStagger,
   MotionStaggerItem,
@@ -126,73 +129,85 @@ export function HomeOnePageSections({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             {/* Left Column: Mandate Statement + Office Photograph */}
-            <MotionReveal className="lg:col-span-5 space-y-6">
+            <div className="lg:col-span-5 space-y-6">
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
-                  <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
+                  <HairlineRuleReveal />
                   <span>Kelembagaan Daerah</span>
                 </div>
-                <h2 className="font-serif text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold text-navy tracking-[-0.02em] leading-[1.15]">
-                  Profil Kantor Perwakilan DPD RI Papua Barat Daya
-                </h2>
-                <p className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed">
-                  Hadir di Kota Sorong sebagai perpanjangan tangan Sekretariat Jenderal DPD RI
-                  untuk memperkuat pelayanan konstitusional dan menjamin keterhubungan aspirasi
-                  masyarakat Papua Barat Daya dengan parlemen nasional.
-                </p>
+                <EditorialMaskReveal>
+                  <h2 className="font-serif text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold text-navy tracking-[-0.02em] leading-[1.15]">
+                    Profil Kantor Perwakilan DPD RI Papua Barat Daya
+                  </h2>
+                </EditorialMaskReveal>
+                <MotionReveal delay={0.08}>
+                  <p className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed">
+                    Hadir di Kota Sorong sebagai perpanjangan tangan Sekretariat Jenderal DPD RI
+                    untuk memperkuat pelayanan konstitusional dan menjamin keterhubungan aspirasi
+                    masyarakat Papua Barat Daya dengan parlemen nasional.
+                  </p>
+                </MotionReveal>
               </div>
 
-              <figure className="space-y-2.5">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-surface-border bg-surface-soft">
-                  <Image
-                    src="/images/kantor-hero.jpg"
-                    alt="Gedung Kantor Perwakilan DPD RI Provinsi Papua Barat Daya di Kota Sorong"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-cover"
-                  />
-                </div>
-                <figcaption className="text-xs text-ink-muted">
-                  Kantor Perwakilan DPD RI Provinsi Papua Barat Daya, Kota Sorong.
-                </figcaption>
-              </figure>
+              <ImageSettleReveal delay={0.1}>
+                <figure className="space-y-2.5">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-surface-border bg-surface-soft">
+                    <Image
+                      src="/images/kantor-hero.jpg"
+                      alt="Gedung Kantor Perwakilan DPD RI Provinsi Papua Barat Daya di Kota Sorong"
+                      fill
+                      sizes="(max-width: 1024px) 100vw, 42vw"
+                      className="object-cover"
+                    />
+                  </div>
+                  <figcaption className="text-xs text-ink-muted">
+                    Kantor Perwakilan DPD RI Provinsi Papua Barat Daya, Kota Sorong.
+                  </figcaption>
+                </figure>
+              </ImageSettleReveal>
 
-              <div>
+              <MotionReveal delay={0.14}>
                 <Link
                   href="/profil"
                   className="inline-flex items-center min-h-[44px] px-4 py-2.5 rounded-lg border border-navy/25 text-navy hover:bg-navy hover:text-white text-xs font-semibold transition-colors"
                 >
                   Lihat Struktur Organisasi Lengkap
                 </Link>
-              </div>
-            </MotionReveal>
+              </MotionReveal>
+            </div>
 
-            {/* Right Column: Clean Numbered Mandate List (No Nested Boxes) */}
+            {/* Right Column: Clean Numbered Mandate List (Staggered Editorial Entrance) */}
             <div className="lg:col-span-7">
-              <div className="pb-4 border-b border-navy/15 flex items-baseline justify-between gap-4">
-                <h3 className="font-serif text-xl sm:text-2xl font-semibold text-navy">
-                  Tugas &amp; Fungsi Utama
-                </h3>
-                <span className="text-xs font-semibold text-ink-muted tabular-nums">
-                  4 Mandat Operasional
-                </span>
-              </div>
+              <MotionReveal>
+                <div className="pb-4 border-b border-navy/15 flex items-baseline justify-between gap-4">
+                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-navy">
+                    Tugas &amp; Fungsi Utama
+                  </h3>
+                  <span className="text-xs font-semibold text-ink-muted tabular-nums">
+                    4 Mandat Operasional
+                  </span>
+                </div>
+              </MotionReveal>
 
-              <ol className="divide-y divide-surface-border">
-                {TUGAS_FUNGSI.map((item) => (
-                  <li key={item.code} className="py-5 sm:py-6 flex items-start gap-4 sm:gap-6">
-                    <span className="font-serif text-xl sm:text-2xl font-semibold text-gold-dark tabular-nums leading-none pt-0.5 shrink-0">
-                      {item.code}
-                    </span>
-                    <div className="space-y-1.5 min-w-0">
-                      <h4 className="text-sm sm:text-base font-bold text-ink">{item.title}</h4>
-                      <p className="text-sm text-ink-secondary leading-relaxed">
-                        {item.description}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <MotionStagger staggerDelay={0.08}>
+                <ol className="divide-y divide-surface-border">
+                  {TUGAS_FUNGSI.map((item) => (
+                    <MotionStaggerItem key={item.code}>
+                      <li className="py-5 sm:py-6 flex items-start gap-4 sm:gap-6">
+                        <span className="font-serif text-xl sm:text-2xl font-semibold text-gold-dark tabular-nums leading-none pt-0.5 shrink-0">
+                          {item.code}
+                        </span>
+                        <div className="space-y-1.5 min-w-0">
+                          <h4 className="text-sm sm:text-base font-bold text-ink">{item.title}</h4>
+                          <p className="text-sm text-ink-secondary leading-relaxed">
+                            {item.description}
+                          </p>
+                        </div>
+                      </li>
+                    </MotionStaggerItem>
+                  ))}
+                </ol>
+              </MotionStagger>
             </div>
           </div>
         </div>
@@ -203,24 +218,26 @@ export function HomeOnePageSections({
       {/* ===================================================================== */}
       <section className="bg-surface-muted border-y border-surface-border py-14 sm:py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <MotionReveal>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
               <div className="lg:col-span-7 space-y-2">
                 <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
-                  <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
+                  <HairlineRuleReveal />
                   <span>Tayangan Visual Kelembagaan</span>
                 </div>
-                <h2 className="font-serif text-[clamp(1.65rem,3vw,2.35rem)] font-semibold text-navy tracking-[-0.02em] leading-tight">
-                  Mengenal Peran DPD RI dan 4 Senator Papua Barat Daya
-                </h2>
+                <EditorialMaskReveal>
+                  <h2 className="font-serif text-[clamp(1.65rem,3vw,2.35rem)] font-semibold text-navy tracking-[-0.02em] leading-tight">
+                    Mengenal Peran DPD RI dan 4 Senator Papua Barat Daya
+                  </h2>
+                </EditorialMaskReveal>
               </div>
-              <p className="lg:col-span-5 text-sm text-ink-secondary leading-relaxed">
-                Penjelasan interaktif mengenai mandat konstitusional DPD RI serta peran 4 senator
-                daerah pemilihan Papua Barat Daya. Pilih tombol putar atau lompat langsung ke babak
-                yang ingin disimak.
-              </p>
+              <MotionReveal delay={0.08} className="lg:col-span-5">
+                <p className="text-sm text-ink-secondary leading-relaxed">
+                  Penjelasan interaktif mengenai mandat konstitusional DPD RI serta peran 4 senator
+                  daerah pemilihan Papua Barat Daya. Pilih tombol putar atau lompat langsung ke babak
+                  yang ingin disimak.
+                </p>
+              </MotionReveal>
             </div>
-          </MotionReveal>
 
           <MotionReveal delay={0.06}>
             <DpdVideoShowcase />
@@ -235,24 +252,26 @@ export function HomeOnePageSections({
         id="senator"
         className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-24"
       >
-        <MotionReveal>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end pb-8 mb-8 border-b border-surface-border">
-            <div className="lg:col-span-7 space-y-2">
-              <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
-                <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
-                <span>Wakil Daerah di Parlemen Nasional</span>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end pb-8 mb-8 border-b border-surface-border">
+          <div className="lg:col-span-7 space-y-2">
+            <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
+              <HairlineRuleReveal />
+              <span>Wakil Daerah di Parlemen Nasional</span>
+            </div>
+            <EditorialMaskReveal>
               <h2 className="font-serif text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold text-navy tracking-[-0.02em] leading-tight">
                 Anggota DPD RI Dapil Papua Barat Daya
               </h2>
-            </div>
-            <p className="lg:col-span-5 text-sm text-ink-secondary leading-relaxed">
+            </EditorialMaskReveal>
+          </div>
+          <MotionReveal delay={0.08} className="lg:col-span-5">
+            <p className="text-sm text-ink-secondary leading-relaxed">
               Urutan resmi Nomor Anggota <strong className="text-navy">B-149 s.d. B-152</strong>{' '}
               beserta alat kelengkapan Tahun Sidang 2026-2027. Pilih profil senator untuk membaca
               mandat, keanggotaan komite, dan menonton video profil.
             </p>
-          </div>
-        </MotionReveal>
+          </MotionReveal>
+        </div>
 
         <MotionStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {senators.map((senator) => (
@@ -331,23 +350,25 @@ export function HomeOnePageSections({
         className="scroll-mt-24 bg-surface-muted border-y border-surface-border py-14 sm:py-16 lg:py-24"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <MotionReveal>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-              <div className="lg:col-span-7 space-y-2">
-                <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
-                  <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
-                  <span>Publikasi Resmi Humas</span>
-                </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+            <div className="lg:col-span-7 space-y-2">
+              <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
+                <HairlineRuleReveal />
+                <span>Publikasi Resmi Humas</span>
+              </div>
+              <EditorialMaskReveal>
                 <h2 className="font-serif text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold text-navy tracking-[-0.02em] leading-tight">
                   Berita, Pengumuman &amp; Galeri Kegiatan
                 </h2>
-              </div>
-              <p className="lg:col-span-5 text-sm text-ink-secondary leading-relaxed">
+              </EditorialMaskReveal>
+            </div>
+            <MotionReveal delay={0.08} className="lg:col-span-5">
+              <p className="text-sm text-ink-secondary leading-relaxed">
                 Laporan kegiatan resmi Kantor Perwakilan DPD RI Provinsi Papua Barat Daya serta
                 dokumentasi agenda reses 4 Senator.
               </p>
-            </div>
-          </MotionReveal>
+            </MotionReveal>
+          </div>
 
           {/* Filter & Search Bar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-surface-border">
@@ -416,7 +437,8 @@ export function HomeOnePageSections({
             <div className="space-y-8">
               {/* Featured Lead Story (Unfiltered State -> Editorial Hierarchy R-14) */}
               {leadPost && (
-                <article className="grid grid-cols-1 lg:grid-cols-12 border border-surface-border rounded-xl overflow-hidden bg-white hover:border-navy/35 hover:shadow-card-hover transition-all">
+                <MotionReveal>
+                  <article className="grid grid-cols-1 lg:grid-cols-12 border border-surface-border rounded-xl overflow-hidden bg-white hover:border-navy/35 hover:shadow-card-hover transition-all">
                   <div className="lg:col-span-7">
                     <NewsCarousel
                       images={
@@ -456,51 +478,56 @@ export function HomeOnePageSections({
                     </span>
                   </button>
                 </article>
+                </MotionReveal>
               )}
 
               {/* Remaining Stories Grid */}
               {gridPosts.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <MotionStagger
+                  key={`${selectedCategory}-${newsQuery}`}
+                  immediate={!isUnfilteredNews}
+                  staggerDelay={0.07}
+                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                >
                   {gridPosts.map((post) => {
                     const cardPhotos =
                       post.galleryUrls && post.galleryUrls.length > 0
                         ? post.galleryUrls
                         : [post.thumbnailUrl];
                     return (
-                      <article
-                        key={post.id}
-                        className="group border border-surface-border rounded-xl overflow-hidden bg-white hover:border-navy/35 hover:shadow-card-hover transition-all duration-200 flex flex-col"
-                      >
-                        <NewsCarousel
-                          images={cardPhotos}
-                          title={post.title}
-                          variant="card"
-                          categoryBadge={post.category}
-                          onImageClick={() => setSelectedPost(post)}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPost(post)}
-                          className="text-left p-5 flex-1 flex flex-col w-full"
-                        >
-                          <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted mb-2">
-                            <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-                            {formatIndonesianDate(post.publishedAt)}
-                          </div>
-                          <h3 className="font-serif text-lg font-semibold text-ink group-hover:text-navy transition-colors line-clamp-2 leading-snug">
-                            {post.title}
-                          </h3>
-                          <p className="mt-2 text-xs sm:text-sm text-ink-secondary line-clamp-3 flex-1 leading-relaxed">
-                            {post.excerpt}
-                          </p>
-                          <div className="mt-4 pt-3.5 border-t border-surface-border text-xs font-bold text-navy group-hover:text-gold-dark transition-colors">
-                            Baca Laporan Lengkap
-                          </div>
-                        </button>
-                      </article>
+                      <MotionStaggerItem key={post.id} className="flex">
+                        <article className="w-full group border border-surface-border rounded-xl overflow-hidden bg-white hover:border-navy/35 hover:shadow-card-hover transition-all duration-200 flex flex-col">
+                          <NewsCarousel
+                            images={cardPhotos}
+                            title={post.title}
+                            variant="card"
+                            categoryBadge={post.category}
+                            onImageClick={() => setSelectedPost(post)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPost(post)}
+                            className="text-left p-5 flex-1 flex flex-col w-full"
+                          >
+                            <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted mb-2">
+                              <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                              {formatIndonesianDate(post.publishedAt)}
+                            </div>
+                            <h3 className="font-serif text-lg font-semibold text-ink group-hover:text-navy transition-colors line-clamp-2 leading-snug">
+                              {post.title}
+                            </h3>
+                            <p className="mt-2 text-xs sm:text-sm text-ink-secondary line-clamp-3 flex-1 leading-relaxed">
+                              {post.excerpt}
+                            </p>
+                            <div className="mt-4 pt-3.5 border-t border-surface-border text-xs font-bold text-navy group-hover:text-gold-dark transition-colors">
+                              Baca Laporan Lengkap
+                            </div>
+                          </button>
+                        </article>
+                      </MotionStaggerItem>
                     );
                   })}
-                </div>
+                </MotionStagger>
               )}
             </div>
           )}
@@ -533,15 +560,17 @@ export function HomeOnePageSections({
         className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8 lg:pt-20"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-6 py-2">
+          <MotionReveal className="lg:col-span-5 flex flex-col justify-between space-y-6 py-2">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-gold-dark">
-                <span className="w-6 h-[2px] bg-gold" aria-hidden="true" />
+                <HairlineRuleReveal />
                 <span>Kunjungan &amp; Audiensi</span>
               </div>
-              <h2 className="font-serif text-[clamp(1.65rem,3vw,2.25rem)] font-semibold text-navy leading-tight">
-                Lokasi Kantor Perwakilan DPD RI Papua Barat Daya
-              </h2>
+              <EditorialMaskReveal>
+                <h2 className="font-serif text-[clamp(1.65rem,3vw,2.25rem)] font-semibold text-navy leading-tight">
+                  Lokasi Kantor Perwakilan DPD RI Papua Barat Daya
+                </h2>
+              </EditorialMaskReveal>
               <p className="text-sm text-ink-secondary leading-relaxed">
                 Masyarakat, perwakilan organisasi daerah, maupun instansi dapat berkunjung langsung
                 pada jam layanan kerja untuk keperluan audiensi atau permintaan informasi publik.
@@ -597,9 +626,9 @@ export function HomeOnePageSections({
                 <ArrowUpRight className="w-4 h-4 text-gold-warm" strokeWidth={1.75} aria-hidden="true" />
               </a>
             </div>
-          </div>
+          </MotionReveal>
 
-          <div className="lg:col-span-7">
+          <MotionReveal delay={0.1} className="lg:col-span-7">
             <div className="w-full border border-surface-border rounded-xl overflow-hidden h-[360px] sm:h-[440px] bg-surface-muted">
               <iframe
                 title="Peta Lokasi Kantor DPD RI Provinsi Papua Barat Daya"
@@ -609,7 +638,7 @@ export function HomeOnePageSections({
                 referrerPolicy="no-referrer-when-downgrade"
               />
             </div>
-          </div>
+          </MotionReveal>
         </div>
       </section>
 
