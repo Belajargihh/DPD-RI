@@ -10,6 +10,7 @@ import {
   Copy,
   FileSpreadsheet,
   FileText,
+  Filter,
   Layers,
   List,
   Loader2,
@@ -109,6 +110,8 @@ export function RadarIsuTab({
   const [onlyIssues, setOnlyIssues] = useState(true);
   const [customQuery, setCustomQuery] = useState('');
   const [fetchingRss, setFetchingRss] = useState(false);
+  const [rescreening, setRescreening] = useState(false);
+  const [confirmRescreen, setConfirmRescreen] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [lastFetchSummary, setLastFetchSummary] = useState<LastFetchSummary | null>(null);
   const [showScreenedOut, setShowScreenedOut] = useState(false);
@@ -290,6 +293,44 @@ export function RadarIsuTab({
       onNotify(errMsg);
     } finally {
       setFetchingRss(false);
+    }
+  }
+
+  async function handleConfirmRescreen() {
+    setConfirmRescreen(false);
+    setRescreening(true);
+    setFetchError(null);
+    setShowScreenedOut(false);
+    try {
+      const res = await fetch('/api/radar/rescreen', { method: 'POST' });
+      const json = await res.json();
+      if (!res.ok) {
+        const errMsg = json.error ?? 'Gagal menyaring ulang data berita.';
+        setFetchError(errMsg);
+        onNotify(`Gagal: ${errMsg}`);
+        return;
+      }
+      if (Array.isArray(json.data)) {
+        setItems(json.data as IssueRadarItem[]);
+      }
+      setLastFetchSummary({
+        message: json.message ?? 'Saring ulang data tersimpan selesai.',
+        aiEngine: json.aiEngine,
+        aiModel: json.aiModel,
+        fallbackReason: json.fallbackReason,
+        fetchedCount: Number(json.totalChecked ?? 0),
+        insertedCount: Number(json.keptCount ?? 0),
+        skippedDuplicates: 0,
+        filteredOutCount: Number(json.removedCount ?? 0),
+        filteredOutSamples: Array.isArray(json.removedSamples) ? json.removedSamples : [],
+      });
+      onNotify(json.message ?? 'Saring ulang data selesai.');
+    } catch {
+      const errMsg = 'Gagal menghubungi server untuk menyaring ulang data.';
+      setFetchError(errMsg);
+      onNotify(errMsg);
+    } finally {
+      setRescreening(false);
     }
   }
 
@@ -520,16 +561,32 @@ export function RadarIsuTab({
         <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
           <div className="space-y-1 min-w-0">
             <h2 className="font-serif text-lg sm:text-xl font-semibold text-navy">
-              Screening Berita Kendala Daerah &amp; Rekap per Komite
+              Screening Aspirasi &amp; Keluhan Masyarakat PBD per Komite
             </h2>
             <p className="text-xs text-ink-secondary leading-relaxed max-w-2xl">
-              Kumpulkan berita permasalahan dan aspirasi publik di 6 Kabupaten/Kota Papua Barat
-              Daya dari media online, kelompokkan otomatis ke Komite I s.d. IV, lalu unduh rekap
-              PDF atau Excel lengkap dengan link sumber berita.
+              Menjaring suara, keluhan, usulan, dan kendala nyata warga Papua Barat Daya dari
+              media online (seperti jalan rusak, susah sinyal, air bersih, sekolah, atau harga
+              pangan), otomatis menolak berita kriminal/seremonial, dan merekapnya ke Komite I
+              s.d. IV.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {items.length > 0 && (
+              <button
+                type="button"
+                disabled={rescreening || fetchingRss}
+                onClick={() => setConfirmRescreen(true)}
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gold/60 bg-gold-light hover:bg-gold-warm disabled:opacity-45 text-navy-dark text-xs font-semibold transition-colors"
+              >
+                {rescreening ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-navy-dark" aria-hidden="true" />
+                ) : (
+                  <Filter className="w-4 h-4 text-gold-dark" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>{rescreening ? 'Menyaring Ulang...' : 'Saring Ulang Data Lama'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowClipModal(true)}
@@ -690,15 +747,15 @@ export function RadarIsuTab({
                 className="w-4 h-4 rounded border-surface-border accent-navy"
               />
               <span>
-                Hanya simpan berita kendala &amp; masalah publik PBD (otomatis saring berita
-                seremonial)
+                Hanya simpan berita aspirasi &amp; keluhan nyata warga PBD (otomatis tolak berita
+                kriminal, seremonial, &amp; agenda rutin)
               </span>
             </label>
             <span className="text-ink-muted">{selectedPresetMeta.description}</span>
           </div>
 
           {/* Loading State Announcement */}
-          {fetchingRss && (
+          {(fetchingRss || rescreening) && (
             <div
               role="status"
               aria-live="polite"
@@ -706,7 +763,9 @@ export function RadarIsuTab({
             >
               <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
               <span>
-                Menarik berita PBD dan menyaring kendala daerah per Komite I s.d. IV...
+                {rescreening
+                  ? 'Menyaring ulang data tersimpan dengan Gemini untuk membersihkan berita random/kriminal/seremonial...'
+                  : 'Menarik berita PBD dan menyaring aspirasi warga per Komite I s.d. IV...'}
               </span>
             </div>
           )}
@@ -1448,6 +1507,16 @@ export function RadarIsuTab({
         loading={deleting}
         onCancel={() => setConfirmDeleteItem(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <ConfirmDialog
+        open={confirmRescreen}
+        title="Saring Ulang Data Berita Tersimpan?"
+        description={`Sistem akan memeriksa ulang ${items.length} berita yang tersimpan menggunakan filter ketat Aspirasi Masyarakat PBD (Gemini). Berita kriminal polisi, seremonial, atau berita random akan dihapus otomatis, sedangkan berita aspirasi/keluhan warga PBD akan dipertahankan dan diringkas ulang per Komite I s.d. IV.`}
+        confirmLabel="Ya, Saring & Bersihkan"
+        loading={rescreening}
+        onCancel={() => setConfirmRescreen(false)}
+        onConfirm={handleConfirmRescreen}
       />
     </div>
   );

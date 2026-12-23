@@ -2348,3 +2348,26 @@ export async function deleteIssueRadarItem(id: string): Promise<boolean> {
   saveLocalDb(db);
   return true;
 }
+
+export async function deleteIssueRadarItemsBulk(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { error } = await supabase.from('issue_radar_items').delete().in('id', ids);
+      if (!error) return ids.length;
+      console.error('Supabase deleteIssueRadarItemsBulk error:', error?.message);
+      return 0;
+    }
+  }
+
+  const idSet = new Set(ids);
+  const db = ensureLocalDb();
+  const list = db.issueRadarItems ?? [];
+  const next = list.filter((item) => !idSet.has(item.id));
+  const removedCount = list.length - next.length;
+  db.issueRadarItems = next;
+  saveLocalDb(db);
+  return removedCount;
+}

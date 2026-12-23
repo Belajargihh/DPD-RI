@@ -9,6 +9,9 @@ export type RadarFetchPreset =
 
 export type RadarFetchPeriod = '7d' | '14d' | '30d' | 'all';
 
+const CRIME_EXCLUDE =
+  '-pencabulan -cabuli -setubuhi -pembunuhan -pencurian -curanmor -narkoba -sabu -begal -miras -togel -ditreskrimum -satreskrim -turnamen -dirgahayu';
+
 export const RADAR_FETCH_PERIODS: { key: RadarFetchPeriod; label: string; days: number | null }[] =
   [
     { key: '7d', label: '7 Hari Terakhir', days: 7 },
@@ -25,62 +28,69 @@ export const RADAR_FETCH_PRESETS: {
 }[] = [
   {
     key: 'kendala_pbd',
-    label: 'Kendala & Masalah PBD (Semua Komite)',
-    description: 'Fokus menyaring keluhan warga, kerusakan infrastruktur, bencana, dan isu layanan publik di 6 Kab/Kota PBD.',
+    label: 'Aspirasi & Keluhan Warga PBD (Semua Komite)',
+    description:
+      'Menyaring suara, keluhan, usulan, dan kendala nyata masyarakat di 6 Kab/Kota PBD (tolak berita kriminal & seremonial).',
     queries: [
-      '("Papua Barat Daya" OR "Kota Sorong" OR "Kabupaten Sorong") (rusak OR banjir OR longsor OR keluhan OR protes OR demo OR krisis OR langka OR padam OR konflik OR korupsi OR darurat OR tuntutan)',
-      '("Raja Ampat" OR "Sorong Selatan" OR "Tambrauw" OR "Maybrat") (rusak OR jalan OR jembatan OR banjir OR kesehatan OR puskesmas OR sekolah OR guru OR konflik OR keluhan OR aspirasi OR bantuan)',
-      '("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") (otsus OR "dana desa" OR anggaran OR "jalan rusak" OR "air bersih" OR stunting OR "hak ulayat" OR tambang OR sembako)',
+      `("Papua Barat Daya" OR "Kota Sorong" OR "Kabupaten Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") ("jalan rusak" OR "jembatan rusak" OR "susah sinyal" OR blankspot OR "listrik padam" OR "mati lampu" OR "air bersih" OR banjir OR longsor OR drainase OR sampah OR terisolir) ${CRIME_EXCLUDE}`,
+      `("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") ("warga keluhkan" OR "warga mengeluh" OR "masyarakat mengeluh" OR "minta pemerintah" OR "butuh bantuan" OR "sekolah rusak" OR "kurang guru" OR "obat kosong" OR "kekurangan dokter" OR stunting OR "harga mahal" OR kelangkaan OR "belum cair") ${CRIME_EXCLUDE}`,
+      `("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") (aspirasi OR keluhan OR "hak ulayat" OR "tanah adat" OR honorer OR "tuntutan warga" OR "protes warga" OR pemalangan OR "dampak tambang" OR "dana otsus" OR nelayan OR petani) ${CRIME_EXCLUDE}`,
     ],
   },
   {
     key: 'komite_1',
-    label: 'Komite I: Adat, Hukum, Otda & Keamanan',
-    description: 'Pemerintahan daerah, hak ulayat, masyarakat adat, sengketa, keamanan, pemilu, dan ASN.',
+    label: 'Komite I: Hak Ulayat, Adat, Honorer & Layanan Pemda',
+    description:
+      'Aspirasi masyarakat adat, sengketa hak ulayat/tanah, keluhan tenaga honorer/ASN, pemekaran, dan pelayanan publik daerah.',
     queries: [
-      '("Papua Barat Daya" OR "Sorong" OR "Maybrat" OR "Sorong Selatan" OR "Tambrauw" OR "Raja Ampat") (adat OR "hak ulayat" OR sengketa OR konflik OR keamanan OR demo OR palang OR korupsi OR pemda OR DPRP OR MRP OR hukum OR honorer)',
+      `("Papua Barat Daya" OR "Sorong" OR "Maybrat" OR "Sorong Selatan" OR "Tambrauw" OR "Raja Ampat") ("hak ulayat" OR "tanah adat" OR "masyarakat adat" OR honorer OR pemekaran OR "sengketa tanah" OR pemalangan OR "aspirasi warga" OR "pelayanan publik" OR "protes warga") ${CRIME_EXCLUDE}`,
     ],
   },
   {
     key: 'komite_2',
-    label: 'Komite II: Infrastruktur, Jalan, SDA & Lingkungan',
-    description: 'Jalan rusak, jembatan, Trans Papua, banjir, drainase, listrik PLN, air bersih, tambang, dan sinyal.',
+    label: 'Komite II: Jalan Rusak, Sinyal, Listrik, Air & Lingkungan',
+    description:
+      'Keluhan jalan rusak, jembatan putus, Trans Papua, susah sinyal/blankspot, listrik PLN padam, air bersih PDAM, banjir, dan tambang.',
     queries: [
-      '("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") ("jalan rusak" OR jalan OR jembatan OR "Trans Papua" OR banjir OR longsor OR drainase OR listrik OR PLN OR "air bersih" OR PDAM OR tambang OR nikel OR sampah OR sinyal)',
+      `("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") ("jalan rusak" OR "jalan berlubang" OR "jembatan putus" OR "Trans Papua" OR "susah sinyal" OR blankspot OR "listrik padam" OR "air bersih" OR banjir OR longsor OR drainase OR sampah OR "dampak tambang") ${CRIME_EXCLUDE}`,
     ],
   },
   {
     key: 'komite_3',
-    label: 'Komite III: Kesehatan, Pendidikan & Sosial',
-    description: 'RSUD, puskesmas, dokter, stunting, sekolah, guru, beasiswa, tenaga kerja, dan bantuan sosial.',
+    label: 'Komite III: Pendidikan, Kesehatan, Pekerja & Bantuan Sosial',
+    description:
+      'Keluhan sekolah rusak, kurang guru/beasiswa, puskesmas/RSUD kurang dokter atau obat, BPJS, stunting, PHK, dan korban bencana.',
     queries: [
-      '("Papua Barat Daya" OR "Sorong" OR "Maybrat" OR "Sorong Selatan" OR "Tambrauw" OR "Raja Ampat") (kesehatan OR puskesmas OR "rumah sakit" OR RSUD OR dokter OR stunting OR obat OR sekolah OR guru OR pendidikan OR beasiswa OR bantuan OR kebakaran OR korban OR PHK)',
+      `("Papua Barat Daya" OR "Sorong" OR "Maybrat" OR "Sorong Selatan" OR "Tambrauw" OR "Raja Ampat") ("sekolah rusak" OR "bantuan pendidikan" OR beasiswa OR "kurang guru" OR "obat kosong" OR "kekurangan dokter" OR "keluhan puskesmas" OR RSUD OR BPJS OR stunting OR PHK OR "korban banjir" OR "korban kebakaran" OR pengungsi) ${CRIME_EXCLUDE}`,
     ],
   },
   {
     key: 'komite_4',
-    label: 'Komite IV: Ekonomi, UMKM, Pangan & Dana Otsus',
-    description: 'APBN/APBD, Dana Otsus, dana desa, koperasi, UMKM, harga pangan, inflasi, dan BBM.',
+    label: 'Komite IV: Dana Otsus, Harga Pangan, BBM & UMKM',
+    description:
+      'Aspirasi penyaluran Dana Otsus & Dana Desa, keluhan lonjakan harga sembako/beras/BBM, kelangkaan elpiji, dan kendala UMKM/pasar.',
     queries: [
-      '("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Sorong Selatan" OR "Maybrat" OR "Tambrauw") (otsus OR "otonomi khusus" OR APBD OR APBN OR anggaran OR "dana desa" OR UMKM OR koperasi OR inflasi OR "harga pangan" OR sembako OR BBM OR kelangkaan OR tunggakan)',
+      `("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Sorong Selatan" OR "Maybrat" OR "Tambrauw") ("dana otsus" OR "dana desa" OR "belum cair" OR "harga sembako" OR "harga beras" OR "harga mahal" OR "kelangkaan BBM" OR "elpiji langka" OR inflasi OR UMKM OR "pedagang pasar" OR koperasi) ${CRIME_EXCLUDE}`,
     ],
   },
   {
     key: 'media_lokal',
-    label: 'Media Lokal & Regional Papua Barat Daya',
-    description: 'Prioritas portal berita regional Papua Barat & Sorong (Antara, Tribun, RRI, Radar Sorong, Teropong News).',
+    label: 'Media Lokal Papua Barat Daya (Khusus Keluhan & Kendala)',
+    description:
+      'Portal lokal/regional Papua Barat & Sorong dengan filter kata kunci keluhan warga dan kendala fasilitas publik.',
     queries: [
-      '("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") (site:papuabarat.antaranews.com OR site:papuabarat.tribunnews.com OR site:rri.co.id OR site:radarsorong.id OR site:teropongnews.com OR site:sorongnews.com OR site:papuabaratnews.co)',
+      `("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") (keluhan OR rusak OR banjir OR sinyal OR listrik OR "air bersih" OR aspirasi OR tuntutan OR bantuan OR "hak ulayat" OR honorer OR harga) (site:papuabarat.antaranews.com OR site:papuabarat.tribunnews.com OR site:rri.co.id OR site:radarsorong.id OR site:teropongnews.com OR site:sorongnews.com OR site:papuabaratnews.co) ${CRIME_EXCLUDE}`,
     ],
   },
   {
     key: 'semua',
-    label: 'Semua Berita Umum PBD (6 Kab/Kota)',
-    description: 'Menarik berita umum terbaru di seluruh wilayah Papua Barat Daya tanpa pembatasan kata kunci kendala.',
+    label: 'Pencarian Luas PBD (Tetap Disaring AI)',
+    description:
+      'Menarik berita terbaru di seluruh wilayah PBD secara luas lalu biarkan Gemini menyaring mana yang benar-benar aspirasi warga.',
     queries: [
-      '"Papua Barat Daya"',
-      '"Kota Sorong" OR "Kabupaten Sorong"',
-      '"Raja Ampat" OR "Sorong Selatan" OR "Tambrauw" OR "Maybrat"',
+      `"Papua Barat Daya" ${CRIME_EXCLUDE}`,
+      `("Kota Sorong" OR "Kabupaten Sorong") ${CRIME_EXCLUDE}`,
+      `("Raja Ampat" OR "Sorong Selatan" OR "Tambrauw" OR "Maybrat") ${CRIME_EXCLUDE}`,
     ],
   },
 ];
@@ -133,7 +143,6 @@ function parseGoogleNewsRss(xml: string): RawFetchedNewsItem[] {
 
     if (!rawTitle || !rawLink) continue;
 
-    // Google News titles end with " - Source Name"; strip suffix cleanly
     let cleanTitle = rawTitle;
     let sourceName = rawSource || 'Media Online';
     const lastDashIdx = rawTitle.lastIndexOf(' - ');
@@ -196,7 +205,7 @@ export async function fetchPbdNewsRss(options?: {
   let queries: string[];
   if (custom) {
     queries = [
-      `("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") (${custom})${whenSuffix}`,
+      `("Papua Barat Daya" OR "Sorong" OR "Raja Ampat" OR "Tambrauw" OR "Maybrat" OR "Sorong Selatan") (${custom}) ${CRIME_EXCLUDE}${whenSuffix}`,
     ];
   } else {
     const presetConfig =
@@ -213,7 +222,7 @@ export async function fetchPbdNewsRss(options?: {
       try {
         const res = await fetch(url, {
           headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; DPDRIPBDRadar/2.0)',
+            'User-Agent': 'Mozilla/5.0 (compatible; DPDRIPBDRadar/2.1)',
             Accept: 'application/rss+xml, application/xml, text/xml',
           },
           cache: 'no-store',

@@ -25,33 +25,33 @@ export const COMMITTEE_DETAILS: Record<
     code: 'Komite I',
     senatorName: 'Paul Finsen Mayor, S.I.P., CM.NNLP',
     memberCode: 'B-149',
-    shortScope: 'Otda, Hukum, Pertanahan, Adat & Keamanan',
+    shortScope: 'Otda, Hak Ulayat, Adat, Honorer & Layanan Pemda',
     fullScope:
-      'Otonomi daerah, pemerintahan kampung/distrik, pertanahan & hak ulayat, masyarakat adat, hukum, keamanan, pemilu, serta tata kelola ASN.',
+      'Otonomi daerah, pemekaran wilayah, pertanahan & hak ulayat, masyarakat adat, aspirasi honorer/ASN, serta tata kelola layanan pemerintahan daerah.',
   },
   'Komite II': {
     code: 'Komite II',
     senatorName: 'Agustinus R. Kambuaya, S.I.P., S.H.',
     memberCode: 'B-151',
-    shortScope: 'Infrastruktur, Jalan, SDA, Energi & Lingkungan',
+    shortScope: 'Jalan Rusak, Sinyal, Listrik, Air Bersih & SDA',
     fullScope:
-      'Jalan, jembatan, Trans Papua, pelabuhan, bandara, listrik PLN, air bersih PDAM, sinyal/internet, tambang, banjir/longsor, pertanian, dan perikanan.',
+      'Jalan, jembatan, Trans Papua, pelabuhan, bandara, sinyal/blankspot internet, listrik PLN, air bersih PDAM, banjir/longsor/drainase, tambang, pertanian, dan perikanan.',
   },
   'Komite III': {
     code: 'Komite III',
     senatorName: 'H. Hartono',
     memberCode: 'B-152',
-    shortScope: 'Kesehatan, Pendidikan, Sosial & Ketenagakerjaan',
+    shortScope: 'Pendidikan, Kesehatan, Ketenagakerjaan & Sosial',
     fullScope:
-      'Rumah sakit, puskesmas, tenaga medis, stunting, sekolah, guru, beasiswa, ketenagakerjaan, perlindungan sosial, bencana/korban, dan pariwisata.',
+      'Sekolah, guru, beasiswa, rumah sakit/RSUD, puskesmas, dokter, obat, stunting, BPJS, ketenagakerjaan/PHK, dan bantuan sosial warga terdampak bencana.',
   },
   'Komite IV': {
     code: 'Komite IV',
     senatorName: 'Pdt. Mamberob Y. Rumakiek, S.Si., M.Kesos.',
     memberCode: 'B-150',
-    shortScope: 'APBN/APBD, Dana Otsus, UMKM & Harga Pangan',
+    shortScope: 'Dana Otsus, APBD/APBN, UMKM & Harga Pangan',
     fullScope:
-      'Kebijakan fiskal, APBN/APBD, Dana Otonomi Khusus (Otsus), dana desa, koperasi, UMKM, perbankan, inflasi, harga sembako/BBM, dan investasi.',
+      'Dana Otonomi Khusus (Otsus), dana desa, APBN/APBD, UMKM, koperasi, pasar rakyat, inflasi, harga sembako/beras, dan kelangkaan BBM/elpiji.',
   },
 };
 
@@ -141,7 +141,13 @@ const REGENCY_RULES: { regency: IssueRadarRegency; patterns: RegExp[] }[] = [
   },
   {
     regency: 'Kota Sorong',
-    patterns: [/kota\s+sorong/i, /\bsorong\s+(utara|timur|barat|manoi|kota)\b/i, /\bklaurung\b/i, /\bmaladum\b/i, /\bsorong\b/i],
+    patterns: [
+      /kota\s+sorong/i,
+      /\bsorong\s+(utara|timur|barat|manoi|kota)\b/i,
+      /\bklaurung\b/i,
+      /\bmaladum\b/i,
+      /\bsorong\b/i,
+    ],
   },
 ];
 
@@ -152,7 +158,7 @@ const COMMITTEE_RULES: {
 }[] = [
   {
     committee: 'Komite II',
-    topicTag: 'Infrastruktur & SDA',
+    topicTag: 'Infrastruktur & Layanan Dasar',
     keywords: [
       /jalan\s+rusak/i,
       /jalan\s+berlubang/i,
@@ -161,9 +167,7 @@ const COMMITTEE_RULES: {
       /infrastruktur/i,
       /jembatan/i,
       /bandara/i,
-      /penerbangan/i,
       /pelabuhan/i,
-      /kapal/i,
       /listrik/i,
       /mati\s+lampu/i,
       /padam/i,
@@ -179,8 +183,9 @@ const COMMITTEE_RULES: {
       /petani/i,
       /perikanan/i,
       /nelayan/i,
-      /perhubungan/i,
       /telekomunikasi/i,
+      /susah\s+sinyal/i,
+      /blankspot/i,
       /sinyal/i,
       /internet/i,
       /banjir/i,
@@ -193,201 +198,124 @@ const COMMITTEE_RULES: {
   },
   {
     committee: 'Komite III',
-    topicTag: 'Kesehatan & Pendidikan',
+    topicTag: 'Pendidikan, Kesehatan & Sosial',
     keywords: [
       /kesehatan/i,
       /rumah\s+sakit/i,
       /\brsud\b/i,
       /puskesmas/i,
       /stunting/i,
-      /gizi/i,
+      /gizi\s+buruk/i,
       /dokter/i,
       /tenaga\s+medis/i,
-      /perawat/i,
+      /obat\s+kosong/i,
       /obat/i,
       /malaria/i,
-      /\bdbd\b/i,
       /pendidikan/i,
       /sekolah/i,
       /\bguru\b/i,
       /mahasiswa/i,
       /beasiswa/i,
-      /kampus/i,
       /bpjs/i,
       /ketenagakerjaan/i,
       /tenaga\s+kerja/i,
       /\bphk\b/i,
       /buruh/i,
-      /sosial/i,
-      /bantuan/i,
+      /bantuan\s+sosial/i,
       /kebakaran/i,
       /korban/i,
       /pengungsi/i,
-      /pariwisata/i,
-      /wisata/i,
-      /pemuda/i,
-      /olahraga/i,
-      /perempuan/i,
-      /anak/i,
-      /agama/i,
     ],
   },
   {
     committee: 'Komite IV',
-    topicTag: 'Ekonomi & Dana Otsus',
+    topicTag: 'Ekonomi, Pangan & Dana Otsus',
     keywords: [
       /\botsus\b/i,
       /otonomi\s+khusus/i,
-      /\bapbd\b/i,
-      /\bapbn\b/i,
+      /dana\s+desa/i,
       /anggaran/i,
-      /keuangan/i,
       /koperasi/i,
       /\bumkm\b/i,
       /\bukm\b/i,
-      /pajak/i,
       /inflasi/i,
       /harga\s+pangan/i,
       /harga\s+beras/i,
+      /harga\s+mahal/i,
       /sembako/i,
       /\bbbm\b/i,
       /elpiji/i,
+      /pedagang/i,
       /pasar/i,
-      /ekonomi/i,
-      /investasi/i,
-      /perbankan/i,
-      /dana\s+desa/i,
       /tunggakan/i,
       /belum\s+cair/i,
-      /miliar/i,
-      /triliun/i,
     ],
   },
   {
     committee: 'Komite I',
-    topicTag: 'Adat, Hukum & Pemerintahan',
+    topicTag: 'Hak Ulayat, Adat & Pemerintahan',
     keywords: [
       /masyarakat\s+adat/i,
       /\badat\b/i,
       /hak\s+ulayat/i,
-      /sengketa/i,
-      /tanah/i,
+      /tanah\s+adat/i,
+      /sengketa\s+(tanah|lahan)/i,
       /pertanahan/i,
-      /hukum/i,
-      /korupsi/i,
-      /polisi/i,
-      /kapolda/i,
-      /kapolres/i,
-      /keamanan/i,
-      /konflik/i,
-      /palang/i,
       /pemalangan/i,
-      /demo\b/i,
-      /unjuk\s+rasa/i,
-      /pemda/i,
-      /gubernur/i,
-      /bupati/i,
-      /wali\s*kota/i,
-      /\bdprp\b/i,
-      /\bmrp\b/i,
-      /\bkpu\b/i,
-      /bawaslu/i,
-      /pilkada/i,
+      /palang/i,
       /pemekaran/i,
-      /miras/i,
-      /hoaks/i,
+      /\bhonorer\b/i,
       /\basn\b/i,
-      /honorer/i,
-      /pegawai/i,
-      /pemerintahan/i,
+      /tunjangan/i,
+      /pelayanan\s+publik/i,
+      /ktp|dukcapil/i,
+      /kepala\s+kampung/i,
     ],
   },
 ];
 
-const ISSUE_SIGNAL_PATTERNS: RegExp[] = [
-  /rusak/i,
-  /berlubang/i,
-  /ambruk/i,
-  /putus/i,
-  /terisolir/i,
-  /banjir/i,
-  /longsor/i,
-  /bencana/i,
-  /kebakaran/i,
-  /gempa/i,
-  /abrasi/i,
-  /darurat/i,
-  /keluh/i,
-  /protes/i,
-  /demo\b/i,
-  /unjuk\s+rasa/i,
-  /mogok/i,
-  /palang/i,
-  /blokade/i,
-  /tuntut/i,
-  /desak/i,
-  /aspirasi/i,
-  /kendala/i,
-  /masalah/i,
-  /hambat/i,
-  /krisis/i,
-  /langka/i,
-  /mahal/i,
-  /lonjakan/i,
-  /inflasi/i,
-  /kekurangan/i,
-  /minim\b/i,
-  /belum\s+cair/i,
-  /tunggakan/i,
-  /mangkrak/i,
-  /terbengkalai/i,
-  /padam/i,
-  /mati\s+lampu/i,
-  /pencemaran/i,
-  /ilegal/i,
-  /sengketa/i,
-  /konflik/i,
-  /korupsi/i,
-  /dugaan/i,
-  /penyimpangan/i,
-  /stunting/i,
-  /gizi\s+buruk/i,
-  /wabah/i,
-  /korban/i,
-  /pengungsi/i,
-  /miras/i,
-  /\bphk\b/i,
-  /pengangguran/i,
-  /sorot/i,
-  /evaluasi/i,
-  /pengawasan/i,
-  /minta\s+(pemerintah|pemda|segera)/i,
-  /sampah/i,
-  /drainase/i,
-  /air\s+bersih/i,
-  /honorer/i,
+// Hard exclusions: pure police crime blotter, routine politics, ceremonies, sports, weather
+const NON_ASPIRATION_EXCLUSION_PATTERNS: RegExp[] = [
+  /pencabulan/i,
+  /cabuli/i,
+  /setubuhi/i,
+  /pemerkosaan/i,
+  /asusila/i,
+  /pembunuhan/i,
+  /aniaya|penganiayaan/i,
+  /pencurian|curanmor|maling/i,
+  /\bbegal\b/i,
+  /narkoba|sabu|ganja/i,
+  /satreskrim|satresnarkoba|ditreskrimum|ditresnarkoba/i,
+  /tahan\s+oknum|ditangkap\s+polisi|ringkus\s+pelaku|bekuk\s+pelaku/i,
+  /\bmiras\b|minuman\s+keras/i,
+  /judi\s+online|togel/i,
+  /lakalantas|kecelakaan\s+tunggal|tabrakan\s+maut/i,
+  /ucapkan\s+selamat|selamat\s+hari|dirgahayu|\bhut\s+ke/i,
+  /apel\s+(pagi|gabungan|siaga|gelar)/i,
+  /halal\s+bihalal|buka\s+puasa\s+bersama|ramah\s+tamah|pisah\s+sambut|silaturahmi/i,
+  /jalan\s+santai|senam\s+bersama|turnamen|pertandingan|lomba\s+/i,
+  /prakiraan\s+cuaca|jadwal\s+(kapal|sholat|shalat|imsak)/i,
+  /setujui\s+apbd|paripurna\s+pengesahan|target\s+distribusi/i,
+  /ucapan\s+natal|tahun\s+baru\s+20/i,
 ];
 
-const CEREMONIAL_ONLY_PATTERNS: RegExp[] = [
-  /ucapkan\s+selamat/i,
-  /selamat\s+hari/i,
-  /dirgahayu/i,
-  /\bhut\s+ke/i,
-  /apel\s+(pagi|gabungan|siaga)/i,
-  /halal\s+bihalal/i,
-  /buka\s+puasa\s+bersama/i,
-  /jalan\s+santai/i,
-  /senam\s+bersama/i,
-  /turnamen/i,
-  /lomba\s+(menyanyi|tari|mewarnai|masak)/i,
-  /ramah\s+tamah/i,
-  /pisah\s+sambut/i,
-  /silaturahmi/i,
-  /prakiraan\s+cuaca/i,
-  /jadwal\s+(kapal|sholat|shalat|imsak)/i,
-  /promo\s+/i,
-  /ucapan\s+natal/i,
-  /tahun\s+baru\s+20/i,
+const ASPIRATION_SIGNAL_PATTERNS: RegExp[] = [
+  /jalan\s+rusak|jalan\s+berlubang|jembatan\s+(rusak|putus|ambruk)/i,
+  /susah\s+sinyal|blankspot|jaringan\s+(lemah|hilang|terputus)/i,
+  /listrik\s+padam|mati\s+lampu|krisis\s+listrik/i,
+  /krisis\s+air|air\s+bersih|pdam\s+(macet|mati|tidak\s+mengalir)/i,
+  /sekolah\s+rusak|kurang\s+guru|bantuan\s+pendidikan|beasiswa/i,
+  /obat\s+kosong|kekurangan\s+(dokter|tenaga\s+medis)|layanan\s+(puskesmas|rsud|bpjs)/i,
+  /banjir|longsor|drainase|sampah\s+menumpuk|terisolir|abrasi/i,
+  /warga\s+(keluhkan|mengeluh|minta|desak|tuntut|protes)/i,
+  /masyarakat\s+(keluhkan|mengeluh|minta|desak|tuntut|protes|adat)/i,
+  /aspirasi|keluhan|tuntutan|hak\s+ulayat|tanah\s+adat|pemalangan/i,
+  /belum\s+cair|tunggakan|mangkrak|terbengkalai/i,
+  /harga\s+(mahal|naik|melambung)|kelangkaan|langka/i,
+  /stunting|gizi\s+buruk|pengungsi|korban\s+(banjir|kebakaran|longsor)/i,
+  /\bhonorer\b|\bphk\b|dampak\s+tambang/i,
+  /demo\b|unjuk\s+rasa|mogok/i,
 ];
 
 const HIGH_URGENCY_PATTERNS = [
@@ -397,50 +325,24 @@ const HIGH_URGENCY_PATTERNS = [
   /bencana/i,
   /darurat/i,
   /korban/i,
-  /konflik/i,
-  /palang/i,
-  /blokade/i,
-  /demo\b/i,
-  /unjuk\s+rasa/i,
-  /mogok/i,
-  /rusak\s+parah/i,
-  /ambruk/i,
-  /putus/i,
-  /terisolir/i,
-  /krisis/i,
-  /kelangkaan/i,
-  /stunting/i,
-  /gizi\s+buruk/i,
-  /korupsi/i,
   /pengungsi/i,
-  /pascakonflik/i,
-  /keluhan/i,
-  /protes/i,
+  /palang|pemalangan|blokade/i,
+  /demo\b|unjuk\s+rasa|mogok/i,
+  /rusak\s+parah|ambruk|putus|terisolir/i,
+  /krisis|kelangkaan|obat\s+kosong/i,
+  /stunting|gizi\s+buruk/i,
+  /keluhkan|protes/i,
 ];
 
 const MEDIUM_URGENCY_PATTERNS = [
-  /jalan\s+rusak/i,
-  /rusak/i,
-  /pengawasan/i,
-  /evaluasi/i,
-  /bantuan/i,
-  /anggaran/i,
-  /otsus/i,
-  /infrastruktur/i,
-  /pembangunan/i,
-  /kesehatan/i,
-  /pendidikan/i,
-  /perlindungan/i,
-  /koperasi/i,
-  /umkm/i,
-  /harga/i,
-  /layanan/i,
-  /aspirasi/i,
-  /miras/i,
-  /keamanan/i,
-  /honorer/i,
-  /sampah/i,
-  /drainase/i,
+  /jalan\s+rusak|rusak|berlubang/i,
+  /sinyal|blankspot|listrik|air\s+bersih/i,
+  /hak\s+ulayat|adat|honorer/i,
+  /otsus|dana\s+desa|belum\s+cair|tunggakan/i,
+  /sekolah|guru|beasiswa|puskesmas|rsud|bpjs/i,
+  /harga|sembako|bbm|elpiji|umkm/i,
+  /sampah|drainase|tambang/i,
+  /aspirasi|keluhan|tuntutan/i,
 ];
 
 export function detectRegency(text: string): IssueRadarRegency {
@@ -460,11 +362,11 @@ export function classifyIssueDeterministic(input: {
   const combined = `${input.title} ${input.snippet ?? ''}`;
   const regency = detectRegency(combined);
   const mentionsPbd = PBD_LOCATION_PATTERNS.some((re) => re.test(combined));
-  const hasIssueSignal = ISSUE_SIGNAL_PATTERNS.some((re) => re.test(combined));
-  const isCeremonial = CEREMONIAL_ONLY_PATTERNS.some((re) => re.test(input.title));
+  const isExcluded = NON_ASPIRATION_EXCLUSION_PATTERNS.some((re) => re.test(combined));
+  const hasAspirationSignal = ASPIRATION_SIGNAL_PATTERNS.some((re) => re.test(combined));
 
   let bestCommittee: IssueRadarCommittee = 'Komite I';
-  let bestTopic = 'Pemerintahan & Daerah';
+  let bestTopic = 'Aspirasi Daerah';
   let bestScore = 0;
 
   for (const rule of COMMITTEE_RULES) {
@@ -488,20 +390,20 @@ export function classifyIssueDeterministic(input: {
   }
 
   let isIssue = false;
-  let issueReason = 'Berita umum tanpa kendala atau aspirasi publik yang menonjol.';
+  let issueReason = 'Bukan aspirasi, keluhan warga, atau kendala layanan publik.';
 
   if (!mentionsPbd && regency === 'Tingkat Provinsi PBD') {
     isIssue = false;
-    issueReason = 'Tidak menyebut lokasi di Provinsi Papua Barat Daya.';
-  } else if (hasIssueSignal) {
-    isIssue = true;
-    issueReason = `Memuat kendala/isu ${bestTopic.toLowerCase()} di ${regency}.`;
-  } else if (isCeremonial) {
+    issueReason = 'Di luar cakupan wilayah Provinsi Papua Barat Daya.';
+  } else if (isExcluded) {
     isIssue = false;
-    issueReason = 'Berita seremonial atau agenda rutin tanpa kendala publik.';
-  } else if (bestScore >= 3 && urgency !== 'Rendah') {
+    issueReason = 'Berita kriminal polisi, seremonial, atau agenda rutin (bukan aspirasi warga).';
+  } else if (hasAspirationSignal) {
     isIssue = true;
-    issueReason = `Relevan dengan bidang pengawasan ${bestCommittee} di ${regency}.`;
+    issueReason = `Memuat aspirasi/keluhan ${bestTopic.toLowerCase()} di ${regency}.`;
+  } else {
+    isIssue = false;
+    issueReason = 'Tidak memuat keluhan, usulan, atau kendala konkret masyarakat PBD.';
   }
 
   const cleanSnippet = (input.snippet ?? '').replace(/\s+/g, ' ').trim();
@@ -511,7 +413,7 @@ export function classifyIssueDeterministic(input: {
     cleanSnippet.length >= 35 &&
     !cleanSnippet.toLowerCase().startsWith(input.title.slice(0, 25).toLowerCase())
       ? cleanSnippet.replace(/\u2014/g, ',').slice(0, 260)
-      : `Sorotan ${bestTopic.toLowerCase()} di ${regency} dari ${input.sourceName || 'media publik'} untuk perhatian ${bestCommittee} (${senatorName}).`;
+      : `Aspirasi terkait ${bestTopic.toLowerCase()} di ${regency} (sumber: ${input.sourceName || 'media publik'}) untuk perhatian ${bestCommittee}.`;
 
   return {
     isIssue,
@@ -534,62 +436,58 @@ export interface ClassifiedBatchResult {
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
-/**
- * Gemini AI 2-stage screening (isIssue + Committee mapping + Executive Summary).
- * Uses GEMINI_MODEL (default: gemini-3.5-flash-lite) and falls back cleanly
- * to classifyIssueDeterministic if the key is missing or quota is exhausted.
- */
-export async function classifyIssuesBatchWithMeta(
-  items: { title: string; snippet?: string; sourceName?: string }[]
+async function classifySingleChunkWithGemini(
+  items: { title: string; snippet?: string; sourceName?: string }[],
+  fallback: ClassifiedIssueResult[],
+  apiKey: string,
+  model: string
 ): Promise<ClassifiedBatchResult> {
-  const fallback = items.map((item) => classifyIssueDeterministic(item));
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const model = (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim();
+  const promptItems = items.map((it, idx) => ({
+    index: idx,
+    title: it.title,
+    snippet: (it.snippet ?? '').slice(0, 240),
+    source: it.sourceName ?? '',
+  }));
 
-  if (!apiKey || items.length === 0) {
-    return {
-      items: fallback,
-      engine: 'lokal',
-      model: 'aturan-lokal-pbd',
-      fallbackReason: !apiKey ? 'GEMINI_API_KEY belum diatur di environment.' : undefined,
-    };
-  }
+  const prompt = `Anda adalah analis penjaringan ASPIRASI MASYARAKAT dari media untuk Kantor Perwakilan DPD RI Provinsi Papua Barat Daya (PBD).
+Definisi ASPIRASI yang dicari: suara, keluhan, usulan, tuntutan, atau kendala nyata yang dirasakan warga/masyarakat daerah di Papua Barat Daya supaya diperjuangkan atau ditindaklanjuti oleh wakil rakyat DPD RI ke pemerintah pusat/daerah.
 
-  try {
-    const promptItems = items.map((it, idx) => ({
-      index: idx,
-      title: it.title,
-      snippet: (it.snippet ?? '').slice(0, 240),
-      source: it.sourceName ?? '',
-    }));
-
-    const prompt = `Anda adalah analis screening berita Kantor Perwakilan DPD RI Provinsi Papua Barat Daya (PBD).
-Tugas Anda menyaring berita dan mengelompokkannya ke Komite DPD RI untuk laporan Kepala Kantor dan 4 Senator PBD.
 Kembalikan JSON array dengan panjang persis ${items.length} elemen.
 
-Aturan penilaian "isIssue" (SANGAT PENTING):
-- true: HANYA jika berita membahas kendala, permasalahan daerah, keluhan masyarakat, kerusakan infrastruktur (misal jalan rusak, jembatan putus, banjir, listrik padam, air bersih), bencana, konflik/sengketa tanah/adat, krisis layanan kesehatan/pendidikan, masalah anggaran/Dana Otsus/harga pangan, aksi protes/tuntutan, korupsi, atau aspirasi publik di wilayah Papua Barat Daya (Kota Sorong, Kab. Sorong, Sorong Selatan, Raja Ampat, Tambrauw, Maybrat).
-- false: Jika berita hanya seremonial biasa (apel, ucapan selamat, HUT, jalan santai, olahraga/turnamen rutin, hiburan, promosi, prakiraan cuaca normal, jadwal kapal) ATAU peristiwa di luar Provinsi Papua Barat Daya.
+ATURAN KETAT PENILAIAN "isIssue" (SANGAT PENTING):
+- isIssue = true HANYA JIKA berita benar-benar berisi aspirasi/keluhan/kendala nyata masyarakat di Papua Barat Daya (Kota Sorong, Kab. Sorong, Sorong Selatan, Raja Ampat, Tambrauw, Maybrat), contoh:
+  * Infrastruktur & layanan dasar: warga keluhkan jalan rusak/jembatan putus, kampung terisolir, susah sinyal/blankspot internet, listrik PLN sering padam, krisis air bersih/PDAM, banjir/drainase tersumbat, sampah menumpuk, dampak lingkungan/tambang ke warga, keluhan nelayan/petani.
+  * Pendidikan, kesehatan & sosial: sekolah rusak, kurang guru, butuh bantuan pendidikan/beasiswa, puskesmas/RSUD kekurangan dokter/obat/masalah BPJS, stunting/gizi buruk, keluhan PHK/ketenagakerjaan, korban bencana butuh bantuan.
+  * Ekonomi & fiskal rakyat: keluhan penyaluran Dana Otsus/Dana Desa yang terhambat/belum cair, lonjakan harga sembako/beras/BBM/elpiji langka yang memberatkan warga, keluhan UMKM/koperasi/pedagang pasar.
+  * Adat & tata kelola daerah: tuntutan masyarakat adat/hak ulayat/sengketa tanah adat, keluhan tenaga honorer/ASN, usulan pemekaran/pelayanan publik pemda yang macet.
 
-Pemetaan Komite DPD RI:
-- "Komite I": Otonomi daerah, pemerintahan daerah, pertanahan/hak ulayat, masyarakat adat, hukum, HAM, keamanan, konflik sosial, pemilu, ASN/honorer.
-- "Komite II": Infrastruktur (jalan rusak, jembatan, Trans Papua, bandara, pelabuhan), listrik/PLN, air bersih/PDAM, sinyal/internet, SDA, tambang, lingkungan, banjir/longsor/drainase/sampah, pertanian, perikanan.
-- "Komite III": Kesehatan (RSUD, puskesmas, dokter, obat, stunting, BPJS), pendidikan (sekolah, guru, mahasiswa, beasiswa), ketenagakerjaan, bantuan sosial, kebakaran/korban bencana, pariwisata, kebudayaan.
-- "Komite IV": APBN/APBD, Dana Otonomi Khusus (Otsus), dana desa, pajak, UMKM, koperasi, perbankan, inflasi, harga sembako/BBM, investasi/ekonomi daerah.
+- isIssue = false (WAJIB TOLAK!) untuk SEMUA kategori berikut:
+  1. Berita kriminal/pidana polisi murni (pencabulan, pemerkosaan, pembunuhan, penganiayaan, pencurian, curanmor, begal, narkoba, miras, perjudian, penangkapan/penahanan pelaku oleh Polda/Polres).
+  2. Kecelakaan lalu lintas biasa (tabrakan kendaraan biasa tanpa keluhan jalan rusak).
+  3. Berita seremonial, acara rutin, atau berita politik/instansi normatif (apel, HUT, ucapan selamat, rapat fraksi/pengesahan APBD rutin, kunjungan seremonial, target distribusi/penyaluran bantuan pemerintah yang berjalan normal tanpa keluhan warga).
+  4. Olahraga, turnamen, hiburan, jadwal kapal, prakiraan cuaca, promosi.
+  5. Peristiwa di luar Provinsi Papua Barat Daya.
 
-Setiap elemen JSON wajib memiliki:
+Pemetaan Komite DPD RI (untuk berita yang lolos):
+- "Komite I": Hak ulayat, masyarakat adat, sengketa tanah adat, tenaga honorer/ASN, pemekaran, pelayanan administrasi pemerintahan daerah.
+- "Komite II": Jalan rusak, jembatan, Trans Papua, susah sinyal/blankspot, listrik PLN, air bersih PDAM, banjir/longsor/drainase/sampah, dampak tambang/lingkungan, keluhan pertanian/perikanan/nelayan.
+- "Komite III": Sekolah rusak, guru, beasiswa/bantuan pendidikan, RSUD/puskesmas/dokter/obat, BPJS, stunting, ketenagakerjaan/PHK, bantuan korban bencana.
+- "Komite IV": Dana Otsus, dana desa, harga sembako/beras/BBM/elpiji mahal atau langka, keluhan UMKM/koperasi/pedagang pasar.
+
+Format tiap elemen JSON:
 - "index": number
 - "isIssue": boolean
-- "issueReason": string (maks 14 kata alasan kenapa berita ini termasuk kendala PBD atau disaring keluar)
+- "issueReason": string (maks 14 kata alasan jelas kenapa lolos sebagai aspirasi warga atau ditolak)
 - "regency": salah satu dari ["Tingkat Provinsi PBD","Kota Sorong","Kabupaten Sorong","Kabupaten Sorong Selatan","Kabupaten Raja Ampat","Kabupaten Tambrauw","Kabupaten Maybrat"]
 - "committee": salah satu dari ["Komite I","Komite II","Komite III","Komite IV"]
-- "topicTag": 1-3 kata topik spesifik (contoh: "Jalan Rusak", "Banjir & Drainase", "Dana Otsus", "Layanan Puskesmas", "Hak Ulayat")
+- "topicTag": 1-3 kata topik spesifik (contoh: "Jalan Rusak", "Susah Sinyal", "Bantuan Pendidikan", "Air Bersih", "Hak Ulayat", "Harga Sembako")
 - "urgency": salah satu dari ["Tinggi","Sedang","Rendah"]
-- "summary": ringkasan eksekutif 1-2 kalimat bahasa Indonesia baku yang langsung menyebut inti kendala dan lokasinya, tanpa tanda em dash
+- "summary": ringkasan 1-2 kalimat bahasa Indonesia baku bergaya BUTIR ASPIRASI (sebut lokasi, keluhan/kendala yang dirasakan warga, dan harapan tindak lanjutnya), tanpa tanda em dash
 
 Data berita:
 ${JSON.stringify(promptItems)}`;
 
+  try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
@@ -686,9 +584,21 @@ ${JSON.stringify(promptItems)}`;
     const enriched = fallback.map((base, idx) => {
       const ai = byIdx.get(idx);
       if (!ai) return base;
-      const isIssue = typeof ai.isIssue === 'boolean' ? ai.isIssue : base.isIssue;
-      const issueReason =
-        typeof ai.issueReason === 'string' && ai.issueReason.trim().length > 3
+      // Extra deterministic safety net: never let explicit police crime blotter slip through
+      const combined = `${items[idx].title} ${items[idx].snippet ?? ''}`;
+      const hardCrimeBlock =
+        /pencabulan|cabuli|setubuhi|pemerkosaan|pembunuhan|curanmor|narkoba|sabu|ditreskrimum|satresnarkoba|tahan\s+oknum/i.test(
+          combined
+        );
+
+      const isIssue = hardCrimeBlock
+        ? false
+        : typeof ai.isIssue === 'boolean'
+          ? ai.isIssue
+          : base.isIssue;
+      const issueReason = hardCrimeBlock
+        ? 'Berita kriminal/pidana polisi (bukan aspirasi masyarakat untuk DPD RI).'
+        : typeof ai.issueReason === 'string' && ai.issueReason.trim().length > 3
           ? ai.issueReason.replace(/\u2014/g, ',').trim().slice(0, 140)
           : base.issueReason;
       const regency = RADAR_REGENCIES.includes(ai.regency as IssueRadarRegency)
@@ -731,6 +641,57 @@ ${JSON.stringify(promptItems)}`;
       fallbackReason: 'Koneksi ke layanan Gemini gagal, menggunakan aturan lokal.',
     };
   }
+}
+
+/**
+ * Gemini AI 2-stage screening (isIssue + Committee mapping + Aspiration Summary).
+ * Automatically chunks large batches (e.g. rescreening 60+ items) into groups of 20.
+ */
+export async function classifyIssuesBatchWithMeta(
+  items: { title: string; snippet?: string; sourceName?: string }[]
+): Promise<ClassifiedBatchResult> {
+  const fallback = items.map((item) => classifyIssueDeterministic(item));
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const model = (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim();
+
+  if (!apiKey || items.length === 0) {
+    return {
+      items: fallback,
+      engine: 'lokal',
+      model: 'aturan-lokal-pbd',
+      fallbackReason: !apiKey ? 'GEMINI_API_KEY belum diatur di environment.' : undefined,
+    };
+  }
+
+  const CHUNK_SIZE = 20;
+  if (items.length <= CHUNK_SIZE) {
+    return classifySingleChunkWithGemini(items, fallback, apiKey, model);
+  }
+
+  const allResults: ClassifiedIssueResult[] = [];
+  let usedGemini = false;
+  let lastFallbackReason: string | undefined;
+
+  for (let start = 0; start < items.length; start += CHUNK_SIZE) {
+    const sliceItems = items.slice(start, start + CHUNK_SIZE);
+    const sliceFallback = fallback.slice(start, start + CHUNK_SIZE);
+    const chunkRes = await classifySingleChunkWithGemini(
+      sliceItems,
+      sliceFallback,
+      apiKey,
+      model
+    );
+    allResults.push(...chunkRes.items);
+    if (chunkRes.engine === 'gemini') usedGemini = true;
+    if (chunkRes.fallbackReason) lastFallbackReason = chunkRes.fallbackReason;
+  }
+
+  return {
+    items: allResults,
+    engine: usedGemini ? 'gemini' : 'lokal',
+    model: usedGemini ? model : 'aturan-lokal-pbd',
+    fallbackReason: lastFallbackReason,
+  };
 }
 
 export async function classifyIssuesBatch(
