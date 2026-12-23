@@ -53,25 +53,6 @@ type UrgencyFilterKey = 'semua' | IssueRadarUrgency;
 type ViewPeriodKey = 'semua' | '7d' | '30d' | 'bulan_ini' | 'custom';
 type ViewModeKey = 'komite' | 'daftar';
 
-interface ScreenedOutSample {
-  title: string;
-  sourceName: string;
-  reason: string;
-  sourceUrl: string;
-}
-
-interface LastFetchSummary {
-  message: string;
-  aiEngine?: 'gemini' | 'lokal';
-  aiModel?: string;
-  fallbackReason?: string;
-  fetchedCount: number;
-  insertedCount: number;
-  skippedDuplicates: number;
-  filteredOutCount: number;
-  filteredOutSamples: ScreenedOutSample[];
-}
-
 const URGENCY_META: Record<IssueRadarUrgency, string> = {
   Tinggi: 'bg-red-50 text-status-red border border-red-200',
   Sedang: 'bg-amber-50 text-status-amber border border-amber-200',
@@ -113,8 +94,6 @@ export function RadarIsuTab({
   const [rescreening, setRescreening] = useState(false);
   const [confirmRescreen, setConfirmRescreen] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [lastFetchSummary, setLastFetchSummary] = useState<LastFetchSummary | null>(null);
-  const [showScreenedOut, setShowScreenedOut] = useState(false);
 
   // Recap view & filter state
   const [viewMode, setViewMode] = useState<ViewModeKey>('komite');
@@ -243,15 +222,9 @@ export function RadarIsuTab({
     return parts.length > 0 ? parts.join(', ') : 'Semua Temuan';
   }, [urgencyFilter, regencyFilter, committeeFilter]);
 
-  const selectedPresetMeta = useMemo(
-    () => RADAR_FETCH_PRESETS.find((p) => p.key === preset) ?? RADAR_FETCH_PRESETS[0],
-    [preset]
-  );
-
   async function handleFetchRss() {
     setFetchingRss(true);
     setFetchError(null);
-    setShowScreenedOut(false);
     try {
       const res = await fetch('/api/radar/fetch', {
         method: 'POST',
@@ -266,7 +239,7 @@ export function RadarIsuTab({
       });
       const json = await res.json();
       if (!res.ok) {
-        const errMsg = json.error ?? 'Tidak dapat menarik berita RSS saat ini.';
+        const errMsg = json.error ?? 'Tidak dapat menarik berita saat ini.';
         setFetchError(errMsg);
         onNotify(`Gagal: ${errMsg}`);
         return;
@@ -275,18 +248,7 @@ export function RadarIsuTab({
       if (newlyInserted.length > 0) {
         setItems((prev) => [...newlyInserted, ...prev]);
       }
-      setLastFetchSummary({
-        message: json.message ?? 'Screening berita selesai.',
-        aiEngine: json.aiEngine,
-        aiModel: json.aiModel,
-        fallbackReason: json.fallbackReason,
-        fetchedCount: Number(json.fetchedCount ?? 0),
-        insertedCount: Number(json.insertedCount ?? newlyInserted.length),
-        skippedDuplicates: Number(json.skippedDuplicates ?? 0),
-        filteredOutCount: Number(json.filteredOutCount ?? 0),
-        filteredOutSamples: Array.isArray(json.filteredOutSamples) ? json.filteredOutSamples : [],
-      });
-      onNotify(json.message ?? 'Screening berita selesai.');
+      onNotify(json.message ?? 'Screening selesai.');
     } catch {
       const errMsg = 'Gagal menghubungi server screening berita. Periksa koneksi lalu coba ulang.';
       setFetchError(errMsg);
@@ -300,7 +262,6 @@ export function RadarIsuTab({
     setConfirmRescreen(false);
     setRescreening(true);
     setFetchError(null);
-    setShowScreenedOut(false);
     try {
       const res = await fetch('/api/radar/rescreen', { method: 'POST' });
       const json = await res.json();
@@ -313,18 +274,7 @@ export function RadarIsuTab({
       if (Array.isArray(json.data)) {
         setItems(json.data as IssueRadarItem[]);
       }
-      setLastFetchSummary({
-        message: json.message ?? 'Saring ulang data tersimpan selesai.',
-        aiEngine: json.aiEngine,
-        aiModel: json.aiModel,
-        fallbackReason: json.fallbackReason,
-        fetchedCount: Number(json.totalChecked ?? 0),
-        insertedCount: Number(json.keptCount ?? 0),
-        skippedDuplicates: 0,
-        filteredOutCount: Number(json.removedCount ?? 0),
-        filteredOutSamples: Array.isArray(json.removedSamples) ? json.removedSamples : [],
-      });
-      onNotify(json.message ?? 'Saring ulang data selesai.');
+      onNotify(json.message ?? 'Saring ulang selesai.');
     } catch {
       const errMsg = 'Gagal menghubungi server untuk menyaring ulang data.';
       setFetchError(errMsg);
@@ -730,7 +680,7 @@ export function RadarIsuTab({
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center text-xs">
             <label
               htmlFor="radar-only-issues"
               className="inline-flex items-center gap-2.5 min-h-[36px] text-ink font-medium select-none"
@@ -743,11 +693,10 @@ export function RadarIsuTab({
                 className="w-4 h-4 rounded border-surface-border accent-navy"
               />
               <span>
-                Hanya simpan berita aspirasi &amp; keluhan nyata warga PBD (otomatis tolak berita
-                kriminal, seremonial, &amp; agenda rutin)
+                Hanya simpan berita aspirasi &amp; keluhan warga PBD (tolak berita kriminal &amp;
+                seremonial)
               </span>
             </label>
-            <span className="text-ink-muted">{selectedPresetMeta.description}</span>
           </div>
 
           {/* Loading State Announcement */}
@@ -760,8 +709,8 @@ export function RadarIsuTab({
               <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
               <span>
                 {rescreening
-                  ? 'Menyaring ulang data tersimpan dengan Gemini untuk membersihkan berita random/kriminal/seremonial...'
-                  : 'Menarik berita PBD dan menyaring aspirasi warga per Komite I s.d. IV...'}
+                  ? 'Menyaring ulang data berita tersimpan...'
+                  : 'Menarik dan menyaring berita aspirasi warga PBD...'}
               </span>
             </div>
           )}
@@ -787,62 +736,6 @@ export function RadarIsuTab({
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
-            </div>
-          )}
-
-          {/* Last Screening Result Audit Strip */}
-          {lastFetchSummary && !fetchingRss && (
-            <div className="p-3.5 rounded-lg bg-surface-muted border border-surface-border space-y-2 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-ink font-medium">{lastFetchSummary.message}</div>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-secondary">
-                  {lastFetchSummary.aiModel && (
-                    <span className="px-2 py-0.5 rounded bg-white border border-surface-border font-semibold text-navy">
-                      Mesin:{' '}
-                      {lastFetchSummary.aiEngine === 'gemini'
-                        ? `Gemini (${lastFetchSummary.aiModel})`
-                        : lastFetchSummary.aiModel}
-                    </span>
-                  )}
-                  {lastFetchSummary.filteredOutSamples.length > 0 && (
-                    <button
-                      type="button"
-                      aria-expanded={showScreenedOut}
-                      onClick={() => setShowScreenedOut((prev) => !prev)}
-                      className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-surface-border text-navy font-semibold hover:bg-navy-subtle transition-colors"
-                    >
-                      <span>
-                        {showScreenedOut
-                          ? 'Sembunyikan Berita Disaring'
-                          : `Lihat ${lastFetchSummary.filteredOutCount} Berita Disaring`}
-                      </span>
-                      {showScreenedOut ? (
-                        <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {lastFetchSummary.fallbackReason && (
-                <p className="text-[11px] text-status-amber">
-                  Catatan mesin AI: {lastFetchSummary.fallbackReason}
-                </p>
-              )}
-
-              {showScreenedOut && lastFetchSummary.filteredOutSamples.length > 0 && (
-                <ul className="pt-2 border-t border-surface-border space-y-1.5 text-[11px] text-ink-secondary">
-                  {lastFetchSummary.filteredOutSamples.map((s, idx) => (
-                    <li key={`${s.title}-${idx}`} className="flex flex-wrap items-baseline gap-1.5">
-                      <span className="font-semibold text-ink">{s.title}</span>
-                      <span className="text-ink-muted">({s.sourceName})</span>
-                      <span className="text-gold-dark">Alasan: {s.reason}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
           )}
         </div>
@@ -1508,7 +1401,7 @@ export function RadarIsuTab({
       <ConfirmDialog
         open={confirmRescreen}
         title="Saring Ulang Data Berita Tersimpan?"
-        description={`Sistem akan memeriksa ulang ${items.length} berita yang tersimpan menggunakan filter ketat Aspirasi Masyarakat PBD (Gemini). Berita kriminal polisi, seremonial, atau berita random akan dihapus otomatis, sedangkan berita aspirasi/keluhan warga PBD akan dipertahankan dan diringkas ulang per Komite I s.d. IV.`}
+        description={`Sistem akan memeriksa ulang ${items.length} berita yang tersimpan. Berita kriminal, seremonial, atau di luar topik aspirasi warga Papua Barat Daya akan dibersihkan secara otomatis, lalu berita yang relevan dirapikan kembali per Komite I s.d. IV.`}
         confirmLabel="Ya, Saring & Bersihkan"
         loading={rescreening}
         onCancel={() => setConfirmRescreen(false)}

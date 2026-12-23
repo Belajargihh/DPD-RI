@@ -84,9 +84,9 @@ export const RADAR_FETCH_PRESETS: {
   },
   {
     key: 'semua',
-    label: 'Pencarian Luas PBD (Tetap Disaring AI)',
+    label: 'Pencarian Luas PBD (Seluruh Wilayah)',
     description:
-      'Menarik berita terbaru di seluruh wilayah PBD secara luas lalu biarkan Gemini menyaring mana yang benar-benar aspirasi warga.',
+      'Menarik berita terbaru di seluruh wilayah Papua Barat Daya untuk disaring sesuai kategori aspirasi.',
     queries: [
       `"Papua Barat Daya" ${CRIME_EXCLUDE}`,
       `("Kota Sorong" OR "Kabupaten Sorong") ${CRIME_EXCLUDE}`,
