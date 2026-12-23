@@ -9,6 +9,8 @@ import {
   type RadarFetchPreset,
 } from '@/lib/radar/fetcher';
 
+export const maxDuration = 60;
+
 export async function POST(request: NextRequest) {
   try {
     if (!(await isAdminAuthenticated())) {

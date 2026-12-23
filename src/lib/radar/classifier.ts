@@ -668,19 +668,21 @@ export async function classifyIssuesBatchWithMeta(
     return classifySingleChunkWithGemini(items, fallback, apiKey, model);
   }
 
+  const chunkPromises: Promise<ClassifiedBatchResult>[] = [];
+  for (let start = 0; start < items.length; start += CHUNK_SIZE) {
+    const sliceItems = items.slice(start, start + CHUNK_SIZE);
+    const sliceFallback = fallback.slice(start, start + CHUNK_SIZE);
+    chunkPromises.push(
+      classifySingleChunkWithGemini(sliceItems, sliceFallback, apiKey, model)
+    );
+  }
+
+  const chunkResults = await Promise.all(chunkPromises);
   const allResults: ClassifiedIssueResult[] = [];
   let usedGemini = false;
   let lastFallbackReason: string | undefined;
 
-  for (let start = 0; start < items.length; start += CHUNK_SIZE) {
-    const sliceItems = items.slice(start, start + CHUNK_SIZE);
-    const sliceFallback = fallback.slice(start, start + CHUNK_SIZE);
-    const chunkRes = await classifySingleChunkWithGemini(
-      sliceItems,
-      sliceFallback,
-      apiKey,
-      model
-    );
+  for (const chunkRes of chunkResults) {
     allResults.push(...chunkRes.items);
     if (chunkRes.engine === 'gemini') usedGemini = true;
     if (chunkRes.fallbackReason) lastFallbackReason = chunkRes.fallbackReason;

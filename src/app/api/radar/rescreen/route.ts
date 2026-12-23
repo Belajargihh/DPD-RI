@@ -8,6 +8,8 @@ import {
 import { classifyIssuesBatchWithMeta } from '@/lib/radar/classifier';
 import type { IssueRadarItem } from '@/types/portal';
 
+export const maxDuration = 60;
+
 /**
  * Re-screens all currently stored radar items using the strict PBD Citizen Aspiration filter:
  * - Removes crime blotter, ceremonial, routine political, and non-PBD items.
@@ -76,18 +78,19 @@ export async function POST() {
       await deleteIssueRadarItemsBulk(idsToDelete);
     }
 
-    const updatedKept: IssueRadarItem[] = [];
-    for (const entry of keptUpdates) {
-      const updated = await updateIssueRadarItem(entry.original.id, {
-        regency: entry.cls.regency,
-        committee: entry.cls.committee,
-        senatorName: entry.cls.senatorName,
-        topicTag: entry.cls.topicTag,
-        urgency: entry.cls.urgency,
-        summary: entry.cls.summary,
-      });
-      updatedKept.push(updated ?? entry.original);
-    }
+    const updatedKept: IssueRadarItem[] = await Promise.all(
+      keptUpdates.map(async (entry) => {
+        const updated = await updateIssueRadarItem(entry.original.id, {
+          regency: entry.cls.regency,
+          committee: entry.cls.committee,
+          senatorName: entry.cls.senatorName,
+          topicTag: entry.cls.topicTag,
+          urgency: entry.cls.urgency,
+          summary: entry.cls.summary,
+        });
+        return updated ?? entry.original;
+      })
+    );
 
     updatedKept.sort(
       (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
