@@ -347,11 +347,7 @@ export function RadarIsuTab({
       await navigator.clipboard.writeText(text);
       const key = committeeOnly ?? 'all';
       setCopiedTarget(key);
-      onNotify(
-        committeeOnly
-          ? `Rekap WhatsApp ${committeeOnly} berhasil disalin ke clipboard.`
-          : 'Rekap WhatsApp semua Komite berhasil disalin ke clipboard.'
-      );
+      onNotify(committeeOnly ? `Rekap WA ${committeeOnly} disalin.` : 'Rekap WA disalin.');
       window.setTimeout(() => {
         setCopiedTarget((prev) => (prev === key ? null : prev));
       }, 2400);
@@ -396,7 +392,7 @@ export function RadarIsuTab({
         setClipRegency('');
         setClipCommittee('');
         setClipUrgency('');
-        onNotify('Temuan berita berhasil disimpan dan masuk ke rekap Komite terkait.');
+        onNotify('Berita ditambahkan ke rekap.');
       }
     } catch {
       setClipError('Gagal menghubungi server. Coba beberapa saat lagi.');
@@ -416,7 +412,7 @@ export function RadarIsuTab({
       const json = await res.json();
       if (res.ok && json.data) {
         setItems((prev) => prev.map((x) => (x.id === item.id ? (json.data as IssueRadarItem) : x)));
-        onNotify(`Pemetaan komite diubah ke ${committee} (${COMMITTEE_TO_SENATOR[committee]}).`);
+        onNotify(`Komite diubah ke ${committee}.`);
       }
     } finally {
       setUpdatingId(null);
@@ -430,7 +426,7 @@ export function RadarIsuTab({
       const res = await fetch(`/api/radar/${confirmDeleteItem.id}`, { method: 'DELETE' });
       if (res.ok) {
         setItems((prev) => prev.filter((x) => x.id !== confirmDeleteItem.id));
-        onNotify('Berita dihapus dari daftar rekap.');
+        onNotify('Berita dihapus.');
       } else {
         onNotify('Gagal menghapus item berita.');
       }

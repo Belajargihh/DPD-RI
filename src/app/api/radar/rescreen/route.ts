@@ -93,11 +93,10 @@ export async function POST() {
       (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
     );
 
-    const engineNote = engine === 'gemini' ? `via Gemini (${model})` : 'via aturan lokal';
     const message =
       idsToDelete.length > 0
-        ? `Saring ulang selesai ${engineNote}: ${updatedKept.length} berita aspirasi warga PBD dipertahankan, ${idsToDelete.length} berita random/kriminal/seremonial dibersihkan.`
-        : `Saring ulang selesai ${engineNote}: seluruh ${updatedKept.length} berita tersimpan sudah sesuai kriteria aspirasi PBD.`;
+        ? `Saring ulang selesai: ${updatedKept.length} disimpan, ${idsToDelete.length} dibersihkan.`
+        : `Saring ulang selesai: ${updatedKept.length} berita sudah sesuai.`;
 
     return NextResponse.json({
       data: updatedKept,

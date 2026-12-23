@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
         skippedDuplicates: 0,
         filteredOutCount: 0,
         filteredOutSamples: [],
-        message: 'Tidak ditemukan berita baru dari sumber RSS pada rentang waktu terpilih.',
+        message: 'Tidak ada berita baru ditemukan.',
       });
     }
 
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
         skippedDuplicates,
         filteredOutCount: 0,
         filteredOutSamples: [],
-        message: `Semua ${rawItems.length} berita terbaru pada pencarian ini sudah ada di Radar Isu.`,
+        message: 'Semua berita terbaru sudah ada.',
       });
     }
 
@@ -130,20 +130,11 @@ export async function POST(request: NextRequest) {
     });
 
     const inserted = toInsert.length > 0 ? await createIssueRadarItemsBulk(toInsert) : [];
-    const engineNote = engine === 'gemini' ? `via Gemini (${model})` : 'via klasifikasi lokal';
-    const extraParts: string[] = [];
-    if (screenedOut.length > 0) {
-      extraParts.push(`${screenedOut.length} berita non-kendala/seremonial disaring`);
-    }
-    if (skippedDuplicates > 0) {
-      extraParts.push(`${skippedDuplicates} duplikat dilewati`);
-    }
-    const extraSuffix = extraParts.length > 0 ? ` (${extraParts.join(', ')})` : '';
 
     const message =
       inserted.length > 0
-        ? `${inserted.length} berita kendala PBD berhasil di-screening dan dipetakan per Komite ${engineNote}${extraSuffix}.`
-        : `Dari ${freshRaw.length} berita baru yang diperiksa ${engineNote}, tidak ada berita kendala PBD yang lolos saringan${extraSuffix}.`;
+        ? `Screening selesai: ${inserted.length} berita masuk.`
+        : 'Screening selesai: tidak ada berita aspirasi baru.';
 
     return NextResponse.json({
       data: inserted,
