@@ -352,7 +352,7 @@ export function AdminDashboardClient({
       key: 'radar',
       group: 'publikasi',
       label: 'Radar Isu PBD',
-      subtitle: 'Pemantauan berita daerah (Google News RSS), klip sosmed, dan pemetaan aspirasi ke Komite I s.d. IV.',
+      subtitle: 'Screening berita kendala daerah PBD, rekap otomatis per Komite I s.d. IV, dan ekspor PDF/Excel.',
       icon: Radio,
       badge: radarNewCount > 0 ? radarNewCount : radarItems.length,
     },
