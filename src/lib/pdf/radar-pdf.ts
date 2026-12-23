@@ -1,14 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { IssueRadarCommittee, IssueRadarItem, IssueRadarStatus } from '@/types/portal';
+import type { IssueRadarCommittee, IssueRadarItem } from '@/types/portal';
 import { groupItemsByCommittee } from '@/lib/radar/recap';
-
-const STATUS_LABELS: Record<IssueRadarStatus, string> = {
-  baru: 'Perlu Ditinjau',
-  aspirasi: 'Bahan Aspirasi',
-  ditindaklanjuti: 'Diteruskan',
-  diabaikan: 'Diabaikan',
-};
 
 export interface RadarExportOptions {
   filterLabel?: string;
@@ -47,14 +40,13 @@ export function exportRadarPdf(
       ? { filterLabel: optionsOrLabel }
       : (optionsOrLabel ?? {});
 
-  const filterLabel = options.filterLabel || 'Semua Isu Aktif';
+  const filterLabel = options.filterLabel || 'Semua Temuan';
   const periodLabel = options.periodLabel || 'Semua Tanggal';
   const committeeOnly = options.committeeOnly;
 
   const sections = groupItemsByCommittee(items, committeeOnly);
   const totalCount = sections.reduce((sum, s) => sum + s.items.length, 0);
   const highUrgencyCount = sections.reduce((sum, s) => sum + s.highUrgencyCount, 0);
-  const curatedCount = sections.reduce((sum, s) => sum + s.curatedCount, 0);
 
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -71,8 +63,8 @@ export function exportRadarPdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   const mainTitle = committeeOnly
-    ? `LAPORAN REKAP KENDALA DAERAH: ${committeeOnly.toUpperCase()}`
-    : 'LAPORAN REKAP SCREENING BERITA KENDALA DAERAH PER KOMITE';
+    ? `REKAP ASPIRASI & KENDALA BERITA DAERAH: ${committeeOnly.toUpperCase()}`
+    : 'REKAP SCREENING BERITA KENDALA & ASPIRASI DAERAH PER KOMITE';
   doc.text(mainTitle, 14, 11);
 
   doc.setFont('helvetica', 'normal');
@@ -83,7 +75,7 @@ export function exportRadarPdf(
   doc.setTextColor(65, 90, 99);
   doc.setFontSize(8.5);
   doc.text(
-    `Periode: ${periodLabel}  |  Cakupan: ${filterLabel}  |  Total: ${totalCount} temuan  |  Urgensi Tinggi: ${highUrgencyCount}  |  Terkurasi: ${curatedCount}  |  Dicetak: ${formatDateId(new Date().toISOString())}`,
+    `Periode: ${periodLabel}  |  Cakupan: ${filterLabel}  |  Total: ${totalCount} berita kendala  |  Urgensi Tinggi: ${highUrgencyCount}  |  Dicetak: ${formatDateId(new Date().toISOString())}`,
     14,
     33
   );
@@ -152,7 +144,6 @@ export function exportRadarPdf(
       cursorY = 16;
     }
 
-    // Banner Judul Komite
     doc.setFillColor(234, 244, 246);
     doc.rect(14, cursorY, pageWidth - 28, 12, 'F');
     doc.setFillColor(196, 146, 69);
@@ -195,17 +186,13 @@ export function exportRadarPdf(
           'No',
           'Tanggal',
           'Wilayah PBD',
-          'Topik & Kendala / Ringkasan Berita',
-          'Urgensi & Status',
+          'Topik & Inti Berita Kendala',
+          'Urgensi',
           'Sumber & Link Berita (Klik)',
         ],
       ],
       body: sec.items.map((item, idx) => {
-        const detailLines = [
-          `[${item.topicTag}] ${item.title}`,
-          item.summary,
-          item.staffNotes ? `Catatan/Tindak Lanjut: ${item.staffNotes}` : '',
-        ].filter(Boolean);
+        const detailLines = [`[${item.topicTag}] ${item.title}`, item.summary].filter(Boolean);
 
         const linkLabel = item.sourceUrl
           ? `${item.sourceName}\nBuka Berita: ${formatReadableUrl(item.sourceUrl)}`
@@ -216,7 +203,7 @@ export function exportRadarPdf(
           formatDateId(item.publishedAt),
           item.regency,
           detailLines.join('\n'),
-          `${item.urgency}\n${STATUS_LABELS[item.status]}`,
+          item.urgency,
           linkLabel,
         ];
       }),
@@ -240,8 +227,8 @@ export function exportRadarPdf(
         0: { cellWidth: 9, halign: 'center' },
         1: { cellWidth: 21 },
         2: { cellWidth: 32 },
-        3: { cellWidth: 122 },
-        4: { cellWidth: 27, halign: 'center' },
+        3: { cellWidth: 132 },
+        4: { cellWidth: 17, halign: 'center' },
         5: { cellWidth: 58, textColor: [15, 61, 76] },
       },
       didDrawCell: (data) => {
@@ -277,7 +264,7 @@ export function exportRadarPdf(
     doc.setFontSize(7.5);
     doc.setTextColor(82, 107, 116);
     doc.text(
-      'Dokumen Internal Screening & Rekap Kendala Daerah | Kantor Perwakilan DPD RI Provinsi Papua Barat Daya',
+      'Rekap Screening Berita Kendala & Aspirasi Media | Kantor Perwakilan DPD RI Provinsi Papua Barat Daya',
       14,
       pageHeight - 6.5
     );
@@ -289,5 +276,5 @@ export function exportRadarPdf(
   const slugSuffix = committeeOnly
     ? committeeOnly.replace(/\s+/g, '-')
     : 'Per-Komite';
-  doc.save(`Rekap-Kendala-${slugSuffix}-DPD-PBD-${todayStr}.pdf`);
+  doc.save(`Rekap-Berita-Kendala-${slugSuffix}-DPD-PBD-${todayStr}.pdf`);
 }

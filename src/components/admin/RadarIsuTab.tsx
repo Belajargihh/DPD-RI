@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
-  Archive,
   ArrowUpRight,
-  BookmarkCheck,
   Check,
   ChevronDown,
   ChevronUp,
@@ -15,11 +13,9 @@ import {
   Layers,
   List,
   Loader2,
-  MessageSquare,
   Plus,
   RefreshCw,
   Search,
-  Send,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,7 +23,6 @@ import type {
   IssueRadarCommittee,
   IssueRadarItem,
   IssueRadarSourceType,
-  IssueRadarStatus,
   IssueRadarUrgency,
 } from '@/types/portal';
 import {
@@ -53,7 +48,7 @@ import { exportRadarPdf } from '@/lib/pdf/radar-pdf';
 import { formatIndonesianDate } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
-type StatusFilterKey = 'aktif' | 'semua' | IssueRadarStatus;
+type UrgencyFilterKey = 'semua' | IssueRadarUrgency;
 type ViewPeriodKey = 'semua' | '7d' | '30d' | 'bulan_ini' | 'custom';
 type ViewModeKey = 'komite' | 'daftar';
 
@@ -75,25 +70,6 @@ interface LastFetchSummary {
   filteredOutCount: number;
   filteredOutSamples: ScreenedOutSample[];
 }
-
-const STATUS_META: Record<IssueRadarStatus, { label: string; badgeClass: string }> = {
-  baru: {
-    label: 'Perlu Ditinjau',
-    badgeClass: 'bg-navy-subtle text-navy border border-navy/25',
-  },
-  aspirasi: {
-    label: 'Bahan Aspirasi',
-    badgeClass: 'bg-gold-light text-gold-dark border border-gold/45',
-  },
-  ditindaklanjuti: {
-    label: 'Diteruskan ke Senator',
-    badgeClass: 'bg-emerald-50 text-status-green border border-emerald-200',
-  },
-  diabaikan: {
-    label: 'Diabaikan',
-    badgeClass: 'bg-surface-muted text-ink-muted border border-surface-border',
-  },
-};
 
 const URGENCY_META: Record<IssueRadarUrgency, string> = {
   Tinggi: 'bg-red-50 text-status-red border border-red-200',
@@ -139,7 +115,7 @@ export function RadarIsuTab({
 
   // Recap view & filter state
   const [viewMode, setViewMode] = useState<ViewModeKey>('komite');
-  const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('aktif');
+  const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilterKey>('semua');
   const [viewPeriod, setViewPeriod] = useState<ViewPeriodKey>('semua');
   const [customDateFrom, setCustomDateFrom] = useState('');
   const [customDateTo, setCustomDateTo] = useState('');
@@ -159,14 +135,10 @@ export function RadarIsuTab({
   const [clipRegency, setClipRegency] = useState<string>('');
   const [clipCommittee, setClipCommittee] = useState<string>('');
   const [clipUrgency, setClipUrgency] = useState<string>('');
-  const [clipNotes, setClipNotes] = useState('');
   const [clipError, setClipError] = useState<string | null>(null);
   const [savingClip, setSavingClip] = useState(false);
 
-  // Inline note editing & delete confirmation
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [noteDraft, setNoteDraft] = useState('');
-  const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
+  // Row mutations & delete confirmation
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [confirmDeleteItem, setConfirmDeleteItem] = useState<IssueRadarItem | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -179,16 +151,6 @@ export function RadarIsuTab({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showClipModal]);
-
-  const counts = useMemo(() => {
-    const aktif = items.filter((i) => i.status !== 'diabaikan').length;
-    const baru = items.filter((i) => i.status === 'baru').length;
-    const aspirasi = items.filter((i) => i.status === 'aspirasi').length;
-    const ditindaklanjuti = items.filter((i) => i.status === 'ditindaklanjuti').length;
-    const diabaikan = items.filter((i) => i.status === 'diabaikan').length;
-    const tinggi = items.filter((i) => i.urgency === 'Tinggi' && i.status !== 'diabaikan').length;
-    return { aktif, baru, aspirasi, ditindaklanjuti, diabaikan, tinggi };
-  }, [items]);
 
   const periodFilteredItems = useMemo(() => {
     if (viewPeriod === 'semua') return items;
@@ -214,28 +176,31 @@ export function RadarIsuTab({
     });
   }, [items, viewPeriod, customDateFrom, customDateTo]);
 
+  const urgencyCounts = useMemo(() => {
+    const tinggi = periodFilteredItems.filter((i) => i.urgency === 'Tinggi').length;
+    const sedang = periodFilteredItems.filter((i) => i.urgency === 'Sedang').length;
+    const rendah = periodFilteredItems.filter((i) => i.urgency === 'Rendah').length;
+    return { total: periodFilteredItems.length, tinggi, sedang, rendah };
+  }, [periodFilteredItems]);
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return periodFilteredItems.filter((item) => {
-      if (statusFilter === 'aktif' && item.status === 'diabaikan') return false;
-      if (statusFilter !== 'semua' && statusFilter !== 'aktif' && item.status !== statusFilter) {
-        return false;
-      }
+      if (urgencyFilter !== 'semua' && item.urgency !== urgencyFilter) return false;
       if (regencyFilter !== 'Semua' && item.regency !== regencyFilter) return false;
       if (committeeFilter !== 'Semua' && item.committee !== committeeFilter) return false;
       if (q) {
-        const hay = `${item.title} ${item.summary} ${item.sourceName} ${item.topicTag} ${item.regency} ${item.senatorName} ${item.staffNotes}`.toLowerCase();
+        const hay = `${item.title} ${item.summary} ${item.sourceName} ${item.topicTag} ${item.regency} ${item.senatorName}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [periodFilteredItems, statusFilter, regencyFilter, committeeFilter, searchQuery]);
+  }, [periodFilteredItems, urgencyFilter, regencyFilter, committeeFilter, searchQuery]);
 
   const committeeBreakdown = useMemo(() => {
-    const activeInPeriod = periodFilteredItems.filter((i) => i.status !== 'diabaikan');
-    const total = Math.max(1, activeInPeriod.length);
+    const total = Math.max(1, periodFilteredItems.length);
     return RADAR_COMMITTEES.map((kom) => {
-      const matched = activeInPeriod.filter((i) => i.committee === kom);
+      const matched = periodFilteredItems.filter((i) => i.committee === kom);
       const urgent = matched.filter((i) => i.urgency === 'Tinggi').length;
       return {
         committee: kom,
@@ -267,20 +232,13 @@ export function RadarIsuTab({
   }, [viewPeriod, customDateFrom, customDateTo]);
 
   const exportFilterLabel = useMemo(() => {
-    const statusText =
-      statusFilter === 'aktif'
-        ? 'Isu Aktif'
-        : statusFilter === 'semua'
-          ? 'Semua Status'
-          : STATUS_META[statusFilter].label;
-    return [
-      statusText,
+    const parts = [
+      urgencyFilter !== 'semua' ? `Urgensi ${urgencyFilter}` : null,
       regencyFilter !== 'Semua' ? regencyFilter : null,
       committeeFilter !== 'Semua' ? committeeFilter : null,
-    ]
-      .filter(Boolean)
-      .join(', ');
-  }, [statusFilter, regencyFilter, committeeFilter]);
+    ].filter(Boolean);
+    return parts.length > 0 ? parts.join(', ') : 'Semua Temuan';
+  }, [urgencyFilter, regencyFilter, committeeFilter]);
 
   const selectedPresetMeta = useMemo(
     () => RADAR_FETCH_PRESETS.find((p) => p.key === preset) ?? RADAR_FETCH_PRESETS[0],
@@ -335,7 +293,10 @@ export function RadarIsuTab({
     }
   }
 
-  async function handleCopyWhatsApp(targetItems: IssueRadarItem[], committeeOnly?: IssueRadarCommittee) {
+  async function handleCopyWhatsApp(
+    targetItems: IssueRadarItem[],
+    committeeOnly?: IssueRadarCommittee
+  ) {
     const text = buildWhatsAppRecapText(targetItems, {
       filterLabel: exportFilterLabel,
       periodLabel: activePeriodLabel,
@@ -375,14 +336,14 @@ export function RadarIsuTab({
           regency: clipRegency || undefined,
           committee: clipCommittee || undefined,
           urgency: clipUrgency || undefined,
-          status: 'aspirasi',
-          staffNotes: clipNotes,
+          status: 'baru',
+          staffNotes: '',
           autoClassify: true,
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setClipError(json.error ?? 'Gagal menyimpan kliping isu.');
+        setClipError(json.error ?? 'Gagal menyimpan kliping berita.');
         return;
       }
       if (json.data) {
@@ -394,33 +355,12 @@ export function RadarIsuTab({
         setClipRegency('');
         setClipCommittee('');
         setClipUrgency('');
-        setClipNotes('');
-        onNotify('Kliping kendala berhasil disimpan dan dipetakan ke Komite terkait.');
+        onNotify('Temuan berita berhasil disimpan dan masuk ke rekap Komite terkait.');
       }
     } catch {
       setClipError('Gagal menghubungi server. Coba beberapa saat lagi.');
     } finally {
       setSavingClip(false);
-    }
-  }
-
-  async function handleUpdateStatus(item: IssueRadarItem, status: IssueRadarStatus) {
-    setUpdatingId(item.id);
-    try {
-      const res = await fetch(`/api/radar/${item.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      const json = await res.json();
-      if (res.ok && json.data) {
-        setItems((prev) => prev.map((x) => (x.id === item.id ? (json.data as IssueRadarItem) : x)));
-        onNotify(`Status isu diperbarui menjadi ${STATUS_META[status].label}.`);
-      } else {
-        onNotify('Gagal memperbarui status isu.');
-      }
-    } finally {
-      setUpdatingId(null);
     }
   }
 
@@ -442,25 +382,6 @@ export function RadarIsuTab({
     }
   }
 
-  async function handleSaveNote(item: IssueRadarItem) {
-    setSavingNoteId(item.id);
-    try {
-      const res = await fetch(`/api/radar/${item.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ staffNotes: noteDraft }),
-      });
-      const json = await res.json();
-      if (res.ok && json.data) {
-        setItems((prev) => prev.map((x) => (x.id === item.id ? (json.data as IssueRadarItem) : x)));
-        setEditingNoteId(null);
-        onNotify('Catatan tindak lanjut berhasil disimpan.');
-      }
-    } finally {
-      setSavingNoteId(null);
-    }
-  }
-
   async function handleConfirmDelete() {
     if (!confirmDeleteItem) return;
     setDeleting(true);
@@ -468,9 +389,9 @@ export function RadarIsuTab({
       const res = await fetch(`/api/radar/${confirmDeleteItem.id}`, { method: 'DELETE' });
       if (res.ok) {
         setItems((prev) => prev.filter((x) => x.id !== confirmDeleteItem.id));
-        onNotify('Item berita berhasil dihapus dari Radar Isu.');
+        onNotify('Berita dihapus dari daftar rekap.');
       } else {
-        onNotify('Gagal menghapus item radar isu.');
+        onNotify('Gagal menghapus item berita.');
       }
     } finally {
       setDeleting(false);
@@ -480,22 +401,16 @@ export function RadarIsuTab({
 
   function renderIssueRow(item: IssueRadarItem, showCommitteeInfo: boolean) {
     const isBusy = updatingId === item.id;
-    const isEditingNote = editingNoteId === item.id;
     const mediaCount = multiMediaMap.get(item.id) ?? 1;
 
     return (
       <li
         key={item.id}
-        className="p-4 sm:p-5 space-y-3 hover:bg-surface-muted/40 transition-colors"
+        className="p-4 sm:p-5 space-y-2.5 hover:bg-surface-muted/40 transition-colors"
       >
         {/* Metadata Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span
-              className={`px-2 py-0.5 rounded font-semibold ${STATUS_META[item.status].badgeClass}`}
-            >
-              {STATUS_META[item.status].label}
-            </span>
             <span className={`px-2 py-0.5 rounded font-semibold ${URGENCY_META[item.urgency]}`}>
               Urgensi: {item.urgency}
             </span>
@@ -534,136 +449,48 @@ export function RadarIsuTab({
           </p>
         </div>
 
-        {/* Routing Info */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-secondary pt-0.5">
-          <span>
-            <strong className="text-navy">Wilayah:</strong> {item.regency}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <label htmlFor={`komite-select-${item.id}`} className="font-bold text-navy">
-              Komite:
-            </label>
-            <select
-              id={`komite-select-${item.id}`}
-              value={item.committee}
-              disabled={isBusy}
-              onChange={(e) =>
-                handleUpdateCommittee(item, e.target.value as IssueRadarCommittee)
-              }
-              className="min-h-[36px] px-2.5 py-1 text-xs font-semibold bg-white border border-surface-border rounded-lg text-navy"
-            >
-              {RADAR_COMMITTEES.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </span>
-          {showCommitteeInfo && (
+        {/* Compact Routing + Delete Row */}
+        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>
-              <strong className="text-navy">Senator:</strong> {item.senatorName}
+              <strong className="text-navy">Wilayah:</strong> {item.regency}
             </span>
-          )}
-          <span className="text-gold-dark font-semibold">Topik: {item.topicTag}</span>
-        </div>
-
-        {/* Staff Follow-up Note */}
-        {item.staffNotes && !isEditingNote && (
-          <div className="px-3.5 py-2 rounded-lg bg-gold-light border border-gold/35 text-xs text-ink">
-            <strong className="text-gold-dark">Catatan / Tindak Lanjut:</strong> {item.staffNotes}
-          </div>
-        )}
-
-        {/* Inline Note Editor */}
-        {isEditingNote && (
-          <div className="p-3.5 rounded-lg bg-surface-muted border border-surface-border space-y-2.5">
-            <label htmlFor={`note-${item.id}`} className="block text-xs font-semibold text-navy">
-              Catatan Tindak Lanjut / Disposisi Kepala Kantor &amp; Tenaga Ahli
-            </label>
-            <textarea
-              id={`note-${item.id}`}
-              rows={2}
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-              placeholder="Contoh: Jadwalkan peninjauan lapangan saat reses di Distrik Aimas."
-              className="w-full px-3 py-2 text-xs bg-white border border-surface-border rounded-lg text-ink"
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={savingNoteId === item.id}
-                onClick={() => handleSaveNote(item)}
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-semibold transition-colors"
-              >
-                {savingNoteId === item.id ? 'Menyimpan...' : 'Simpan Catatan'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingNoteId(null)}
-                className="min-h-[44px] px-4 py-2 rounded-lg border border-surface-border bg-white hover:bg-surface-muted text-xs font-semibold text-ink-secondary transition-colors"
-              >
-                Batal
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Action Row */}
-        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-surface-border/70">
-          <div className="flex flex-wrap items-center gap-2">
-            {item.status !== 'aspirasi' && (
-              <button
-                type="button"
+            <span className="inline-flex items-center gap-1.5">
+              <label htmlFor={`komite-select-${item.id}`} className="font-bold text-navy">
+                Komite:
+              </label>
+              <select
+                id={`komite-select-${item.id}`}
+                value={item.committee}
                 disabled={isBusy}
-                onClick={() => handleUpdateStatus(item, 'aspirasi')}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gold-warm hover:bg-gold text-navy-dark text-xs font-bold transition-colors"
+                onChange={(e) =>
+                  handleUpdateCommittee(item, e.target.value as IssueRadarCommittee)
+                }
+                className="min-h-[36px] px-2.5 py-1 text-xs font-semibold bg-white border border-surface-border rounded-lg text-navy"
               >
-                <BookmarkCheck className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
-                <span>Bahan Aspirasi</span>
-              </button>
+                {RADAR_COMMITTEES.map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+            </span>
+            {showCommitteeInfo && (
+              <span>
+                <strong className="text-navy">Senator:</strong> {item.senatorName}
+              </span>
             )}
-            {item.status !== 'ditindaklanjuti' && (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => handleUpdateStatus(item, 'ditindaklanjuti')}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-semibold transition-colors"
-              >
-                <Send className="w-4 h-4 text-gold-warm" strokeWidth={1.75} aria-hidden="true" />
-                <span>Teruskan ke Senator</span>
-              </button>
-            )}
-            {item.status !== 'diabaikan' && (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => handleUpdateStatus(item, 'diabaikan')}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-surface-border bg-white hover:bg-surface-muted text-ink-secondary text-xs font-semibold transition-colors"
-              >
-                <Archive className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>Abaikan</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setEditingNoteId(item.id);
-                setNoteDraft(item.staffNotes);
-              }}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-surface-border bg-white hover:bg-surface-muted text-navy text-xs font-semibold transition-colors"
-            >
-              <MessageSquare className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Catatan</span>
-            </button>
+            <span className="text-gold-dark font-semibold">Topik: {item.topicTag}</span>
           </div>
 
           <button
             type="button"
             onClick={() => setConfirmDeleteItem(item)}
             aria-label={`Hapus berita ${item.title}`}
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-red-200 text-status-red hover:bg-red-50 transition-colors"
+            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-status-red hover:bg-red-50 text-xs font-semibold transition-colors"
           >
-            <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>Hapus</span>
           </button>
         </div>
       </li>
@@ -696,9 +523,9 @@ export function RadarIsuTab({
               Screening Berita Kendala Daerah &amp; Rekap per Komite
             </h2>
             <p className="text-xs text-ink-secondary leading-relaxed max-w-2xl">
-              Saring berita permasalahan dan aspirasi di 6 Kabupaten/Kota Papua Barat Daya,
-              kelompokkan otomatis ke Komite I s.d. IV, lalu unduh rekap PDF atau Excel lengkap
-              dengan tautan sumber berita.
+              Kumpulkan berita permasalahan dan aspirasi publik di 6 Kabupaten/Kota Papua Barat
+              Daya dari media online, kelompokkan otomatis ke Komite I s.d. IV, lalu unduh rekap
+              PDF atau Excel lengkap dengan link sumber berita.
             </p>
           </div>
 
@@ -709,7 +536,7 @@ export function RadarIsuTab({
               className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-navy/30 bg-white hover:bg-navy-subtle text-navy text-xs font-semibold transition-colors"
             >
               <Plus className="w-4 h-4 text-gold-dark" strokeWidth={1.75} aria-hidden="true" />
-              <span>Klip Manual</span>
+              <span>Tambah Link Manual</span>
             </button>
             <button
               type="button"
@@ -837,10 +664,7 @@ export function RadarIsuTab({
                 className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-navy hover:bg-navy-light disabled:opacity-60 text-white text-xs font-semibold transition-colors"
               >
                 {fetchingRss ? (
-                  <Loader2
-                    className="w-4 h-4 animate-spin text-gold-warm"
-                    aria-hidden="true"
-                  />
+                  <Loader2 className="w-4 h-4 animate-spin text-gold-warm" aria-hidden="true" />
                 ) : (
                   <RefreshCw
                     className="w-4 h-4 text-gold-warm"
@@ -919,7 +743,10 @@ export function RadarIsuTab({
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-secondary">
                   {lastFetchSummary.aiModel && (
                     <span className="px-2 py-0.5 rounded bg-white border border-surface-border font-semibold text-navy">
-                      Mesin: {lastFetchSummary.aiEngine === 'gemini' ? `Gemini (${lastFetchSummary.aiModel})` : lastFetchSummary.aiModel}
+                      Mesin:{' '}
+                      {lastFetchSummary.aiEngine === 'gemini'
+                        ? `Gemini (${lastFetchSummary.aiModel})`
+                        : lastFetchSummary.aiModel}
                     </span>
                   )}
                   {lastFetchSummary.filteredOutSamples.length > 0 && (
@@ -967,11 +794,14 @@ export function RadarIsuTab({
       </section>
 
       {/* 2. Committee Summary Strip (Clickable Filter) */}
-      <section aria-label="Ringkasan kendala per Komite" className="bg-white border border-surface-border rounded-xl p-4 sm:p-5 space-y-3">
+      <section
+        aria-label="Ringkasan kendala per Komite"
+        className="bg-white border border-surface-border rounded-xl p-4 sm:p-5 space-y-3"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold text-navy">
-              Sebaran Kendala Aktif per Komite &amp; Senator PBD ({activePeriodLabel})
+              Sebaran Berita Kendala per Komite &amp; Senator PBD ({activePeriodLabel})
             </h3>
             <p className="text-[11px] text-ink-muted mt-0.5">
               Klik salah satu Komite untuk memfokuskan rekap dan ekspor khusus Komite tersebut.
@@ -1016,7 +846,11 @@ export function RadarIsuTab({
                 </div>
                 <div className="text-[11px] text-ink-muted truncate">{row.scope}</div>
                 <div className="mt-2 flex items-center justify-between text-[11px]">
-                  <span className={row.urgent > 0 ? 'font-semibold text-status-red' : 'text-ink-muted'}>
+                  <span
+                    className={
+                      row.urgent > 0 ? 'font-semibold text-status-red' : 'text-ink-muted'
+                    }
+                  >
                     {row.urgent > 0 ? `${row.urgent} urgensi tinggi` : '0 urgensi tinggi'}
                   </span>
                   <span className="text-ink-muted tabular-nums">{row.pct}%</span>
@@ -1036,25 +870,27 @@ export function RadarIsuTab({
       {/* 3. Filter, Periode Laporan & Mode Rekap Bar */}
       <section className="bg-white border border-surface-border rounded-xl p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Status Filter Chips */}
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status isu">
+          {/* Urgency Filter Chips */}
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Filter tingkat urgensi berita"
+          >
             {(
               [
-                { key: 'aktif', label: `Aktif (${counts.aktif})` },
-                { key: 'baru', label: `Perlu Ditinjau (${counts.baru})` },
-                { key: 'aspirasi', label: `Bahan Aspirasi (${counts.aspirasi})` },
-                { key: 'ditindaklanjuti', label: `Diteruskan (${counts.ditindaklanjuti})` },
-                { key: 'diabaikan', label: `Diabaikan (${counts.diabaikan})` },
-                { key: 'semua', label: `Semua (${items.length})` },
+                { key: 'semua', label: `Semua (${urgencyCounts.total})` },
+                { key: 'Tinggi', label: `Urgensi Tinggi (${urgencyCounts.tinggi})` },
+                { key: 'Sedang', label: `Urgensi Sedang (${urgencyCounts.sedang})` },
+                { key: 'Rendah', label: `Urgensi Rendah (${urgencyCounts.rendah})` },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.key}
                 type="button"
-                aria-pressed={statusFilter === tab.key}
-                onClick={() => setStatusFilter(tab.key)}
+                aria-pressed={urgencyFilter === tab.key}
+                onClick={() => setUrgencyFilter(tab.key)}
                 className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  statusFilter === tab.key
+                  urgencyFilter === tab.key
                     ? 'bg-navy text-white'
                     : 'bg-surface-muted text-ink-secondary hover:text-navy'
                 }`}
@@ -1103,7 +939,7 @@ export function RadarIsuTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
           <div className="sm:col-span-2 lg:col-span-4 relative">
             <label htmlFor="radar-search" className="sr-only">
-              Cari judul, topik, media, atau catatan
+              Cari judul, topik, lokasi, atau media
             </label>
             <Search
               className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1115,7 +951,7 @@ export function RadarIsuTab({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kendala, lokasi, media, atau catatan..."
+              placeholder="Cari judul kendala, lokasi, topik, atau media..."
               className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-white border border-surface-border rounded-lg text-ink placeholder:text-ink-muted focus:border-navy"
             />
           </div>
@@ -1228,7 +1064,11 @@ export function RadarIsuTab({
               {fetchingRss ? (
                 <Loader2 className="w-4 h-4 animate-spin text-gold-warm" aria-hidden="true" />
               ) : (
-                <RefreshCw className="w-4 h-4 text-gold-warm" strokeWidth={1.75} aria-hidden="true" />
+                <RefreshCw
+                  className="w-4 h-4 text-gold-warm"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
               )}
               <span>{fetchingRss ? 'Menyaring Berita...' : 'Mulai Screening Berita PBD'}</span>
             </button>
@@ -1238,7 +1078,7 @@ export function RadarIsuTab({
               className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-surface-border hover:bg-surface-muted text-navy text-xs font-semibold transition-colors"
             >
               <Plus className="w-4 h-4 text-gold-dark" aria-hidden="true" />
-              <span>Tambah Klip Manual</span>
+              <span>Tambah Link Manual</span>
             </button>
           </div>
         </section>
@@ -1248,12 +1088,13 @@ export function RadarIsuTab({
             Tidak ada berita kendala yang cocok dengan kombinasi filter saat ini.
           </p>
           <p className="text-xs text-ink-secondary">
-            Ubah periode tanggal, status, atau kata kunci pencarian untuk melihat data lainnya.
+            Ubah periode tanggal, urgensi, wilayah, atau kata kunci pencarian untuk melihat data
+            lainnya.
           </p>
           <button
             type="button"
             onClick={() => {
-              setStatusFilter('aktif');
+              setUrgencyFilter('semua');
               setViewPeriod('semua');
               setCustomDateFrom('');
               setCustomDateTo('');
@@ -1409,16 +1250,19 @@ export function RadarIsuTab({
             <div className="bg-navy-dark text-white px-6 py-4 flex items-start justify-between gap-4 border-b-2 border-gold">
               <div>
                 <div className="text-xs font-semibold text-gold-warm">
-                  Input Manual Kliping Kendala
+                  Input Manual Link Berita / Sosmed
                 </div>
-                <h3 id="clip-modal-title" className="mt-0.5 font-serif text-lg font-semibold text-white">
-                  Simpan Temuan dari Sosmed / Portal Berita
+                <h3
+                  id="clip-modal-title"
+                  className="mt-0.5 font-serif text-lg font-semibold text-white"
+                >
+                  Tambahkan Berita Kendala ke Rekap Komite
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowClipModal(false)}
-                aria-label="Tutup form kliping"
+                aria-label="Tutup form input manual"
                 className="min-w-[44px] min-h-[44px] rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -1571,20 +1415,6 @@ export function RadarIsuTab({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="clip-notes" className="block text-xs font-semibold text-navy">
-                  Catatan Tindak Lanjut (Opsional)
-                </label>
-                <input
-                  id="clip-notes"
-                  type="text"
-                  value={clipNotes}
-                  onChange={(e) => setClipNotes(e.target.value)}
-                  placeholder="Contoh: Perlu diverifikasi saat reses di Kota Sorong"
-                  className="w-full min-h-[44px] px-3 py-2 text-xs bg-white border border-surface-border rounded-lg text-ink"
-                />
-              </div>
-
               <div className="pt-3 border-t border-surface-border flex justify-end gap-2">
                 <button
                   type="button"
@@ -1608,10 +1438,10 @@ export function RadarIsuTab({
 
       <ConfirmDialog
         open={Boolean(confirmDeleteItem)}
-        title="Hapus Item Radar Isu?"
+        title="Hapus Berita dari Rekap?"
         description={
           confirmDeleteItem
-            ? `Berita "${confirmDeleteItem.title}" akan dihapus permanen dari database Radar Isu PBD.`
+            ? `Berita "${confirmDeleteItem.title}" akan dihapus permanen dari daftar rekap Radar Isu PBD.`
             : ''
         }
         confirmLabel="Hapus Permanen"

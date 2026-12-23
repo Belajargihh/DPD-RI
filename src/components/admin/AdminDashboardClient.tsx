@@ -329,12 +329,8 @@ export function AdminDashboardClient({
     () => signageItems.filter((i) => i.isActive).length,
     [signageItems]
   );
-  const radarNewCount = useMemo(
-    () => radarItems.filter((i) => i.status === 'baru').length,
-    [radarItems]
-  );
-  const radarCuratedCount = useMemo(
-    () => radarItems.filter((i) => i.status === 'aspirasi' || i.status === 'ditindaklanjuti').length,
+  const radarHighUrgencyCount = useMemo(
+    () => radarItems.filter((i) => i.urgency === 'Tinggi').length,
     [radarItems]
   );
   const latestInventoryReport = checkReports[0] ?? null;
@@ -354,7 +350,7 @@ export function AdminDashboardClient({
       label: 'Radar Isu PBD',
       subtitle: 'Screening berita kendala daerah PBD, rekap otomatis per Komite I s.d. IV, dan ekspor PDF/Excel.',
       icon: Radio,
-      badge: radarNewCount > 0 ? radarNewCount : radarItems.length,
+      badge: radarItems.length,
     },
     {
       key: 'berita',
@@ -829,8 +825,8 @@ export function AdminDashboardClient({
                       </div>
                       <p className="text-xs text-ink-secondary leading-relaxed">
                         {radarItems.length > 0
-                          ? `${radarItems.length} isu tersimpan (${radarNewCount} perlu ditinjau, ${radarCuratedCount} sudah menjadi bahan aspirasi / diteruskan).`
-                          : 'Belum ada tarikan berita daerah. Buka Radar Isu untuk menarik berita PBD terbaru.'}
+                          ? `${radarItems.length} berita kendala PBD tersimpan (${radarHighUrgencyCount} urgensi tinggi), siap direkap per Komite I s.d. IV ke PDF/Excel.`
+                          : 'Belum ada hasil screening berita daerah. Buka Radar Isu untuk menyaring berita kendala PBD terbaru.'}
                       </p>
                     </div>
 

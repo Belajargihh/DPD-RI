@@ -1,15 +1,8 @@
 import ExcelJS from 'exceljs';
-import type { IssueRadarCommittee, IssueRadarItem, IssueRadarStatus } from '@/types/portal';
+import type { IssueRadarCommittee, IssueRadarItem } from '@/types/portal';
 import { RADAR_COMMITTEES, RADAR_REGENCIES } from '@/lib/radar/classifier';
 import { groupItemsByCommittee, type CommitteeRecapSection } from '@/lib/radar/recap';
 import type { RadarExportOptions } from '@/lib/pdf/radar-pdf';
-
-const STATUS_LABELS: Record<IssueRadarStatus, string> = {
-  baru: 'Perlu Ditinjau',
-  aspirasi: 'Bahan Aspirasi',
-  ditindaklanjuti: 'Diteruskan ke Senator',
-  diabaikan: 'Diabaikan',
-};
 
 function formatDateId(iso: string): string {
   const d = new Date(iso);
@@ -93,7 +86,7 @@ function buildCommitteeSheet(
     views: [{ state: 'frozen', ySplit: 5 }],
   });
 
-  ws.mergeCells('A1:J1');
+  ws.mergeCells('A1:I1');
   const tCell = ws.getCell('A1');
   tCell.value = `REKAP BERITA KENDALA DAERAH - ${sec.committee.toUpperCase()} (${sec.senatorName})`;
   tCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -101,7 +94,7 @@ function buildCommitteeSheet(
   tCell.alignment = { horizontal: 'center', vertical: 'middle' };
   ws.getRow(1).height = 26;
 
-  ws.mergeCells('A2:J2');
+  ws.mergeCells('A2:I2');
   const sCell = ws.getCell('A2');
   sCell.value = `Bidang: ${sec.shortScope} | Anggota DPD RI Dapil PBD (${sec.memberCode})`;
   sCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF092630' } };
@@ -109,7 +102,7 @@ function buildCommitteeSheet(
   sCell.alignment = { horizontal: 'center', vertical: 'middle' };
   ws.getRow(2).height = 20;
 
-  ws.mergeCells('A3:J3');
+  ws.mergeCells('A3:I3');
   const mCell = ws.getCell('A3');
   mCell.value = `${metaLine} | Total ${sec.committee}: ${sec.items.length} temuan (${sec.highUrgencyCount} urgensi tinggi)`;
   mCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF415A63' } };
@@ -127,7 +120,6 @@ function buildCommitteeSheet(
     'Sumber Media',
     'Link Berita',
     'Urgensi',
-    'Status & Tindak Lanjut',
   ];
   styleHeaderRow(headerRow);
 
@@ -136,12 +128,11 @@ function buildCommitteeSheet(
     { width: 13 },
     { width: 22 },
     { width: 20 },
-    { width: 38 },
-    { width: 44 },
+    { width: 40 },
+    { width: 46 },
     { width: 20 },
-    { width: 36 },
+    { width: 38 },
     { width: 11 },
-    { width: 28 },
   ];
 
   if (sec.items.length === 0) {
@@ -155,17 +146,13 @@ function buildCommitteeSheet(
       '',
       '',
       '',
-      '',
     ]);
-    ws.mergeCells(`E${emptyRow.number}:J${emptyRow.number}`);
+    ws.mergeCells(`E${emptyRow.number}:I${emptyRow.number}`);
     emptyRow.getCell(5).font = { italic: true, color: { argb: 'FF526B74' } };
     return;
   }
 
   sec.items.forEach((item, idx) => {
-    const statusText = item.staffNotes
-      ? `${STATUS_LABELS[item.status]} (${item.staffNotes})`
-      : STATUS_LABELS[item.status];
     const row = ws.addRow([
       idx + 1,
       formatDateId(item.publishedAt),
@@ -176,7 +163,6 @@ function buildCommitteeSheet(
       item.sourceName,
       item.sourceUrl || '-',
       item.urgency,
-      statusText,
     ]);
 
     const linkCols: number[] = [];
@@ -205,7 +191,7 @@ export async function exportRadarExcel(
       ? { filterLabel: optionsOrLabel }
       : (optionsOrLabel ?? {});
 
-  const filterLabel = options.filterLabel || 'Semua Isu Aktif';
+  const filterLabel = options.filterLabel || 'Semua Temuan';
   const periodLabel = options.periodLabel || 'Semua Tanggal';
   const committeeOnly = options.committeeOnly;
 
@@ -224,21 +210,21 @@ export async function exportRadarExcel(
     wsSummary.columns = [
       { width: 26 },
       { width: 32 },
-      { width: 14 },
+      { width: 15 },
       { width: 16 },
-      { width: 18 },
-      { width: 48 },
+      { width: 52 },
+      { width: 16 },
     ];
 
-    wsSummary.mergeCells('A1:F1');
+    wsSummary.mergeCells('A1:E1');
     const sumTitle = wsSummary.getCell('A1');
-    sumTitle.value = 'RINGKASAN EKSEKUTIF REKAP KENDALA DAERAH PER KOMITE';
+    sumTitle.value = 'RINGKASAN EKSEKUTIF REKAP BERITA KENDALA DAERAH PER KOMITE';
     sumTitle.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
     sumTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F3D4C' } };
     sumTitle.alignment = { horizontal: 'center', vertical: 'middle' };
     wsSummary.getRow(1).height = 26;
 
-    wsSummary.mergeCells('A2:F2');
+    wsSummary.mergeCells('A2:E2');
     const sumSub = wsSummary.getCell('A2');
     sumSub.value = `Kantor Perwakilan DPD RI Provinsi Papua Barat Daya | ${metaLine}`;
     sumSub.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF415A63' } };
@@ -250,7 +236,6 @@ export async function exportRadarExcel(
       'Senator Pengampu (PBD)',
       'Total Temuan',
       'Urgensi Tinggi',
-      'Terkurasi',
       'Ringkasan Sorotan Utama',
     ];
     styleHeaderRow(komHeader);
@@ -261,14 +246,13 @@ export async function exportRadarExcel(
         `${sec.senatorName} (${sec.memberCode})`,
         sec.items.length,
         sec.highUrgencyCount,
-        sec.curatedCount,
         sec.executiveBrief,
       ]);
       r.eachCell((c, col) => {
         c.font = { name: 'Calibri', size: 10, bold: col === 1, color: { argb: 'FF0E2229' } };
         c.alignment = {
           vertical: 'top',
-          horizontal: col >= 3 && col <= 5 ? 'center' : 'left',
+          horizontal: col === 3 || col === 4 ? 'center' : 'left',
           wrapText: true,
         };
         c.border = {
@@ -330,7 +314,7 @@ export async function exportRadarExcel(
       views: [{ state: 'frozen', ySplit: 5 }],
     });
 
-    wsAll.mergeCells('A1:L1');
+    wsAll.mergeCells('A1:K1');
     const titleCell = wsAll.getCell('A1');
     titleCell.value = 'REKAP LENGKAP SCREENING BERITA KENDALA DAERAH (KOMITE I - IV)';
     titleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -338,7 +322,7 @@ export async function exportRadarExcel(
     titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
     wsAll.getRow(1).height = 26;
 
-    wsAll.mergeCells('A2:L2');
+    wsAll.mergeCells('A2:K2');
     const subCell = wsAll.getCell('A2');
     subCell.value = 'KANTOR PERWAKILAN DPD RI PROVINSI PAPUA BARAT DAYA (KOTA SORONG)';
     subCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF092630' } };
@@ -346,9 +330,9 @@ export async function exportRadarExcel(
     subCell.alignment = { horizontal: 'center', vertical: 'middle' };
     wsAll.getRow(2).height = 20;
 
-    wsAll.mergeCells('A3:L3');
+    wsAll.mergeCells('A3:K3');
     const metaCell = wsAll.getCell('A3');
-    metaCell.value = `${metaLine} | Total Data: ${totalCount} temuan`;
+    metaCell.value = `${metaLine} | Total Data: ${totalCount} berita kendala`;
     metaCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF415A63' } };
     wsAll.getRow(3).height = 18;
 
@@ -365,7 +349,6 @@ export async function exportRadarExcel(
       'Sumber Media',
       'Link Berita',
       'Urgensi',
-      'Status & Tindak Lanjut',
     ];
     styleHeaderRow(allHeaderRow);
 
@@ -376,12 +359,11 @@ export async function exportRadarExcel(
       { width: 13 },
       { width: 22 },
       { width: 18 },
-      { width: 38 },
-      { width: 42 },
+      { width: 40 },
+      { width: 44 },
       { width: 20 },
-      { width: 36 },
+      { width: 38 },
       { width: 11 },
-      { width: 26 },
     ];
 
     let runningNo = 1;
@@ -389,7 +371,7 @@ export async function exportRadarExcel(
       const divider = wsAll.addRow([
         `${sec.committee.toUpperCase()} (${sec.senatorName}) | ${sec.shortScope} | ${sec.items.length} temuan`,
       ]);
-      wsAll.mergeCells(`A${divider.number}:L${divider.number}`);
+      wsAll.mergeCells(`A${divider.number}:K${divider.number}`);
       divider.getCell(1).font = {
         name: 'Calibri',
         size: 10,
@@ -404,9 +386,6 @@ export async function exportRadarExcel(
       divider.height = 21;
 
       for (const item of sec.items) {
-        const statusText = item.staffNotes
-          ? `${STATUS_LABELS[item.status]} (${item.staffNotes})`
-          : STATUS_LABELS[item.status];
         const row = wsAll.addRow([
           runningNo++,
           item.committee,
@@ -419,7 +398,6 @@ export async function exportRadarExcel(
           item.sourceName,
           item.sourceUrl || '-',
           item.urgency,
-          statusText,
         ]);
 
         const linkCols: number[] = [];
@@ -449,5 +427,5 @@ export async function exportRadarExcel(
   const slugSuffix = committeeOnly
     ? (committeeOnly as IssueRadarCommittee).replace(/\s+/g, '-')
     : 'Per-Komite';
-  triggerExcelDownload(buffer, `Rekap-Kendala-${slugSuffix}-DPD-PBD-${todayStr}.xlsx`);
+  triggerExcelDownload(buffer, `Rekap-Berita-Kendala-${slugSuffix}-DPD-PBD-${todayStr}.xlsx`);
 }

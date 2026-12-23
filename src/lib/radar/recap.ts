@@ -9,7 +9,6 @@ export interface CommitteeRecapSection {
   fullScope: string;
   items: IssueRadarItem[];
   highUrgencyCount: number;
-  curatedCount: number;
   topRegencies: string[];
   topTopics: string[];
   executiveBrief: string;
@@ -142,9 +141,6 @@ export function groupItemsByCommittee(
     const meta = COMMITTEE_DETAILS[committee];
     const matched = sortIssuesForRecap(items.filter((item) => item.committee === committee));
     const highUrgencyCount = matched.filter((i) => i.urgency === 'Tinggi').length;
-    const curatedCount = matched.filter(
-      (i) => i.status === 'aspirasi' || i.status === 'ditindaklanjuti'
-    ).length;
 
     const topRegencies = getTopFrequencies(
       matched.map((i) => i.regency),
@@ -176,7 +172,6 @@ export function groupItemsByCommittee(
       fullScope: meta.fullScope,
       items: matched,
       highUrgencyCount,
-      curatedCount,
       topRegencies,
       topTopics,
       executiveBrief,
@@ -208,10 +203,10 @@ export function buildWhatsAppRecapText(
   const printedDate = formatDateShortId(new Date().toISOString());
 
   const lines: string[] = [
-    '*REKAP SCREENING BERITA KENDALA DAERAH*',
+    '*REKAP SCREENING BERITA KENDALA & ASPIRASI DAERAH*',
     'Kantor Perwakilan DPD RI Provinsi Papua Barat Daya',
-    `Periode: ${options?.periodLabel || 'Semua Tanggal'} | Cakupan: ${options?.filterLabel || 'Semua Status'}`,
-    `Total: ${totalCount} temuan (${highCount} urgensi tinggi) | Dicetak: ${printedDate}`,
+    `Periode: ${options?.periodLabel || 'Semua Tanggal'} | Cakupan: ${options?.filterLabel || 'Semua Temuan'}`,
+    `Total: ${totalCount} berita kendala (${highCount} urgensi tinggi) | Dicetak: ${printedDate}`,
     '',
   ];
 
@@ -221,24 +216,17 @@ export function buildWhatsAppRecapText(
     lines.push(`Bidang: ${sec.shortScope} | Jumlah: ${sec.items.length} temuan`);
 
     if (sec.items.length === 0) {
-      lines.push('- Belum ada temuan kendala pada periode ini.');
+      lines.push('- Belum ada temuan berita kendala pada periode ini.');
       lines.push('');
       continue;
     }
 
     sec.items.forEach((item, idx) => {
-      lines.push(
-        `${idx + 1}. [${item.regency} | ${item.urgency}] ${item.title}`
-      );
+      lines.push(`${idx + 1}. [${item.regency} | ${item.urgency}] ${item.title}`);
       if (item.summary) {
         lines.push(`   Inti: ${item.summary}`);
       }
-      if (item.staffNotes) {
-        lines.push(`   Tindak Lanjut: ${item.staffNotes}`);
-      }
-      lines.push(
-        `   Sumber: ${item.sourceName} (${formatDateShortId(item.publishedAt)})`
-      );
+      lines.push(`   Sumber: ${item.sourceName} (${formatDateShortId(item.publishedAt)})`);
       if (item.sourceUrl) {
         lines.push(`   Link: ${item.sourceUrl}`);
       }
